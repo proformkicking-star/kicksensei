@@ -10,18 +10,9 @@ export function calcOVR(kicks: any[]) {
   }
   const best = rep.length ? rep : kicks
 
-  const longest = Math.max(...best.map((k: any) => k.distance))
+  // Purely technique: no distance bonus or distance-based minimums.
   const avgScore = best.reduce((s: number, k: any) => s + k.score, 0) / best.length
-  const distBonus = Math.min(8, Math.max(0, (longest - 45) * 0.4))
-  const base = Math.min(97, Math.round(avgScore + distBonus))
-
-  const longestFG = Math.max(0, ...best.filter((k: any) => k.kick_type === 'Field goal').map((k: any) => k.distance))
-  if (longestFG >= 65) return Math.max(base, 90)
-  if (longestFG >= 60) return Math.max(base, 85)
-  if (longestFG >= 55) return Math.max(base, 80)
-  if (longestFG >= 50) return Math.max(base, 75)
-
-  return base
+  return Math.min(97, Math.round(avgScore))
 }
 
 export function getTier(ovr: number) {
@@ -34,21 +25,19 @@ export function getTier(ovr: number) {
 }
 
 export function getAttributes(kicks: any[]) {
-  if (!kicks.length) return { power: 60, accuracy: 60, consistency: 60, technique: 60, range: 60 }
+  if (!kicks.length) return { accuracy: 60, consistency: 60, technique: 60 }
   const rep: any[] = []
   for (const type of ['Field goal', 'Kickoff', 'Punt']) {
     const ks = kicks.filter((k: any) => k.kick_type === type)
     if (ks.length) rep.push(ks.reduce((b: any, k: any) => k.score > b.score ? k : b))
   }
   const best = rep.length ? rep : kicks
-  const longest = Math.max(...best.map((k: any) => k.distance))
   const avgScore = Math.round(best.reduce((s: number, k: any) => s + k.score, 0) / best.length)
+  // Technique-based only (power and range were pure distance and were removed).
   return {
-    power: Math.min(99, Math.round(60 + longest * 0.65)),
     accuracy: Math.min(99, Math.round(avgScore * 0.85 + 10)),
     consistency: Math.min(99, Math.round(avgScore * 0.8 + 8)),
     technique: Math.min(99, avgScore),
-    range: Math.min(99, Math.round(55 + longest * 0.78)),
   }
 }
 

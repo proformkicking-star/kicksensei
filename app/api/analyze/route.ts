@@ -32,67 +32,17 @@ async function checkPlanAndLimit(req: NextRequest): Promise<PlanCheck> {
 }
 
 // ─── Score & attribute helpers ────────────────────────────────────────────────
-function getScore(kickType: string, distance: number): number {
-  if (kickType === 'Kickoff') {
-    if (distance >= 75) return Math.floor(Math.random() * 9) + 88
-    if (distance >= 65) return Math.floor(Math.random() * 11) + 78
-    return Math.floor(Math.random() * 14) + 65
-  }
-  if (kickType === 'Field goal') {
-    if (distance >= 60) return Math.floor(Math.random() * 9) + 88
-    if (distance >= 50) return Math.floor(Math.random() * 11) + 78
-    if (distance >= 40) return Math.floor(Math.random() * 14) + 65
-    return Math.floor(Math.random() * 16) + 50
-  }
-  // Punt
-  if (distance >= 55) return Math.floor(Math.random() * 9) + 88
-  if (distance >= 45) return Math.floor(Math.random() * 11) + 78
-  return Math.floor(Math.random() * 14) + 65
-}
-
-function getPowerScore(kickType: string, distance: number): number {
-  if (kickType === 'Field goal') {
-    if (distance >= 65) return 99
-    if (distance >= 60) return 93
-    if (distance >= 55) return 86
-    if (distance >= 50) return 79
-    if (distance >= 45) return 72
-    if (distance >= 40) return 64
-    if (distance >= 35) return 56
-    if (distance >= 30) return 48
-    return 40
-  }
-  if (kickType === 'Kickoff') {
-    if (distance >= 80) return 99
-    if (distance >= 73) return 93
-    if (distance >= 65) return 86
-    if (distance >= 58) return 79
-    if (distance >= 52) return 72
-    if (distance >= 46) return 64
-    return 50
-  }
-  // Punt
-  if (distance >= 58) return 99
-  if (distance >= 53) return 92
-  if (distance >= 48) return 85
-  if (distance >= 43) return 77
-  if (distance >= 38) return 69
-  if (distance >= 33) return 61
-  return 52
-}
-
+// Kicks are rated purely on technique: the score is the average of the five
+// phase ratings. Distance/power does not affect it.
 function ratingToAttr(rating: string): number {
-  if (rating === 'Good') return Math.floor(Math.random() * 14) + 75      // 75-88
-  if (rating === 'Needs work') return Math.floor(Math.random() * 18) + 55 // 55-72
-  return Math.floor(Math.random() * 20) + 35                              // 35-54 (Fix this)
+  // Bands sized so near-perfect technique on all five phases can reach Legend (90+).
+  // Keep in sync with scripts/rescore-kicks-technique.mjs.
+  if (rating === 'Good') return Math.floor(Math.random() * 18) + 80       // 80-97
+  if (rating === 'Needs work') return Math.floor(Math.random() * 20) + 60 // 60-79
+  return Math.floor(Math.random() * 25) + 35                              // 35-59 (Fix this)
 }
 
-function buildAttributes(analysis: any, kickType: string, distance: number) {
-  const score = getScore(kickType, distance)
-  analysis.score      = score
-  analysis.ovr        = score
-  analysis.powerScore = getPowerScore(kickType, distance)
-
+function buildAttributes(analysis: any) {
   // Fallback for missing contactTiming — model occasionally omits it
   if (!analysis.contactTiming) {
     analysis.contactTiming = { rating: 'Needs work', feedback: 'Contact timing could not be evaluated for this kick.', timestamp: 2.8 }
@@ -110,6 +60,8 @@ function buildAttributes(analysis: any, kickType: string, distance: number) {
   analysis.followAttr     = followAttr
   analysis.contactAttr    = contactAttr
   analysis.techniqueScore = Math.round((approachAttr + plantAttr + hipAttr + followAttr + contactAttr) / 5)
+  analysis.score = analysis.techniqueScore
+  analysis.ovr   = analysis.techniqueScore
 
   return analysis
 }
@@ -121,13 +73,13 @@ const ERROR_MESSAGES: Record<string, string> = {
   invalid_json: 'AI returned an unexpected response — please try again.',
 }
 
-function toResponse(result: AIResult<any>, kickType: string, distance: number, videoAnalyzed: boolean) {
+function toResponse(result: AIResult<any>, videoAnalyzed: boolean) {
   if (!result.ok) {
     return NextResponse.json({ error: ERROR_MESSAGES[result.errorCode], errorCode: result.errorCode }, { status: 500 })
   }
   const analysis = result.value
   if (videoAnalyzed) analysis.videoAnalyzed = true
-  return NextResponse.json(buildAttributes(analysis, kickType, distance))
+  return NextResponse.json(buildAttributes(analysis))
 }
 
 // ─── Main handler ─────────────────────────────────────────────────────────────
@@ -169,13 +121,13 @@ export async function POST(req: NextRequest) {
     const hang = hangTime ?? null
     if (isPaid && hasPhaseFrames) {
       const r = await visionAnalysisWithPhases(kickType, distance, hang, phasedFrames, apiKey, kickResult)
-      if (r) return toResponse(r, kickType, distance, true)
+      if (r) return toResponse(r, true)
     } else if (isPaid && hasFrames) {
       const r = await visionAnalysis(kickType, distance, hang, frames, apiKey)
-      if (r) return toResponse(r, kickType, distance, true)
+      if (r) return toResponse(r, true)
     }
     // No usable frames (or free plan): text-only analysis
-    return toResponse(await textOnlyAnalysis(kickType, distance, hang, apiKey, kickResult), kickType, distance, false)
+    return toResponse(await textOnlyAnalysis(kickType, distance, hang, apiKey, kickResult), false)
   } catch (err: any) {
     console.error(JSON.stringify({ event: 'analyze_unhandled_error', error: err?.message, stack: err?.stack?.slice(0, 1000) }))
     return NextResponse.json({ error: 'Analysis failed. Please try again.' }, { status: 500 })

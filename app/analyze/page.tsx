@@ -1190,7 +1190,6 @@ export default function Analyze() {
           {/* Phase 3: Attribute chips */}
           <div style={{ display: 'flex', gap: 6, margin: '16px 20px 0', overflow: 'hidden' }}>
             {[
-              { label: 'POW', value: result.powerScore },
               { label: 'TEC', value: result.techniqueScore },
               { label: 'APP', value: result.approachAttr },
               { label: 'PLT', value: result.plantAttr },

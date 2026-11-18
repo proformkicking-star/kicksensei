@@ -417,7 +417,6 @@ export default function Kicks() {
             {selectedKick.analysis && (
               <div style={{ display: 'flex', gap: 6, margin: '0 20px 20px', overflow: 'hidden' }}>
                 {[
-                  { label: 'POW', value: selectedKick.analysis.powerScore },
                   { label: 'TEC', value: selectedKick.analysis.techniqueScore },
                   { label: 'APP', value: selectedKick.analysis.approachAttr },
                   { label: 'PLT', value: selectedKick.analysis.plantAttr },
