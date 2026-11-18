@@ -4,20 +4,30 @@ import type Anthropic from '@anthropic-ai/sdk'
 import { COACH_MIKE_PERSONA } from '@/lib/coachPersona'
 import { callClaudeJSON, nonEmptyString, normalizeRating, RATINGS, type AIResult, type Rating } from './claudeJson'
 
-// Models (unchanged from before this refactor).
+// Models.
+// Text-only (free tier / no video): ~$0.005 per analysis.
 export const TEXT_MODEL = 'claude-haiku-4-5-20251001'
-export const VISION_MODEL = 'claude-sonnet-4-6'
+// Vision (paid, 6 frames): Claude Haiku 5.5 with thinking off. Benchmarked at
+// ~$0.002 and ~9s per analysis vs ~$0.10 and 30s+ with Sonnet 4.6 + per-frame calls.
+export const VISION_MODEL = 'claude-haiku-5-5'
+const VISION_EXTRA = { thinking: { type: 'disabled' } }
 
 // Output budgets. A full phased analysis with 6 frames is ~1.3k tokens, so these
-// leave ~3x headroom. The previous 1024 / 1500 / 512 were too tight for verbose
-// answers.
-const MAX_TOKENS = { text: 2048, vision: 3000, phased: 4096, frame: 1024 }
+// leave ~3x headroom.
+const MAX_TOKENS = { text: 2048, vision: 3000, phased: 4096 }
 
 // Safety limits on what the client can send us.
 const MAX_FRAMES = 8
 const MAX_FRAME_BASE64_CHARS = 2_000_000 // ~1.5 MB per frame; a 1024px JPEG @80% is ~100-250 KB
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'] as const
 type ImageType = (typeof IMAGE_TYPES)[number]
+
+/** Optional per-call model settings (used for testing alternatives). */
+export type ModelConfig = { model?: string; extra?: Record<string, unknown> }
+
+// Default vision settings unless a test overrides the model.
+const visionModel = (cfg: ModelConfig): { model: string; extra?: Record<string, unknown> } =>
+  cfg.model ? { model: cfg.model, extra: cfg.extra } : { model: VISION_MODEL, extra: VISION_EXTRA }
 
 const SECTIONS = ['approach', 'plantFoot', 'hipRotation', 'followThrough', 'contactTiming'] as const
 type Section = (typeof SECTIONS)[number]
@@ -63,12 +73,6 @@ const PHASED_ANALYSIS_SCHEMA = {
   required: [...mainRequired, 'phaseAnalyses'],
   additionalProperties: false,
 }
-const FRAME_SCHEMA = {
-  type: 'object',
-  properties: frameFields,
-  required: ['whatLooksCorrect', 'whatNeedsWork', 'actionableFix'],
-  additionalProperties: false,
-}
 
 // ─── Validation ───────────────────────────────────────────────────────────────
 // Returns a clean analysis object, or a string describing what's wrong.
@@ -106,13 +110,6 @@ function validateAnalysis(v: any, ts: Timestamps, expectPhases: boolean): any | 
   return out
 }
 
-function validateFrame(v: any) {
-  if (!v || typeof v !== 'object') return 'not an object'
-  for (const k of ['whatLooksCorrect', 'whatNeedsWork', 'actionableFix']) {
-    if (!nonEmptyString(v[k])) return `missing/invalid ${k}`
-  }
-  return { whatLooksCorrect: v.whatLooksCorrect.trim(), whatNeedsWork: v.whatNeedsWork.trim(), actionableFix: v.actionableFix.trim() }
-}
 
 // ─── Images ───────────────────────────────────────────────────────────────────
 export function imageBlockFromDataUrl(dataUrl: unknown): Anthropic.ImageBlockParam | null {
@@ -134,7 +131,7 @@ function defaultTimestamps(kickType: string): Timestamps {
 
 // ─── Text-only analysis (free tier / no video) ───────────────────────────────
 export async function textOnlyAnalysis(
-  kickType: string, distance: number, hangTime: number | null, apiKey: string, kickResult?: string | null
+  kickType: string, distance: number, hangTime: number | null, apiKey: string, kickResult?: string | null, cfg: ModelConfig = {}
 ): Promise<AIResult<any>> {
   const hangLine = hangTime ? ` with ${hangTime}s hang time` : ''
   const resultLine = kickResult === 'missed' ? ' The kick was missed.' : kickResult === 'made' ? ' The kick was made.' : ''
@@ -167,7 +164,7 @@ Rules: At least 2 "Good" ratings. At most 1 "Fix this". Tailor feedback to what 
 
   const ts = defaultTimestamps(kickType)
   return callClaudeJSON({
-    route: 'analyze:text_only', apiKey, model: TEXT_MODEL, maxTokens: MAX_TOKENS.text,
+    route: 'analyze:text_only', apiKey, model: cfg.model ?? TEXT_MODEL, extra: cfg.extra, maxTokens: MAX_TOKENS.text,
     content: [{ type: 'text', text: prompt }],
     schema: ANALYSIS_SCHEMA,
     validate: v => validateAnalysis(v, ts, false),
@@ -206,7 +203,7 @@ Rules: Only comment on what is actually visible. If something is not visible in 
 
   const ts = defaultTimestamps(kickType)
   return callClaudeJSON({
-    route: 'analyze:vision_legacy', apiKey, model: VISION_MODEL, maxTokens: MAX_TOKENS.vision,
+    route: 'analyze:vision_legacy', apiKey, ...visionModel({}), maxTokens: MAX_TOKENS.vision,
     content: [...imageBlocks, { type: 'text', text: prompt }],
     schema: ANALYSIS_SCHEMA,
     validate: v => validateAnalysis(v, ts, false),
@@ -218,7 +215,7 @@ Rules: Only comment on what is actually visible. If something is not visible in 
 export type PhasedFrame = { phase: string; frameDataUrl: string; timestampSec: number }
 
 export async function visionAnalysisWithPhases(
-  kickType: string, distance: number, hangTime: number | null, phasedFrames: PhasedFrame[], apiKey: string, kickResult?: string | null
+  kickType: string, distance: number, hangTime: number | null, phasedFrames: PhasedFrame[], apiKey: string, kickResult?: string | null, cfg: ModelConfig = {}
 ): Promise<AIResult<any> | null> {
   const hangLine = hangTime ? ` with ${hangTime}s hang time` : ''
   const resultLine = kickResult === 'missed' ? ' The kick was missed — identify the primary technical cause.' : kickResult === 'made' ? ' The kick was made.' : ''
@@ -279,39 +276,10 @@ Return ONLY this JSON (no markdown):
 Rules: At least 2 "Good" ratings in the main analysis. At most 1 "Fix this" in the main analysis.`
 
   return callClaudeJSON({
-    route: 'analyze:vision_phased', apiKey, model: VISION_MODEL, maxTokens: MAX_TOKENS.phased,
+    route: 'analyze:vision_phased', apiKey, ...visionModel(cfg), maxTokens: MAX_TOKENS.phased,
     content: [...contentBlocks, { type: 'text', text: prompt }],
     schema: PHASED_ANALYSIS_SCHEMA,
     validate: v => validateAnalysis(v, ts, true),
     meta: { kickType, distance, kickResult: kickResult ?? null, frameCount: usable.length },
-  })
-}
-
-// ─── Single-frame analysis (/api/analyze/frame) ──────────────────────────────
-export async function singleFrameAnalysis(
-  image: Anthropic.ImageBlockParam, kickType: string, timestampSec: unknown, phaseName: string | undefined, apiKey: string
-): Promise<AIResult<{ whatLooksCorrect: string; whatNeedsWork: string; actionableFix: string }>> {
-  const ts = typeof timestampSec === 'number' ? timestampSec.toFixed(1) : '?'
-  const phaseLabel = phaseName ? `This frame was captured at the user's ${phaseName} phase.` : `This frame is from approximately ${ts} seconds into the clip.`
-
-  const prompt = `${COACH_MIKE_PERSONA}
-
-You are analyzing a single still frame from a ${kickType} video. ${phaseLabel}
-
-The user manually scrubbed to this exact moment — they believe this represents their ${phaseName || 'kick'} phase. Evaluate only what is visible using your diagnostic framework. Be honest if the frame is blurry or hard to read.
-
-Respond with ONLY this JSON, no markdown:
-{
-  "whatLooksCorrect": "<1-2 sentences on what looks technically sound in this frame for the ${phaseName || 'kick'} phase>",
-  "whatNeedsWork": "<1-2 sentences on what could be improved based on exactly what is visible>",
-  "actionableFix": "<one specific, concrete coaching cue tied directly to what you see>"
-}`
-
-  return callClaudeJSON({
-    route: 'analyze:frame', apiKey, model: VISION_MODEL, maxTokens: MAX_TOKENS.frame,
-    content: [image, { type: 'text', text: prompt }],
-    schema: FRAME_SCHEMA,
-    validate: validateFrame,
-    meta: { kickType, phaseName: phaseName ?? null },
   })
 }

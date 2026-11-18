@@ -359,38 +359,25 @@ export default function Analyze() {
     const thumbnailDataUrl = canvas.toDataURL('image/jpeg', 0.65)
     const analysisDataUrl = captureAnalysisFrame(vid) || thumbnailDataUrl
     const newCaptures = [...phaseCaptures]
-    newCaptures[idx] = { phase, timestampSec: ts, thumbnailDataUrl, analysisDataUrl, analysis: null, analyzing: true, skipped: false }
+    newCaptures[idx] = { phase, timestampSec: ts, thumbnailDataUrl, analysisDataUrl, analysis: null, analyzing: false, skipped: false }
     setPhaseCaptures(newCaptures)
     let nextIdx = idx + 1
     while (nextIdx < 6 && newCaptures[nextIdx] !== null) nextIdx++
     if (nextIdx >= 6) setStep('review')
     else setActivePhase(nextIdx)
+  }
 
-    // Analyze this frame in the background via the per-frame endpoint
-    ;(async () => {
-      try {
-        const { data: { session } } = await sb.auth.getSession()
-        const headers: Record<string, string> = { 'Content-Type': 'application/json' }
-        if (session?.access_token) headers['Authorization'] = `Bearer ${session.access_token}`
-        const res = await fetch('/api/analyze/frame', {
-          method: 'POST',
-          headers,
-          body: JSON.stringify({ frameDataUrl: analysisDataUrl, kickType, timestampSec: ts, phaseName: phase }),
-        })
-        const frameData = await res.json()
-        setPhaseCaptures(prev => {
-          const updated = [...prev]
-          if (updated[idx]) updated[idx] = { ...updated[idx]!, analyzing: false, analysis: res.ok && frameData.whatLooksCorrect ? frameData : null }
-          return updated
-        })
-      } catch {
-        setPhaseCaptures(prev => {
-          const updated = [...prev]
-          if (updated[idx]) updated[idx] = { ...updated[idx]!, analyzing: false }
-          return updated
-        })
-      }
-    })()
+  // Per-phase tips come from the main analysis (phaseAnalyses), matched by phase name.
+  function attachPhaseTips(captures: (PhaseCapture | null)[], phaseAnalyses: any[] | undefined): (PhaseCapture | null)[] {
+    if (!Array.isArray(phaseAnalyses) || phaseAnalyses.length === 0) return captures
+    const norm = (x: string) => String(x || '').toLowerCase().replace(/[^a-z]/g, '')
+    let order = 0
+    return captures.map(c => {
+      if (!c || c.skipped) return c
+      const pa = phaseAnalyses.find(p => norm(p.phase) === norm(c.phase)) ?? phaseAnalyses[order]
+      order++
+      return pa ? { ...c, analysis: { whatLooksCorrect: pa.whatLooksCorrect, whatNeedsWork: pa.whatNeedsWork, actionableFix: pa.actionableFix, rating: pa.rating } } : c
+    })
   }
 
   function skipPhase() {
@@ -485,6 +472,8 @@ export default function Analyze() {
       return
     }
 
+    const capturesWithTips = attachPhaseTips(phaseCaptures, data.phaseAnalyses)
+    setPhaseCaptures(capturesWithTips)
     setResult(data); setSlideshowIndex(0); setStep('result')
 
     if (userId) {
@@ -506,7 +495,7 @@ export default function Analyze() {
           }
           if (inserted?.id) {
             setSavedKickId(inserted.id)
-            const framesToSave = phaseCaptures.filter((c): c is PhaseCapture => c !== null && !c.skipped && c.analysis !== null)
+            const framesToSave = capturesWithTips.filter((c): c is PhaseCapture => c !== null && !c.skipped && c.analysis !== null)
             if (framesToSave.length > 0) {
               const frameRows = framesToSave.map(cap => ({
                 kick_id: inserted.id, user_id: userId!,

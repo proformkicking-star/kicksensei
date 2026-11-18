@@ -29,18 +29,23 @@ export async function callClaudeJSON<T>(opts: {
   /** Return the cleaned value, or a string describing why it's invalid. */
   validate: (value: any) => T | string
   meta?: Record<string, unknown>
+  /** Extra request fields, e.g. thinking / output_config.effort. */
+  extra?: Record<string, unknown>
 }): Promise<AIResult<T>> {
   const { route, model, meta } = opts
   const client = new Anthropic({ apiKey: opts.apiKey, maxRetries: 3, timeout: 60_000 })
 
+  const { output_config: extraOutputConfig, ...extra } = (opts.extra ?? {}) as { output_config?: Record<string, unknown> }
+  const started = Date.now()
   let msg: Anthropic.Message & { _request_id?: string | null }
   try {
     msg = await client.messages.create({
       model,
       max_tokens: opts.maxTokens,
       messages: [{ role: 'user', content: opts.content }],
-      output_config: { format: { type: 'json_schema', schema: opts.schema } },
-    })
+      ...extra,
+      output_config: { ...extraOutputConfig, format: { type: 'json_schema', schema: opts.schema } },
+    } as Anthropic.MessageCreateParamsNonStreaming)
   } catch (err) {
     if (err instanceof Anthropic.APIError) {
       console.error(JSON.stringify({
@@ -75,7 +80,10 @@ export async function callClaudeJSON<T>(opts: {
   const validated = opts.validate(parsed)
   if (typeof validated === 'string') { logFailure(`validation: ${validated}`); return { ok: false, errorCode: 'invalid_json' } }
 
-  console.log(JSON.stringify({ event: 'ai_call_ok', route, model, ...meta, stopReason: msg.stop_reason, outputTokens: msg.usage.output_tokens, maxTokens: opts.maxTokens }))
+  console.log(JSON.stringify({
+    event: 'ai_call_ok', route, model, ...meta, stopReason: msg.stop_reason, durationMs: Date.now() - started,
+    inputTokens: msg.usage.input_tokens, outputTokens: msg.usage.output_tokens, maxTokens: opts.maxTokens,
+  }))
   return { ok: true, value: validated }
 }
 
