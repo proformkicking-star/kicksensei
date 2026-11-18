@@ -39,6 +39,8 @@ type PhaseCapture = {
   phase: string
   timestampSec: number
   thumbnailDataUrl: string
+  /** Larger frame sent to the AI (max 1024px long side, JPEG 80%). Not saved to the DB. */
+  analysisDataUrl: string
   analysis: { whatLooksCorrect: string; whatNeedsWork: string; actionableFix: string; rating: string } | null
   analyzing: boolean
   skipped: boolean
@@ -328,6 +330,19 @@ export default function Analyze() {
     }
   }
 
+  // Frame for AI analysis: keep aspect ratio, max 1024px on the long side, never upscale.
+  function captureAnalysisFrame(vid: HTMLVideoElement): string | null {
+    const w = vid.videoWidth, h = vid.videoHeight
+    if (!w || !h) return null
+    const scale = Math.min(1, 1024 / Math.max(w, h))
+    const c = document.createElement('canvas')
+    c.width = Math.round(w * scale); c.height = Math.round(h * scale)
+    const cx = c.getContext('2d')
+    if (!cx) return null
+    cx.drawImage(vid, 0, 0, c.width, c.height)
+    return c.toDataURL('image/jpeg', 0.8)
+  }
+
   function capturePhaseFrame() {
     const vid = frameVideoRef.current
     if (!vid || activePhase >= 6) return
@@ -341,8 +356,9 @@ export default function Analyze() {
     if (!ctx) return
     ctx.drawImage(vid, 0, 0, canvas.width, canvas.height)
     const thumbnailDataUrl = canvas.toDataURL('image/jpeg', 0.65)
+    const analysisDataUrl = captureAnalysisFrame(vid) || thumbnailDataUrl
     const newCaptures = [...phaseCaptures]
-    newCaptures[idx] = { phase, timestampSec: ts, thumbnailDataUrl, analysis: null, analyzing: true, skipped: false }
+    newCaptures[idx] = { phase, timestampSec: ts, thumbnailDataUrl, analysisDataUrl, analysis: null, analyzing: true, skipped: false }
     setPhaseCaptures(newCaptures)
     let nextIdx = idx + 1
     while (nextIdx < 6 && newCaptures[nextIdx] !== null) nextIdx++
@@ -358,7 +374,7 @@ export default function Analyze() {
         const res = await fetch('/api/analyze/frame', {
           method: 'POST',
           headers,
-          body: JSON.stringify({ frameDataUrl: thumbnailDataUrl, kickType, timestampSec: ts, phaseName: phase }),
+          body: JSON.stringify({ frameDataUrl: analysisDataUrl, kickType, timestampSec: ts, phaseName: phase }),
         })
         const frameData = await res.json()
         setPhaseCaptures(prev => {
@@ -379,7 +395,7 @@ export default function Analyze() {
   function skipPhase() {
     const idx = activePhase
     const newCaptures = [...phaseCaptures]
-    newCaptures[idx] = { phase: PHASES[idx], timestampSec: 0, thumbnailDataUrl: '', analysis: null, analyzing: false, skipped: true }
+    newCaptures[idx] = { phase: PHASES[idx], timestampSec: 0, thumbnailDataUrl: '', analysisDataUrl: '', analysis: null, analyzing: false, skipped: true }
     setPhaseCaptures(newCaptures)
     let nextIdx = idx + 1
     while (nextIdx < 6 && newCaptures[nextIdx] !== null) nextIdx++
@@ -433,6 +449,12 @@ export default function Analyze() {
     const body: any = { kickType, distance }
     if (showHangTime) body.hangTime = hangTime
     if (kickResult) body.kickResult = kickResult
+    // Send the captured phase frames so paid users get the vision analysis
+    // (previously the frames were never sent, so this always ran text-only).
+    const framesForAI = phaseCaptures
+      .filter((c): c is PhaseCapture => c !== null && !c.skipped && !!c.analysisDataUrl)
+      .map(c => ({ phase: c.phase, timestampSec: c.timestampSec, frameDataUrl: c.analysisDataUrl }))
+    if (framesForAI.length > 0) body.phasedFrames = framesForAI
 
     const headers: Record<string, string> = { 'Content-Type': 'application/json' }
     const { data: { session } } = await sb.auth.getSession()
