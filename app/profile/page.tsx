@@ -8,6 +8,8 @@ import { computeEarnedBannerIds, computeEarnedTitleIds, getActiveBanner } from '
 import BadgeIcon from '@/components/BadgeIcon'
 import { FeaturedBadgeDot, FeaturedTitleLabel } from '@/components/FeaturedItems'
 import CustomizeProfile from '@/components/CustomizeProfile'
+import { ChangePasswordSection } from '@/components/auth/EmailPasswordForm'
+import { AUTH_METHODS } from '@/lib/auth/config'
 import {
   LegendParticles, LegendTag, EliteRotatingRings, EliteStatusBadge,
   EliteAuroraBanner, GoldShimmerName, TranscendentBanner, TranscendentOVRRing,
@@ -39,10 +41,6 @@ export default function Profile() {
   const [scheme, setScheme] = useState('green')
   const [saving, setSaving] = useState(false)
   const [activeField, setActiveField] = useState<string | null>(null)
-  const [showPassword, setShowPassword] = useState(false)
-  const [newPassword, setNewPassword] = useState('')
-  const [confirmPassword, setConfirmPassword] = useState('')
-  const [passwordMsg, setPasswordMsg] = useState('')
   const [showDelete, setShowDelete] = useState(false)
   const [deleteText, setDeleteText] = useState('')
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null)
@@ -143,16 +141,6 @@ export default function Profile() {
     setAvatarUrl(publicUrl)
     await upsert({ avatar_url: publicUrl })
     setUploadingAvatar(false)
-  }
-
-  async function handleChangePassword() {
-    if (newPassword !== confirmPassword) { setPasswordMsg("Passwords don't match"); return }
-    if (newPassword.length < 6) { setPasswordMsg('Must be at least 6 characters'); return }
-    const { error } = await sb.auth.updateUser({ password: newPassword })
-    if (error) { setPasswordMsg(error.message); return }
-    setPasswordMsg('Password updated!')
-    setNewPassword(''); setConfirmPassword('')
-    setTimeout(() => { setPasswordMsg(''); setShowPassword(false) }, 2000)
   }
 
   async function handleDeleteAccount() {
@@ -347,7 +335,7 @@ export default function Profile() {
     return (
       <div className="app">
         <div className="top-bar">
-          <button onClick={() => { setEditing(false); setActiveField(null); setShowPassword(false) }}
+          <button onClick={() => { setEditing(false); setActiveField(null) }}
             style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--primary)', fontSize: 14, display: 'flex', alignItems: 'center', gap: 4, padding: 0, fontFamily: 'var(--font-body)' }}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
             Back
@@ -456,17 +444,12 @@ export default function Profile() {
           {/* Account */}
           <div className="section-head" style={{ marginTop: 8 }}>Account</div>
           {row('Email', user?.email)}
-          <div>
-            {row('Change password', null, () => { setShowPassword(!showPassword); setPasswordMsg('') })}
-            {showPassword && (
-              <div style={{ padding: '4px 20px 14px', borderBottom: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: 10 }}>
-                <input className="input" type="password" placeholder="New password" value={newPassword} onChange={e => setNewPassword(e.target.value)} />
-                <input className="input" type="password" placeholder="Confirm password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} />
-                {passwordMsg && <div style={{ fontSize: 13, color: passwordMsg === 'Password updated!' ? 'var(--primary)' : '#F87171' }}>{passwordMsg}</div>}
-                <button className="btn-primary" onClick={handleChangePassword}>Update password</button>
-              </div>
-            )}
-          </div>
+          {/* Password change only exists for email/password accounts (disabled, see lib/auth/config.ts) */}
+          {AUTH_METHODS.emailPassword && (
+            <div style={{ padding: '4px 20px 14px', borderBottom: '1px solid var(--border)' }}>
+              <ChangePasswordSection />
+            </div>
+          )}
           {row('Sign out', null, signOut)}
           {isPro && (
             <div onClick={openBillingPortal} className="settings-row" style={{ cursor: openingPortal ? 'wait' : 'pointer' }}>
