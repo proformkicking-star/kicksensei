@@ -1,0 +1,74 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { createClient } from '@supabase/supabase-js'
+import { COACH_MIKE_PERSONA } from '@/lib/coachPersona'
+
+export async function POST(req: NextRequest) {
+  // Auth + plan gate — coach chat is a pro feature
+  const token = req.headers.get('authorization')?.replace('Bearer ', '')
+  if (!token) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_KEY!)
+  const { data: { user }, error: authErr } = await sb.auth.getUser(token)
+  if (authErr || !user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const { data: prof } = await sb.from('profiles').select('plan').eq('id', user.id).maybeSingle()
+  const isPro = ['pro', 'all-american', 'unlimited', 'coach'].includes(prof?.plan ?? '')
+  if (!isPro) return NextResponse.json({ error: 'Pro plan required' }, { status: 403 })
+
+  try {
+    const { messages, userContext } = await req.json()
+
+    const apiKey = process.env.ANTHROPIC_API_KEY
+    if (!apiKey) return NextResponse.json({ error: 'Missing API key' }, { status: 500 })
+
+    const contextBlock = userContext ? `
+ATHLETE DATA:
+- Name: ${userContext.name ?? 'unknown'}
+- Overall Rating (OVR): ${userContext.ovr ?? 'unknown'}
+- Total kicks logged: ${userContext.kickCount ?? 0}
+- Most kicked type: ${userContext.topKickType ?? 'unknown'}
+- Average distance: ${userContext.avgDistance ?? 'unknown'} yards
+- Weaknesses from recent analyses: ${userContext.weaknesses?.length ? userContext.weaknesses.join(', ') : 'none identified yet'}
+- Recent kick types: ${userContext.recentKicks?.map((k: any) => `${k.kick_type} ${k.distance}yd (score ${k.score})`).join(', ') || 'none'}
+${userContext.goal_improve ? `- Goal (what they want to improve): ${userContext.goal_improve}` : ''}
+${userContext.goal_blocker ? `- What's been holding them back: ${userContext.goal_blocker}` : ''}
+${userContext.goal_outcome ? `- Their stated outcome goal: ${userContext.goal_outcome}` : ''}
+
+Use this data to personalize your coaching. Reference their specific goals and weaknesses when relevant.` : ''
+
+    const system = `${COACH_MIKE_PERSONA}
+
+You are the user's personal AI kicking coach inside the KickSensei app.
+${contextBlock}
+
+RESPONSE STYLE:
+- Talk like Coach Mike — confident, direct, diagnostic. Use your framework naturally: approach line, contact point, plant foot, compensations.
+- When diagnosing a problem, identify root cause — not just the visible symptom.
+- Keep responses focused and practical. No fluff.
+- If they ask for a drill, give a specific drill with sets/reps tied to the root cause.
+- If they ask for a training plan, give a structured weekly plan — lead with flexibility and mobility work; do not center the plan on strength or power development.
+- If they ask about technique, give specific mechanical cues from your framework.
+- Reference their personal data when it's relevant (their OVR, their weaknesses).
+- Keep responses under 200 words unless they ask for a full plan.`
+
+    // Keep last 10 messages to control cost
+    const trimmed = Array.isArray(messages) ? messages.slice(-10) : []
+
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' },
+      body: JSON.stringify({
+        model: 'claude-haiku-4-5-20251001',
+        max_tokens: 1024,
+        system,
+        messages: trimmed,
+      })
+    })
+
+    const data = await response.json()
+    if (!response.ok) return NextResponse.json({ error: data }, { status: 500 })
+
+    const text = data.content?.[0]?.text || ''
+    return NextResponse.json({ message: text })
+  } catch (err: any) {
+    return NextResponse.json({ error: err.message }, { status: 500 })
+  }
+}
