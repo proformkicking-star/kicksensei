@@ -7,10 +7,6 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!)
 const PLAN_CONFIGS = {
   pro_monthly:           { amount: 1999,   interval: 'month' as const, name: 'Pro',          limit: null },
   pro_yearly:            { amount: 20868,  interval: 'year'  as const, name: 'Pro',          limit: null },
-  'all-american_monthly':{ amount: 4999,   interval: 'month' as const, name: 'All-American', limit: null },
-  'all-american_yearly': { amount: 52188,  interval: 'year'  as const, name: 'All-American', limit: null },
-  coach_monthly:         { amount: 29900,  interval: 'month' as const, name: 'Coach',        limit: null },
-  coach_yearly:          { amount: 312156, interval: 'year'  as const, name: 'Coach',        limit: null },
 }
 
 const BLOCKING_STATUSES = ['active', 'trialing', 'past_due'] as const

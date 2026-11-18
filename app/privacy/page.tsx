@@ -21,7 +21,7 @@ export default function Privacy() {
     <div style={s.wrap}>
       <a href="/login" style={s.back}>← Back to login</a>
       <h1 style={s.h1}>Privacy Policy</h1>
-      <p style={s.date}>Last updated: July 14, 2026</p>
+      <p style={s.date}>Last updated: November 18, 2026</p>
 
       <div style={s.box}>
         <strong>Summary:</strong> KickSensei collects your email, performance data, and optional video uploads to power kicking analysis. We use Supabase, Stripe, Anthropic, and Vercel. We do not sell your data. You can delete your account anytime. Specific rights for California residents (CCPA) and EU/UK residents (GDPR) are described below.
@@ -46,7 +46,7 @@ export default function Privacy() {
           <li style={s.li}><strong>Account information:</strong> Email address and password (stored encrypted by Supabase), or third-party authentication tokens (e.g., Google OAuth)</li>
           <li style={s.li}><strong>Profile information:</strong> Display name, position (kicker, punter, etc.), school or team, and any other details you choose to add</li>
           <li style={s.li}><strong>Kick data:</strong> Kick type, distance, result, technique scores, notes, and any other performance metrics you log</li>
-          <li style={s.li}><strong>Videos and images:</strong> Video uploads you submit for AI analysis (All-American and Coach plans)</li>
+          <li style={s.li}><strong>Videos and images:</strong> Video uploads you submit for AI analysis (Pro plan)</li>
           <li style={s.li}><strong>Communications:</strong> Messages you send us via email or in-app support</li>
           <li style={s.li}><strong>Payment information:</strong> Billing details handled by Stripe — we do not store your full card number on our servers</li>
         </ul>
@@ -133,22 +133,17 @@ export default function Privacy() {
           <li style={s.li}><strong>Vercel, Inc.</strong> — hosts the KickSensei application. Your requests route through Vercel's infrastructure. <a href="https://vercel.com/legal/privacy-policy" style={s.link}>Vercel Privacy Policy</a></li>
         </ul>
 
-        <h3 style={s.h3}>4b. With Coach Plan Users</h3>
-        <p style={s.p}>
-          If you accept an invitation from a Coach plan user, that coach may view your kick history, performance scores, and any notes they add to your kicks. You may remove a coach's access by contacting us.
-        </p>
-
-        <h3 style={s.h3}>4c. Public Features</h3>
+        <h3 style={s.h3}>4b. Public Features</h3>
         <p style={s.p}>
           If you enable a public recruiting profile, that profile is accessible to anyone with the link. If you participate in the leaderboard, your username and rank are visible to other logged-in users. You control these settings in your account.
         </p>
 
-        <h3 style={s.h3}>4d. Legal Requirements</h3>
+        <h3 style={s.h3}>4c. Legal Requirements</h3>
         <p style={s.p}>
           We may disclose your information if we believe in good faith that disclosure is necessary to: comply with a legal obligation or government request; protect and defend our rights or property; prevent or investigate possible wrongdoing in connection with the Service; protect the personal safety of users or the public; or protect against legal liability.
         </p>
 
-        <h3 style={s.h3}>4e. Business Transfers</h3>
+        <h3 style={s.h3}>4d. Business Transfers</h3>
         <p style={s.p}>
           If KickSensei is involved in a merger, acquisition, reorganization, or sale of assets, your information may be transferred as part of that transaction. We will notify you of any such change via email or a prominent notice in the Service.
         </p>
@@ -282,9 +277,6 @@ export default function Privacy() {
         </p>
         <p style={s.p}>
           If we discover that we have collected personal information from a child under 13 without verifiable parental consent, we will delete that information promptly. If you believe we have inadvertently collected such information, please contact us at <a href="mailto:support@kicksensei.app" style={s.link}>support@kicksensei.app</a> immediately.
-        </p>
-        <p style={s.p}>
-          Coach plan users who manage minors' data are responsible for obtaining all required parental consents and complying with applicable laws including COPPA.
         </p>
       </section>
 

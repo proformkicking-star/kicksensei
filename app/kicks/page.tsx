@@ -7,6 +7,7 @@ import BadgeCelebration from '@/components/BadgeCelebration'
 import GoalpostOVR from '@/components/GoalpostOVR'
 import { getTier } from '@/lib/kicker'
 import { BADGE_DEFS, TOTAL_BADGE_COUNT, computeEarnedBadgeIds, getStoredBadgeIds, storeEarnedBadgeIds, type BadgeDef } from '@/lib/badges'
+import { PAID_PLANS } from '@/lib/plans'
 
 // Lazy video thumbnail — lets the browser show the native first-frame poster, no canvas/CORS needed
 function GalleryThumb({ url }: { url: string }) {
@@ -81,7 +82,7 @@ export default function Kicks() {
   const [showCompare, setShowCompare] = useState(false)
 
   const sb = createClient()
-  const isPro = ['pro', 'all-american', 'unlimited', 'coach'].includes(plan)
+  const isPro = PAID_PLANS.includes(plan)
 
   useEffect(() => {
     sb.auth.getSession().then(async ({ data }) => {

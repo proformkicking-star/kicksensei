@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import { calcOVR, getMilestones } from '@/lib/kicker'
 import AppShell from '@/components/AppShell'
+import { PAID_PLANS } from '@/lib/plans'
 
 function LineChart({ data, color = 'var(--primary)', labels }: { data: number[]; color?: string; labels?: string[] }) {
   if (data.length === 0) return null
@@ -179,7 +180,7 @@ export default function Progress() {
   const [goalSaved, setGoalSaved] = useState(false)
 
   const sb = createClient()
-  const isPro = ['pro', 'all-american', 'unlimited', 'coach'].includes(plan)
+  const isPro = PAID_PLANS.includes(plan)
 
   useEffect(() => {
     sb.auth.getSession().then(async ({ data }) => {

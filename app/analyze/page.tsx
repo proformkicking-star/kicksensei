@@ -11,6 +11,7 @@ import BadgeCelebration from '@/components/BadgeCelebration'
 import AppShell from '@/components/AppShell'
 import GoalpostOVR from '@/components/GoalpostOVR'
 import { getTier } from '@/lib/kicker'
+import { PAID_PLANS } from '@/lib/plans'
 
 const KICK_TYPES = ['Field goal', 'Kickoff', 'Punt']
 const STEPS = [
@@ -123,7 +124,7 @@ export default function Analyze() {
   const sb = createClient()
   const showHangTime = kickType === 'Kickoff' || kickType === 'Punt'
   const maxDistance = kickType === 'Kickoff' ? 100 : kickType === 'Punt' ? 90 : 75
-  const isPro = ['pro', 'all-american', 'unlimited', 'coach'].includes(profile?.plan || '')
+  const isPro = PAID_PLANS.includes(profile?.plan || '')
 
   function setTrimStart(v: number) { trimStartRef.current = v; setTrimStartState(v) }
   function setTrimEnd(v: number) { trimEndRef.current = v; setTrimEndState(v) }
@@ -153,7 +154,7 @@ export default function Analyze() {
           // If /api/me returned a better plan (e.g. self-heal upgraded free→pro), use it
           const healedPlan = healed?.plan || ''
           const currentPlan = prof?.plan || ''
-          const planRank = (p: string) => ['coach', 'all-american', 'pro', 'unlimited'].indexOf(p)
+          const planRank = (p: string) => ['pro', 'unlimited'].indexOf(p)
           if (planRank(healedPlan) > planRank(currentPlan)) {
             setProfile((prev: any) => prev ? { ...prev, plan: healedPlan, analyses_limit: healed.analyses_limit ?? prev.analyses_limit } : prev)
           }
@@ -165,7 +166,7 @@ export default function Analyze() {
         await sb.from('profiles').update({ analyses_used: 0, plan_reset_date: nextReset.toISOString() }).eq('id', uid)
         prof = { ...prof, analyses_used: 0 }
       }
-      const isPaidPlan = ['pro', 'all-american', 'unlimited', 'coach'].includes(prof?.plan || '')
+      const isPaidPlan = PAID_PLANS.includes(prof?.plan || '')
       const isUnlimited = isPaidPlan || prof?.analyses_limit === null || prof?.analyses_limit >= 999999
       if (!isUnlimited && prof?.analyses_used >= prof?.analyses_limit) { router.push('/pricing'); return }
       setProfile(prof)
@@ -438,7 +439,7 @@ export default function Analyze() {
   }
 
   async function analyze() {
-    const isPaidPlanRuntime = ['pro', 'all-american', 'unlimited', 'coach'].includes(profile?.plan || '')
+    const isPaidPlanRuntime = PAID_PLANS.includes(profile?.plan || '')
     const isUnlimited = isPaidPlanRuntime || profile?.analyses_limit === null || profile?.analyses_limit >= 999999
     if (!isUnlimited && profile?.analyses_used >= profile?.analyses_limit) { router.push('/pricing'); return }
 
@@ -517,13 +518,6 @@ export default function Analyze() {
               }))
               const { error: frameError } = await sb.from('kick_frame_analyses').insert(frameRows)
               if (frameError) console.error('[saveKick] frame_analyses INSERT failed:', JSON.stringify({ error: frameError, kickId }))
-            }
-            if (session?.access_token) {
-              fetch('/api/coach/kick-notification', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
-                body: JSON.stringify({ kickId: inserted.id }),
-              }).catch(() => {})
             }
             const newCount = (profile?.analyses_used ?? 0) + 1
             await sb.from('profiles').upsert({ id: userId, analyses_used: newCount })
@@ -607,7 +601,7 @@ export default function Analyze() {
 
   const usageEl = profile ? (
     <div style={{ fontSize: 11, fontFamily: 'var(--font-mono)', color: 'var(--sage)', fontWeight: 600 }}>
-      {(['pro', 'all-american', 'unlimited', 'coach'].includes(profile.plan) || profile.analyses_limit === null || profile.analyses_limit >= 999999)
+      {(PAID_PLANS.includes(profile.plan) || profile.analyses_limit === null || profile.analyses_limit >= 999999)
         ? 'Unlimited'
         : `${profile.analyses_used ?? 0}/${profile.analyses_limit}`}
     </div>

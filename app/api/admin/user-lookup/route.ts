@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import Stripe from 'stripe'
+import { PAID_PLANS } from '@/lib/plans'
 
 const ADMIN_EMAIL = 'giopadrino.kp@gmail.com'
 
@@ -74,7 +75,7 @@ export async function GET(req: NextRequest) {
 
   // Simulate what analyze page renders
   const plan = profile?.plan || 'free'
-  const isPro = ['pro', 'all-american', 'unlimited', 'coach'].includes(plan)
+  const isPro = PAID_PLANS.includes(plan)
   const analysesUsed = profile?.analyses_used ?? 0
   const analysesLimit = profile?.analyses_limit ?? 5
   const isUnlimited = isPro || analysesLimit === null || analysesLimit >= 999999

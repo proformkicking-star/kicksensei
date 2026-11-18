@@ -4,24 +4,13 @@ import { createClient } from '@supabase/supabase-js'
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!)
 
-function extractPlanName(raw: string | undefined | null): 'pro' | 'all-american' | 'coach' {
-  if (!raw) return 'pro'
-  const lower = raw.toLowerCase()
-  if (lower.includes('coach')) return 'coach'
-  if (lower.includes('all-american') || lower.includes('allamerican')) return 'all-american'
+// Pro is the only paid plan (All-American and Coach were retired).
+function extractPlanName(_raw: string | undefined | null): 'pro' {
   return 'pro'
 }
 
-// Normalize to monthly equivalent before thresholding so yearly plans
-// (e.g. Pro yearly = 20868 cents total) don't get misclassified.
-// Monthly midpoints: Pro ≤1999, AA 4349–4999, Coach 26013–29900.
-function planFromAmount(
-  cents: number,
-  interval: 'month' | 'year' = 'month'
-): 'pro' | 'all-american' | 'coach' {
-  const monthly = interval === 'year' ? Math.round(cents / 12) : cents
-  if (monthly >= 22425) return 'coach'
-  if (monthly >= 3000) return 'all-american'
+// Pro is the only paid plan, so every paid subscription maps to 'pro'.
+function planFromAmount(_cents: number, _interval?: string): 'pro' {
   return 'pro'
 }
 

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import type { AIResult } from '@/lib/ai/claudeJson'
 import { textOnlyAnalysis, visionAnalysis, visionAnalysisWithPhases } from '@/lib/ai/kickAnalysis'
+import { PAID_PLANS } from '@/lib/plans'
 
 export const maxDuration = 300
 
@@ -20,7 +21,7 @@ async function checkPlanAndLimit(req: NextRequest): Promise<PlanCheck> {
     if (error || !user) return { plan: 'free', limitExceeded: false, userId: null, userEmail: null }
     const { data: prof } = await sb.from('profiles').select('plan, analyses_used, analyses_limit').eq('id', user.id).maybeSingle()
     const plan = prof?.plan || 'free'
-    const isPaid = ['pro', 'all-american', 'unlimited', 'coach'].includes(plan)
+    const isPaid = PAID_PLANS.includes(plan)
     if (isPaid) return { plan, limitExceeded: false, userId: user.id, userEmail: user.email ?? null }
     const used = prof?.analyses_used ?? 0
     const limit = prof?.analyses_limit ?? 5
@@ -142,7 +143,7 @@ export async function POST(req: NextRequest) {
 
     const { plan, limitExceeded, userId, userEmail } = await checkPlanAndLimit(req)
 
-    const isPaid = ['pro', 'all-american', 'unlimited', 'coach'].includes(plan)
+    const isPaid = PAID_PLANS.includes(plan)
     const hasPhaseFrames = Array.isArray(phasedFrames) && phasedFrames.length > 0
     const hasFrames = Array.isArray(frames) && frames.length > 0
     const codePath = limitExceeded ? 'BLOCKED_LIMIT'

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { imageBlockFromDataUrl, singleFrameAnalysis } from '@/lib/ai/kickAnalysis'
+import { PAID_PLANS } from '@/lib/plans'
 
 export async function POST(req: NextRequest) {
   // Auth + plan gate — this endpoint calls Claude Sonnet per frame, must be pro-only
@@ -10,7 +11,7 @@ export async function POST(req: NextRequest) {
   const { data: { user }, error: authErr } = await sb.auth.getUser(token)
   if (authErr || !user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   const { data: prof } = await sb.from('profiles').select('plan').eq('id', user.id).maybeSingle()
-  const isPro = ['pro', 'all-american', 'unlimited', 'coach'].includes(prof?.plan ?? '')
+  const isPro = PAID_PLANS.includes(prof?.plan ?? '')
   if (!isPro) return NextResponse.json({ error: 'Pro plan required' }, { status: 403 })
 
   try {

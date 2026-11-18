@@ -4,10 +4,8 @@ import { createClient } from '@supabase/supabase-js'
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!)
 
-function planFromAmount(cents: number, interval: string = 'month'): 'pro' | 'all-american' | 'coach' {
-  const monthly = interval === 'year' ? Math.round(cents / 12) : cents
-  if (monthly >= 22425) return 'coach'
-  if (monthly >= 3000) return 'all-american'
+// Pro is the only paid plan, so every paid subscription maps to 'pro'.
+function planFromAmount(_cents: number, _interval?: string): 'pro' {
   return 'pro'
 }
 
@@ -26,7 +24,7 @@ export async function GET(req: NextRequest) {
   const { data: paidUsers, error } = await sb
     .from('profiles')
     .select('id, plan, stripe_customer_id, stripe_subscription_id')
-    .in('plan', ['pro', 'all-american', 'coach'])
+    .in('plan', ['pro'])
 
   if (error) {
     console.error('[cron/subscription-check] error fetching paid users:', error)
@@ -43,7 +41,7 @@ export async function GET(req: NextRequest) {
     try {
       let hasActive = false
       let activeSubId: string | null = null
-      let activePlan: 'pro' | 'all-american' | 'coach' = 'pro'
+      let activePlan: 'pro' = 'pro'
       let resolvedCustomerId: string | null = user.stripe_customer_id ?? null
 
       // Check stored subscription ID first (fast path)

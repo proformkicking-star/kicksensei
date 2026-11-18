@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { calcOVR, getTier } from '@/lib/kicker'
+import { PAID_PLANS } from '@/lib/plans'
 
 export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
   try {
@@ -19,7 +20,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
       return NextResponse.json({ error: 'Profile not found' }, { status: 404 })
     }
 
-    const planAllows = ['all-american', 'unlimited', 'coach'].includes(profile.plan)
+    const planAllows = PAID_PLANS.includes(profile.plan)
     if (!planAllows) {
       return NextResponse.json({ error: 'Recruiting profile not available' }, { status: 403 })
     }

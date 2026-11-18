@@ -17,7 +17,7 @@ export default function Terms() {
     <div style={s.wrap}>
       <a href="/login" style={s.back}>← Back to login</a>
       <h1 style={s.h1}>Terms of Service</h1>
-      <p style={s.date}>Last updated: July 14, 2026</p>
+      <p style={s.date}>Last updated: November 18, 2026</p>
 
       <div style={s.box}>
         <strong>Summary:</strong> KickSensei is a football kicking analytics platform. By using it you agree to these terms. Key points: you must be 13+, subscriptions auto-renew, AI analysis is not medical or professional coaching advice, and your uploaded content belongs to you. Read the full terms below.
@@ -80,9 +80,7 @@ export default function Terms() {
         </p>
         <ul style={s.ul}>
           <li style={s.li}><strong>Free:</strong> 5 AI analyses per month, text-only feedback</li>
-          <li style={s.li}><strong>Pro:</strong> $19.99/month or $17.39/month (billed annually) — unlimited text-only analyses, AI Coach Chat</li>
-          <li style={s.li}><strong>All-American:</strong> $49.99/month or $43.49/month (billed annually) — everything in Pro plus video frame analysis, leaderboard access, and recruiting profile</li>
-          <li style={s.li}><strong>Coach:</strong> $299/month or $260.13/month (billed annually) — everything in All-American plus multi-athlete dashboard and management tools</li>
+          <li style={s.li}><strong>Pro:</strong> $19.99/month or $17.39/month (billed annually) — unlimited analyses including video frame analysis, AI Coach Chat, and recruiting profile</li>
         </ul>
         <p style={s.p}>
           All prices are in U.S. dollars and are subject to change with reasonable notice. Paid subscriptions are processed through Stripe, Inc. By subscribing, you authorize us to charge your payment method on a recurring basis. You represent that you are authorized to use the payment method provided.
@@ -188,7 +186,7 @@ export default function Terms() {
       <section style={s.section}>
         <h2 style={s.h2}>9. Recruiting Profile and Leaderboard</h2>
         <p style={s.p}>
-          All-American and Coach plan users may generate a recruiting profile and appear on the KickSensei leaderboard. By enabling these features, you consent to your username, performance stats, and recruiting profile being visible to other users or, in the case of public recruiting profiles, to any person with the link.
+          Pro plan users may generate a recruiting profile and appear on the KickSensei leaderboard. By enabling these features, you consent to your username, performance stats, and recruiting profile being visible to other users or, in the case of public recruiting profiles, to any person with the link.
         </p>
         <p style={s.p}>
           KickSensei does not guarantee that any recruiting profile will be viewed by college programs, scouts, or coaches, nor does it guarantee any athletic opportunity or outcome. Recruiting profiles are tools for self-promotion only; we make no warranty as to their effectiveness.
@@ -199,23 +197,7 @@ export default function Terms() {
       </section>
 
       <section style={s.section}>
-        <h2 style={s.h2}>10. Coach Plan and Athlete Data</h2>
-        <p style={s.p}>
-          Coach plan subscribers may invite and manage athletes through the platform. By using the Coach features, you represent and warrant that:
-        </p>
-        <ul style={s.ul}>
-          <li style={s.li}>You have obtained appropriate consent from each athlete (and, for minors, from their parent or guardian) to collect and view their performance data through KickSensei</li>
-          <li style={s.li}>You will use athlete data only for legitimate coaching and development purposes</li>
-          <li style={s.li}>You will not share, sell, or otherwise misuse athlete data</li>
-          <li style={s.li}>You will comply with applicable laws regarding the collection and use of data relating to minors</li>
-        </ul>
-        <p style={s.p}>
-          KickSensei is not responsible for any misuse of athlete data by Coach plan subscribers.
-        </p>
-      </section>
-
-      <section style={s.section}>
-        <h2 style={s.h2}>11. Intellectual Property</h2>
+        <h2 style={s.h2}>10. Intellectual Property</h2>
         <p style={s.p}>
           The Service, including its design, software, AI models, algorithms, text, graphics, logos, and all other content created by us, is owned by KickSensei and protected by U.S. and international intellectual property laws.
         </p>
@@ -231,7 +213,7 @@ export default function Terms() {
       </section>
 
       <section style={s.section}>
-        <h2 style={s.h2}>12. Third-Party Services and Links</h2>
+        <h2 style={s.h2}>11. Third-Party Services and Links</h2>
         <p style={s.p}>
           The Service integrates with third-party services including Supabase (database and authentication), Stripe (payments), Anthropic (AI analysis), and Vercel (hosting). Your use of these services through KickSensei is subject to their respective terms of service and privacy policies, in addition to these Terms.
         </p>
@@ -241,7 +223,7 @@ export default function Terms() {
       </section>
 
       <section style={s.section}>
-        <h2 style={s.h2}>13. Disclaimer of Warranties</h2>
+        <h2 style={s.h2}>12. Disclaimer of Warranties</h2>
         <p style={s.p}>
           THE SERVICE IS PROVIDED "AS IS" AND "AS AVAILABLE" WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED. TO THE FULLEST EXTENT PERMITTED BY LAW, KICKSENSEI EXPRESSLY DISCLAIMS ALL WARRANTIES, INCLUDING BUT NOT LIMITED TO IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, TITLE, AND NON-INFRINGEMENT.
         </p>
@@ -254,7 +236,7 @@ export default function Terms() {
       </section>
 
       <section style={s.section}>
-        <h2 style={s.h2}>14. Limitation of Liability</h2>
+        <h2 style={s.h2}>13. Limitation of Liability</h2>
         <p style={s.p}>
           TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, IN NO EVENT SHALL KICKSENSEI, ITS OFFICERS, DIRECTORS, EMPLOYEES, AGENTS, OR LICENSORS BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, PUNITIVE, OR EXEMPLARY DAMAGES, INCLUDING BUT NOT LIMITED TO LOSS OF PROFITS, LOSS OF DATA, LOSS OF GOODWILL, PERSONAL INJURY, OR PROPERTY DAMAGE, ARISING OUT OF OR RELATED TO YOUR USE OF OR INABILITY TO USE THE SERVICE, EVEN IF WE HAVE BEEN ADVISED OF THE POSSIBILITY OF SUCH DAMAGES.
         </p>
@@ -267,7 +249,7 @@ export default function Terms() {
       </section>
 
       <section style={s.section}>
-        <h2 style={s.h2}>15. Indemnification</h2>
+        <h2 style={s.h2}>14. Indemnification</h2>
         <p style={s.p}>
           You agree to indemnify, defend, and hold harmless KickSensei and its officers, directors, employees, and agents from and against any claims, liabilities, damages, losses, and expenses (including reasonable attorneys' fees) arising out of or in any way related to:
         </p>
@@ -284,7 +266,7 @@ export default function Terms() {
       </section>
 
       <section style={s.section}>
-        <h2 style={s.h2}>16. Termination</h2>
+        <h2 style={s.h2}>15. Termination</h2>
         <p style={s.p}>
           <strong>By Us:</strong> We may suspend or terminate your access to the Service immediately, without prior notice or liability, for any reason, including if we reasonably believe you have violated these Terms, engaged in fraudulent conduct, or if required by law. Upon termination, your right to use the Service ceases immediately.
         </p>
@@ -297,7 +279,7 @@ export default function Terms() {
       </section>
 
       <section style={s.section}>
-        <h2 style={s.h2}>17. Modifications to the Service and Terms</h2>
+        <h2 style={s.h2}>16. Modifications to the Service and Terms</h2>
         <p style={s.p}>
           <strong>Service Changes:</strong> We reserve the right to modify, suspend, or discontinue any aspect of the Service at any time with or without notice. We will not be liable to you or any third party for any modification, suspension, or discontinuation of the Service.
         </p>
@@ -310,7 +292,7 @@ export default function Terms() {
       </section>
 
       <section style={s.section}>
-        <h2 style={s.h2}>18. Governing Law and Jurisdiction</h2>
+        <h2 style={s.h2}>17. Governing Law and Jurisdiction</h2>
         <p style={s.p}>
           These Terms shall be governed by and construed in accordance with the laws of the State of Florida, United States, without regard to its conflict of law provisions.
         </p>
@@ -320,7 +302,7 @@ export default function Terms() {
       </section>
 
       <section style={s.section}>
-        <h2 style={s.h2}>19. Dispute Resolution and Arbitration</h2>
+        <h2 style={s.h2}>18. Dispute Resolution and Arbitration</h2>
         <p style={s.p}>
           <strong>Informal Resolution First:</strong> Before initiating any formal proceeding, you agree to contact us at <a href="mailto:support@kicksensei.app" style={s.link}>support@kicksensei.app</a> and give us 30 days to attempt informal resolution of any dispute.
         </p>
@@ -336,7 +318,7 @@ export default function Terms() {
       </section>
 
       <section style={s.section}>
-        <h2 style={s.h2}>20. General Provisions</h2>
+        <h2 style={s.h2}>19. General Provisions</h2>
         <p style={s.p}>
           <strong>Entire Agreement:</strong> These Terms, together with our Privacy Policy, constitute the entire agreement between you and KickSensei regarding the Service and supersede all prior agreements, representations, or understandings.
         </p>
@@ -358,7 +340,7 @@ export default function Terms() {
       </section>
 
       <section style={s.section}>
-        <h2 style={s.h2}>21. Contact Us</h2>
+        <h2 style={s.h2}>20. Contact Us</h2>
         <p style={s.p}>
           If you have questions about these Terms, please contact us:
         </p>

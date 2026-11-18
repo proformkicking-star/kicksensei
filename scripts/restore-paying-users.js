@@ -42,10 +42,8 @@ const sb = createClient(
   process.env.SUPABASE_SERVICE_KEY
 )
 
-function planFromAmount(cents, interval = 'month') {
-  const monthly = interval === 'year' ? Math.round(cents / 12) : cents
-  if (monthly >= 22425) return 'coach'
-  if (monthly >= 3000) return 'all-american'
+// Pro is the only paid plan, so every paid subscription maps to 'pro'.
+function planFromAmount(_cents, _interval) {
   return 'pro'
 }
 

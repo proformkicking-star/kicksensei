@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { PAID_PLANS } from '@/lib/plans'
 
 const SYSTEM_PROMPT = `You are a college football recruiting expert for kickers and punters, integrated into the KickSensei app.
 
@@ -18,7 +19,7 @@ If the user asks about technique, training drills, injuries, or anything unrelat
 Be direct, specific, and actionable. Use the athlete's real stats when provided. Don't be vague — give concrete numbers, timelines, and outreach targets.`
 
 export async function POST(req: NextRequest) {
-  // Auth + plan gate — recruiting chat is an All-American feature
+  // Auth + plan gate — recruiting chat is a Pro feature
   const token = req.headers.get('authorization')?.replace('Bearer ', '')
   if (!token) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   const { createClient } = await import('@supabase/supabase-js')
@@ -26,8 +27,8 @@ export async function POST(req: NextRequest) {
   const { data: { user }, error: authErr } = await sb.auth.getUser(token)
   if (authErr || !user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   const { data: prof } = await sb.from('profiles').select('plan').eq('id', user.id).maybeSingle()
-  const isAA = ['all-american', 'unlimited', 'coach'].includes(prof?.plan ?? '')
-  if (!isAA) return NextResponse.json({ error: 'All-American plan required' }, { status: 403 })
+  const isPaid = PAID_PLANS.includes(prof?.plan ?? '')
+  if (!isPaid) return NextResponse.json({ error: 'Pro plan required' }, { status: 403 })
 
   try {
     const { messages, userContext, conversationId } = await req.json()

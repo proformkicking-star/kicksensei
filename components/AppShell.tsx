@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import Nav from './Nav'
+import { PAID_PLANS } from '@/lib/plans'
 
 interface Props {
   plan?: string
@@ -17,7 +18,7 @@ export default function AppShell({ plan = 'free', children, hideAnalyzeButton, r
   const [menuOpen, setMenuOpen] = useState(false)
   const router = useRouter()
 
-  const isPro = ['pro', 'all-american', 'unlimited', 'coach'].includes(plan)
+  const isPro = PAID_PLANS.includes(plan)
 
   async function handleSignOut() {
     const sb = createClient()

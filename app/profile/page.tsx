@@ -18,6 +18,7 @@ import {
 import TranscendentReveal from '@/components/TranscendentReveal'
 import { calcOVR as calcOVRFn } from '@/lib/kicker'
 import AppShell from '@/components/AppShell'
+import { PAID_PLANS } from '@/lib/plans'
 
 const US_STATES = ['Alabama','Alaska','Arizona','Arkansas','California','Colorado','Connecticut','Delaware','Florida','Georgia','Hawaii','Idaho','Illinois','Indiana','Iowa','Kansas','Kentucky','Louisiana','Maine','Maryland','Massachusetts','Michigan','Minnesota','Mississippi','Missouri','Montana','Nebraska','Nevada','New Hampshire','New Jersey','New Mexico','New York','North Carolina','North Dakota','Ohio','Oklahoma','Oregon','Pennsylvania','Rhode Island','South Carolina','South Dakota','Tennessee','Texas','Utah','Vermont','Virginia','Washington','West Virginia','Wisconsin','Wyoming']
 const SCHEMES = [{ id:'green', color:'#1D9E75' },{ id:'blue', color:'#2563eb' },{ id:'purple', color:'#7c3aed' },{ id:'red', color:'#dc2626' },{ id:'orange', color:'#ea580c' }]
@@ -59,7 +60,7 @@ export default function Profile() {
   const fileRef = useRef<HTMLInputElement>(null)
   const sb = createClient()
 
-  const isPro = ['pro', 'all-american', 'unlimited', 'coach'].includes(profile?.plan || 'free')
+  const isPro = PAID_PLANS.includes(profile?.plan || 'free')
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
@@ -489,9 +490,6 @@ export default function Profile() {
   // ── PROFILE VIEW ──
   const profileRightElement = (
     <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-      {profile?.plan === 'coach' && (
-        <button onClick={() => router.push('/coach')} style={{ fontSize: 11, color: 'var(--primary)', background: 'rgba(196,69,44,0.08)', border: '1px solid rgba(196,69,44,0.2)', borderRadius: 8, padding: '4px 10px', cursor: 'pointer', fontWeight: 700, fontFamily: 'var(--font-body)' }}>Coach</button>
-      )}
       {user?.email === 'giopadrino.kp@gmail.com' && (
         <button onClick={() => router.push('/admin')} style={{ fontSize: 11, color: 'var(--sage)', background: 'var(--surface-1)', border: '1px solid var(--border)', borderRadius: 8, padding: '4px 10px', cursor: 'pointer', fontFamily: 'var(--font-body)' }}>Admin</button>
       )}

@@ -4,10 +4,8 @@ import { createClient } from '@supabase/supabase-js'
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!)
 
-function planFromAmount(cents: number, interval: string = 'month'): 'pro' | 'all-american' | 'coach' {
-  const monthly = interval === 'year' ? Math.round(cents / 12) : cents
-  if (monthly >= 22425) return 'coach'
-  if (monthly >= 3000) return 'all-american'
+// Pro is the only paid plan, so every paid subscription maps to 'pro'.
+function planFromAmount(_cents: number, _interval?: string): 'pro' {
   return 'pro'
 }
 

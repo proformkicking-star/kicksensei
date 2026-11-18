@@ -4,8 +4,9 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import { calcOVR, getTier } from '@/lib/kicker'
 import AppShell from '@/components/AppShell'
+import { PAID_PLANS } from '@/lib/plans'
 
-const PRO_PLANS = ['pro', 'all-american', 'unlimited', 'coach']
+const PRO_PLANS = PAID_PLANS
 
 interface RecruitStats {
   ovr: number

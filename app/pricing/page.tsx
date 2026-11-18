@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import AppShell from '@/components/AppShell'
+import { PAID_PLANS } from '@/lib/plans'
 
 function Check({ gold = false }: { gold?: boolean }) {
   return (
@@ -28,22 +29,6 @@ const PRO_FEATURES = [
   'Personalized training plans',
   'Shareable recruiting profile',
   'Weekly Highlight Reel builder',
-]
-
-const AA_FEATURES = [
-  'Everything in Pro',
-  'Real video frame analysis with timestamps',
-  'Priority AI processing',
-  'Exclusive visual effects',
-]
-
-const COACH_FEATURES = [
-  'Everything in All-American',
-  'Multi-athlete dashboard',
-  'Unlimited athlete invites',
-  'Per-athlete kick history',
-  'Weekly AI summaries per athlete',
-  'Team analytics & rankings',
 ]
 
 export default function Pricing() {
@@ -99,39 +84,14 @@ export default function Pricing() {
   const PRO_YEARLY    = 208.68
   const PRO_YEARLY_MO = 17.39
 
-  const AA_MONTHLY   = 49.99
-  const AA_YEARLY    = 521.88
-  const AA_YEARLY_MO = 43.49
-
-  const COACH_MONTHLY   = 299
-  const COACH_YEARLY    = 3121.56
-  const COACH_YEARLY_MO = 260.13
-
-  const isPro = ['pro', 'all-american', 'unlimited', 'coach'].includes(currentPlan)
-  const isAA  = ['all-american', 'unlimited', 'coach'].includes(currentPlan)
-  const isCoach = currentPlan === 'coach'
+  const isPro = PAID_PLANS.includes(currentPlan)
 
   function PlanButton({ planId, label, isPrimary = false }: { planId: string; label: string; isPrimary?: boolean }) {
-    const isCurrent = (
-      (planId === 'pro' && currentPlan === 'pro') ||
-      (planId === 'all-american' && ['all-american', 'unlimited'].includes(currentPlan)) ||
-      (planId === 'coach' && currentPlan === 'coach')
-    )
-    const isIncluded = (
-      (planId === 'pro' && isAA) ||
-      (planId === 'all-american' && isCoach)
-    )
+    const isCurrent = planId === 'pro' && isPro
     if (isCurrent) {
       return (
         <div style={{ background: isPrimary ? 'var(--primary)' : 'var(--surface-2)', borderRadius: 'var(--r-md)', padding: '13px', textAlign: 'center', fontSize: 14, fontWeight: 700, color: isPrimary ? 'white' : 'var(--sage)' }}>
           Current plan
-        </div>
-      )
-    }
-    if (isIncluded) {
-      return (
-        <div style={{ background: 'var(--surface-2)', borderRadius: 'var(--r-md)', padding: '13px', textAlign: 'center', fontSize: 13, fontWeight: 600, color: 'var(--sage)' }}>
-          Included in your plan
         </div>
       )
     }
@@ -235,84 +195,6 @@ export default function Pricing() {
                   ))}
                 </div>
                 <PlanButton planId="pro" label="Get Pro" isPrimary />
-              </div>
-            </div>
-
-            {/* All-American */}
-            <div style={{ background: 'var(--surface-1)', border: '1px solid rgba(212,175,55,0.3)', borderRadius: 'var(--r-lg)', overflow: 'hidden' }}>
-              <div style={{ background: 'linear-gradient(90deg, rgba(212,175,55,0.15), rgba(212,175,55,0.05))', borderBottom: '1px solid rgba(212,175,55,0.2)', padding: '8px 20px', display: 'flex', alignItems: 'center', gap: 8 }}>
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
-                </svg>
-                <span style={{ fontSize: 10, fontWeight: 700, color: 'var(--gold)', letterSpacing: 1.2, textTransform: 'uppercase' }}>All-American</span>
-              </div>
-              <div style={{ padding: '20px' }}>
-                <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 18 }}>
-                  <div>
-                    <div style={{ fontFamily: 'var(--font-display)', fontSize: 24, fontWeight: 700, color: 'var(--text)' }}>All-American</div>
-                    <div style={{ fontSize: 12, color: 'var(--sage)', marginTop: 2 }}>For elite performers</div>
-                  </div>
-                  <div style={{ textAlign: 'right' }}>
-                    <div style={{ display: 'flex', alignItems: 'baseline', gap: 2 }}>
-                      <span style={{ fontFamily: 'var(--font-mono)', fontSize: 34, fontWeight: 700, color: 'var(--gold)', lineHeight: 1 }}>
-                        ${billing === 'yearly' ? AA_YEARLY_MO : AA_MONTHLY}
-                      </span>
-                      <span style={{ fontSize: 12, color: 'var(--sage)' }}>/mo</span>
-                    </div>
-                    {billing === 'yearly' && (
-                      <div style={{ fontSize: 11, color: 'var(--sage)', marginTop: 2 }}>
-                        ${AA_YEARLY.toFixed(2)}/yr
-                      </div>
-                    )}
-                  </div>
-                </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 20 }}>
-                  {AA_FEATURES.map(f => (
-                    <div key={f} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                      <div style={{ width: 20, height: 20, borderRadius: 6, background: 'rgba(212,175,55,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                        <Check gold />
-                      </div>
-                      <span style={{ fontSize: 13, color: 'var(--text)', fontWeight: 500 }}>{f}</span>
-                    </div>
-                  ))}
-                </div>
-                <PlanButton planId="all-american" label="Get All-American" />
-              </div>
-            </div>
-
-            {/* Coach */}
-            <div style={{ background: 'var(--surface-1)', border: '1px solid var(--border)', borderRadius: 'var(--r-lg)', overflow: 'hidden' }}>
-              <div style={{ padding: '20px' }}>
-                <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 18 }}>
-                  <div>
-                    <div style={{ fontFamily: 'var(--font-display)', fontSize: 24, fontWeight: 700, color: 'var(--text)' }}>Coach</div>
-                    <div style={{ fontSize: 12, color: 'var(--sage)', marginTop: 2 }}>For coaches & trainers</div>
-                  </div>
-                  <div style={{ textAlign: 'right' }}>
-                    <div style={{ display: 'flex', alignItems: 'baseline', gap: 2 }}>
-                      <span style={{ fontFamily: 'var(--font-mono)', fontSize: 30, fontWeight: 700, color: 'var(--text)', lineHeight: 1 }}>
-                        ${billing === 'yearly' ? COACH_YEARLY_MO : COACH_MONTHLY}
-                      </span>
-                      <span style={{ fontSize: 12, color: 'var(--sage)' }}>/mo</span>
-                    </div>
-                    {billing === 'yearly' && (
-                      <div style={{ fontSize: 11, color: 'var(--sage)', marginTop: 2 }}>
-                        ${COACH_YEARLY.toFixed(2)}/yr
-                      </div>
-                    )}
-                  </div>
-                </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 20 }}>
-                  {COACH_FEATURES.map(f => (
-                    <div key={f} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                      <div style={{ width: 20, height: 20, borderRadius: 6, background: 'var(--surface-2)', border: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                        <Check />
-                      </div>
-                      <span style={{ fontSize: 13, color: 'var(--text)', fontWeight: 500 }}>{f}</span>
-                    </div>
-                  ))}
-                </div>
-                <PlanButton planId="coach" label="Get Coach" />
               </div>
             </div>
 
