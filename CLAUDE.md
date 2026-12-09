@@ -179,7 +179,7 @@ machine is linked to the Vercel project (`npx vercel link`).
 ### Run on your computer
 Requirements: Node.js 18.17+ (20 recommended) and npm.
 ```bash
-git clone https://github.com/RealGio17/kicksensei.git
+git clone https://github.com/proformkicking-star/kicksensei.git
 cd kicksensei
 npm install
 # create .env.local with the variables from section 3 (or: npx vercel link && npx vercel env pull .env.local)
@@ -196,7 +196,7 @@ Open http://localhost:3000.
 - Before pushing, run `npm run build` to catch type errors.
 
 ### How deploys work
-- The Vercel project is connected to the GitHub repo `RealGio17/kicksensei`.
+- The Vercel project is connected to the GitHub repo `proformkicking-star/kicksensei`.
 - **Push to `main` → automatic production deploy** to kicksensei.app (about 1–2 minutes).
 - Push to any other branch or open a pull request → a **preview** deploy with its own URL
   (uses the same production database unless Preview env vars are set differently).
@@ -294,7 +294,7 @@ understand programming to edit it — just edit the words between the backticks 
 
 ### Step by step: editing Coach Mike's knowledge (no coding experience needed)
 
-1. **Open the file on GitHub.** Go to github.com/RealGio17/kicksensei → `lib` → `coachPersona.ts`
+1. **Open the file on GitHub.** Go to github.com/proformkicking-star/kicksensei → `lib` → `coachPersona.ts`
    → click the pencil icon (Edit).
 2. **Find the right section.** The text is organized under headings in capitals:
    `DIAGNOSTIC PRIORITY ORDER`, `KEY MECHANICS`, `COMPENSATIONS`, `MENTAL GAME`,
