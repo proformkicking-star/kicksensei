@@ -120,8 +120,9 @@ const SKIP_NOT_SEEN_TIP = 'No forward skip was visible: mark the frame where you
 const SKIP_BLURRY_TIP = 'Too blurry to measure the plant foot skip: film in slow motion or brighter light, with the camera still and your feet in view'
 const SKIP_NO_BODY_TIP = "Couldn't find your body in the Contact or Plant Skip frame to measure the skip: film closer, with your whole body in view"
 const SKIP_DEVICE_TIP = "Couldn't measure the skip on this device: try again in an up-to-date browser"
+const SKIP_ANGLE_TIP = "The camera wasn't square to the side, so the skip distance can't be measured: film from the side at a right angle to the kick, with the camera still"
 /** Plant Skip notes that are filming tips in their own right. */
-const SKIP_TIPS = [SKIP_CAMERA_TIP, SKIP_NOT_SEEN_TIP, SKIP_BLURRY_TIP, SKIP_NO_BODY_TIP, SKIP_DEVICE_TIP]
+const SKIP_TIPS = [SKIP_CAMERA_TIP, SKIP_NOT_SEEN_TIP, SKIP_BLURRY_TIP, SKIP_NO_BODY_TIP, SKIP_DEVICE_TIP, SKIP_ANGLE_TIP]
 
 /**
  * Coach Mike's annotated reference photos, each labeled with its name from the technique
@@ -186,6 +187,7 @@ function skipText(m: SkipMeasure | undefined): string {
 function skipNote(m: SkipMeasure | undefined): string {
   if (m && !m.ok && m.reason === 'low_confidence') return SKIP_BLURRY_TIP
   if (m && !m.ok && m.reason === 'no_person') return SKIP_NO_BODY_TIP
+  if (m && !m.ok && m.reason === 'not_side_on') return SKIP_ANGLE_TIP
   return SKIP_DEVICE_TIP
 }
 
@@ -208,6 +210,7 @@ function javelinText(j: JavelinMeasure | undefined): string {
 /** Why the javelin couldn't be graded, as a filming tip. */
 function javelinNote(j: JavelinMeasure | undefined): string {
   if (j && !j.ok && j.reason === 'low_confidence') return 'Too blurry to measure the javelin: film in slow motion or brighter light, with the camera still'
+  if (j && !j.ok && j.reason === 'not_side_on') return "The camera wasn't square to the side, so the javelin angle can't be measured: film from the side at a right angle to the kick"
   if (j && !j.ok && j.reason === 'no_person') return "Couldn't find your body in the Contact frame to measure the javelin: film closer, with your whole body in view"
   return "Couldn't measure the javelin on this device: try again in an up-to-date browser"
 }

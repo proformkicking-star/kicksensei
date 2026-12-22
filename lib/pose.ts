@@ -25,6 +25,23 @@ const L_ANKLE = 27, R_ANKLE = 28, L_HEEL = 29, R_HEEL = 30, L_TOE = 31, R_TOE = 
 /** Points below this visibility are treated as guesses (blur, hidden): the javelin is not graded. */
 export const POSE_MIN_VISIBILITY = 0.5
 
+/**
+ * Side-on check. At contact the plant foot points at the target, so filmed square from the
+ * side it looks long (heel-to-toe across the picture 0.39-0.69 of the shin on Mike's side
+ * photos and Henry's side clip); filmed from behind, in front or at an angle it shrinks
+ * (Mike's back photos 0.04-0.31, Henry's angled IMG_4343 0.26). Below this, angles and
+ * distances along the kick can't be read off the picture.
+ */
+export const SIDE_ON_MIN_FOOT = 0.35
+
+/** Horizontal heel-to-toe length over shin length for one foot, or null if the foot isn't clearly seen. */
+function sideOnRatio(f: PoseFrame, s: { knee: number; ankle: number; heel: number; toe: number }): number | null {
+  const knee = px(f, s.knee), ankle = px(f, s.ankle), heel = px(f, s.heel), toe = px(f, s.toe)
+  if (Math.min(ankle.v, heel.v, toe.v) < POSE_MIN_VISIBILITY) return null
+  const shin = Math.hypot(knee.x - ankle.x, knee.y - ankle.y)
+  return shin > 5 ? Math.abs(toe.x - heel.x) / shin : null
+}
+
 export const JAVELIN_BANDS = {
   target: 37,
   correctMin: 32, correctMax: 42,
@@ -36,7 +53,7 @@ export const JAVELIN_BANDS = {
 
 export type JavelinMeasure =
   | { ok: true; leanDeg: number; hipBendDeg: number; leaningBack: boolean; plantSide: 'left' | 'right'; minVisibility: number }
-  | { ok: false; reason: 'low_confidence' | 'no_person' | 'not_measured'; minVisibility?: number }
+  | { ok: false; reason: 'low_confidence' | 'no_person' | 'not_measured' | 'not_side_on'; minVisibility?: number }
 
 type Pt = { x: number; y: number; v: number }
 
@@ -89,6 +106,10 @@ export function measureJavelin(f: PoseFrame | null, kickingFoot: KickingFoot | n
 
   const minVisibility = Math.min(shoulder.v, hip.v, knee.v)
   if (minVisibility < POSE_MIN_VISIBILITY) return { ok: false, reason: 'low_confidence', minVisibility: round1(minVisibility * 100) / 100 }
+  // An angled camera bends the lean; only measured when filmed square from the side
+  // (when the plant foot is too hidden to tell, the measurement goes ahead).
+  const side = sideOnRatio(f, P)
+  if (side !== null && side < SIDE_ON_MIN_FOOT) return { ok: false, reason: 'not_side_on' }
 
   return {
     ok: true,
@@ -164,7 +185,7 @@ export const DEFAULT_LEG_LENGTH_IN = 36
 
 export type SkipMeasure =
   | { ok: true; skipIn: number; legLengthAssumed: boolean; minVisibility: number }
-  | { ok: false; reason: 'low_confidence' | 'no_person' | 'not_measured'; minVisibility?: number }
+  | { ok: false; reason: 'low_confidence' | 'no_person' | 'not_measured' | 'not_side_on'; minVisibility?: number }
 
 type FootIds = { hip: number; knee: number; ankle: number; heel: number; toe: number }
 const LEFT: FootIds = { hip: L_HIP, knee: L_KNEE, ankle: L_ANKLE, heel: L_HEEL, toe: L_TOE }
@@ -185,8 +206,10 @@ export function measurePlantSkip(
   if (contact.width !== skip.width || contact.height !== skip.height) return { ok: false, reason: 'not_measured' }
 
   // Plant foot at contact, and the kick direction, as for the javelin.
-  const j = measureJavelin(contact, kickingFoot)
-  const plantSide = j.ok ? j.plantSide : (kickingFoot === 'left' ? 'right' : 'left')
+  const la = px(contact, L_ANKLE), ra = px(contact, R_ANKLE)
+  const plantSide: 'left' | 'right' = Math.abs(la.y - ra.y) > 0.04 * contact.height
+    ? (la.y > ra.y ? 'left' : 'right')
+    : (kickingFoot === 'left' ? 'right' : 'left')
   const P = plantSide === 'left' ? LEFT : RIGHT
   const toe = px(contact, P.toe), heel = px(contact, P.heel)
   const hipMidX = (px(contact, L_HIP).x + px(contact, R_HIP).x) / 2
@@ -201,6 +224,10 @@ export function measurePlantSkip(
 
   const minVisibility = Math.min(px(contact, P.hip).v, px(contact, P.knee).v, footVis(contact, P), footVis(skip, S))
   if (minVisibility < POSE_MIN_VISIBILITY) return { ok: false, reason: 'low_confidence', minVisibility: Math.round(minVisibility * 100) / 100 }
+  // Only the movement across the picture is measured, so the camera must be square to the
+  // side: from an angle, sideways drift would read as forward or backward.
+  const side = sideOnRatio(contact, P)
+  if (side === null || side < SIDE_ON_MIN_FOOT) return { ok: false, reason: 'not_side_on' }
 
   const legPx = dist(px(contact, P.hip), px(contact, P.knee)) + dist(px(contact, P.knee), px(contact, P.ankle))
   if (!(legPx > 10)) return { ok: false, reason: 'not_measured' }
