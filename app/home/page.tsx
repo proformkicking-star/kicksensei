@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
-import { calcOVR, getTier } from '@/lib/kicker'
+import { calcOVR, getTier, avgScore } from '@/lib/kicker'
 import AppShell from '@/components/AppShell'
 import GoalpostOVR from '@/components/GoalpostOVR'
 
@@ -91,13 +91,13 @@ export default function Home() {
   const ovr = calcOVR(kicks)
   const tier = getTier(ovr)
   const longest = kicks.length ? Math.max(...kicks.map(k => k.distance)) : 0
-  const avgTech = kicks.length ? Math.round(kicks.reduce((s, k) => s + k.score, 0) / kicks.length) : 0
+  const avgTech = avgScore(kicks, 0)
   const recentKicks = kicks.slice(0, 3)
 
   // Find current weakness from recent analyses
   const weakness = (() => {
     for (const k of kicks.slice(0, 5)) {
-      if (k.analysis?.topFix) return k.analysis.topFix
+      if (k.analysis?.topFix && !(k.analysis.version >= 2 && !k.analysis.topFixKey)) return k.analysis.topFix
     }
     return null
   })()
@@ -260,7 +260,7 @@ export default function Home() {
               <div style={{ padding: '0 20px', display: 'flex', flexDirection: 'column', gap: 8 }}>
                 {recentKicks.map(k => {
                   const sc = k.score
-                  const col = sc >= 80 ? 'var(--success)' : sc >= 65 ? 'var(--warning)' : 'var(--danger)'
+                  const col = sc == null ? 'var(--text-tertiary)' : sc >= 80 ? 'var(--success)' : sc >= 65 ? 'var(--warning)' : 'var(--danger)'
                   return (
                     <div
                       key={k.id}
@@ -291,7 +291,7 @@ export default function Home() {
                       </div>
                       <div style={{ textAlign: 'right' }}>
                         <div style={{ fontFamily: 'var(--font-mono)', fontSize: 20, fontWeight: 700, color: col, lineHeight: 1 }}>
-                          {k.score}
+                          {k.score ?? '—'}
                         </div>
                         <div style={{ fontSize: 9, color: 'var(--sage)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: 2 }}>
                           score

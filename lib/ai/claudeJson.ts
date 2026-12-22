@@ -25,6 +25,8 @@ export async function callClaudeJSON<T>(opts: {
   model: string
   maxTokens: number
   content: Anthropic.ContentBlockParam[]
+  /** System prompt. Sent as one cached block, so keep it identical across calls. */
+  system?: string
   schema: Record<string, unknown>
   /** Return the cleaned value, or a string describing why it's invalid. */
   validate: (value: any) => T | string
@@ -42,6 +44,7 @@ export async function callClaudeJSON<T>(opts: {
     msg = await client.messages.create({
       model,
       max_tokens: opts.maxTokens,
+      ...(opts.system ? { system: [{ type: 'text', text: opts.system, cache_control: { type: 'ephemeral' } }] } : {}),
       messages: [{ role: 'user', content: opts.content }],
       ...extra,
       output_config: { ...extraOutputConfig, format: { type: 'json_schema', schema: opts.schema } },
@@ -82,7 +85,7 @@ export async function callClaudeJSON<T>(opts: {
 
   console.log(JSON.stringify({
     event: 'ai_call_ok', route, model, ...meta, stopReason: msg.stop_reason, durationMs: Date.now() - started,
-    inputTokens: msg.usage.input_tokens, outputTokens: msg.usage.output_tokens, maxTokens: opts.maxTokens,
+    inputTokens: msg.usage.input_tokens, cacheReadTokens: msg.usage.cache_read_input_tokens, cacheWriteTokens: msg.usage.cache_creation_input_tokens, outputTokens: msg.usage.output_tokens, maxTokens: opts.maxTokens,
   }))
   return { ok: true, value: validated }
 }

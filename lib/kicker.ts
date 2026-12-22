@@ -1,4 +1,16 @@
-export function calcOVR(kicks: any[]) {
+/** Kicks with a technique score. Text-only (no video) kicks are unscored (score null) and are left out of OVR. */
+export function scoredKicks<T extends { score?: unknown }>(kicks: T[]): T[] {
+  return kicks.filter(k => typeof k.score === 'number')
+}
+
+/** Average technique score of the scored kicks, or `empty` when there are none. */
+export function avgScore<E extends number | null = number>(kicks: any[], empty: E = 0 as E): number | E {
+  const ks = scoredKicks(kicks)
+  return ks.length ? Math.round(ks.reduce((s: number, k: any) => s + k.score, 0) / ks.length) : empty
+}
+
+export function calcOVR(allKicks: any[]) {
+  const kicks = scoredKicks(allKicks)
   if (!kicks.length) return 60
 
   // Use only the best kick (by score) from each discipline the user has attempted.
@@ -24,7 +36,8 @@ export function getTier(ovr: number) {
   return 'Prospect'
 }
 
-export function getAttributes(kicks: any[]) {
+export function getAttributes(allKicks: any[]) {
+  const kicks = scoredKicks(allKicks)
   if (!kicks.length) return { accuracy: 60, consistency: 60, technique: 60 }
   const rep: any[] = []
   for (const type of ['Field goal', 'Kickoff', 'Punt']) {
@@ -42,7 +55,8 @@ export function getAttributes(kicks: any[]) {
 }
 
 // OVR for the leaderboard: uses only the best kick from each discipline
-export function calcLeaderboardOVR(kicks: any[]) {
+export function calcLeaderboardOVR(allKicks: any[]) {
+  const kicks = scoredKicks(allKicks)
   if (!kicks.length) return 0
   const best: any[] = []
   for (const type of ['Field goal', 'Kickoff', 'Punt']) {

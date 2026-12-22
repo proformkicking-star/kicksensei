@@ -2,7 +2,7 @@
 import { useEffect, useState, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
-import { calcOVR, getTier, getAttributes } from '@/lib/kicker'
+import { calcOVR, getTier, getAttributes, avgScore } from '@/lib/kicker'
 import { BADGE_DEFS, TOTAL_BADGE_COUNT, CATEGORY_COLORS, SECRET_BADGE_ID, computeEarnedBadgeIds } from '@/lib/badges'
 import { computeEarnedBannerIds, computeEarnedTitleIds, getActiveBanner } from '@/lib/customization'
 import BadgeIcon from '@/components/BadgeIcon'
@@ -39,6 +39,10 @@ export default function Profile() {
   const [name, setName] = useState('')
   const [age, setAge] = useState('')
   const [state, setState] = useState('')
+  // Body inputs for the technique checks (lateral plant target, left/right mirroring).
+  const [legLength, setLegLength] = useState('')
+  const [kickingFoot, setKickingFoot] = useState('')
+  const [bodyMsg, setBodyMsg] = useState<string | null>(null)
   const [scheme, setScheme] = useState('green')
   const [saving, setSaving] = useState(false)
   const [activeField, setActiveField] = useState<string | null>(null)
@@ -82,6 +86,8 @@ export default function Profile() {
         setName(prof.name || '')
         setAge(prof.age?.toString() || '')
         setState(prof.state || '')
+        setLegLength(prof.leg_length_in != null ? String(prof.leg_length_in) : '')
+        setKickingFoot(prof.kicking_foot || '')
         setScheme(prof.color_scheme || 'green')
         setAvatarUrl(prof.avatar_url || null)
         setFeaturedBadgeId(prof.featured_badge_id ?? null)
@@ -113,6 +119,21 @@ export default function Profile() {
   async function upsert(extra: Record<string, any> = {}) {
     if (!user) return
     await sb.from('profiles').update({ name, age: age ? parseInt(age) : null, state: state || null, color_scheme: scheme, is_public: isPublic, ...extra }).eq('id', user.id)
+  }
+
+  // Saved on its own so a problem with these columns never blocks the other profile fields.
+  async function saveBody(next: { leg?: string; foot?: string }) {
+    if (!user) return
+    const leg = next.leg ?? legLength
+    const foot = next.foot ?? kickingFoot
+    const legNum = leg.trim() === '' ? null : Number(leg)
+    if (legNum !== null && (!isFinite(legNum) || legNum < 15 || legNum > 60)) { setBodyMsg('Enter your leg length in inches (15 to 60).'); return }
+    setSaving(true); setBodyMsg(null)
+    const { error } = await sb.from('profiles').update({ leg_length_in: legNum, kicking_foot: foot || null }).eq('id', user.id)
+    setSaving(false)
+    if (error) { setBodyMsg("Couldn't save. Try again."); return }
+    setProfile((p: any) => ({ ...p, leg_length_in: legNum, kicking_foot: foot || null }))
+    setActiveField(null)
   }
 
   async function saveField() {
@@ -304,7 +325,7 @@ export default function Profile() {
   const earnedTitleIds  = computeEarnedTitleIds({ ovr, kickCount: kicks.length, isTop3, createdAt: user?.created_at })
   const activeBanner    = getActiveBanner(featuredBanner, earnedBannerIds)
   const avgDist = kicks.length ? Math.round(kicks.reduce((s, k) => s + k.distance, 0) / kicks.length) : 0
-  const avgTech = kicks.length ? Math.round(kicks.reduce((s, k) => s + k.score, 0) / kicks.length) : 0
+  const avgTech = avgScore(kicks, 0)
   const displayName = profile?.name || user?.email?.split('@')[0] || 'Kicker'
   const initials = displayName.slice(0, 2).toUpperCase()
   const recentKicks = kicks.slice(0, 3)
@@ -377,6 +398,36 @@ export default function Profile() {
               </div>
             )}
           </div>
+
+          {/* Kicking foot */}
+          <div>
+            {row('Kicking foot', kickingFoot === 'left' ? 'Left' : kickingFoot === 'right' ? 'Right' : '—', () => setActiveField(activeField === 'foot' ? null : 'foot'))}
+            {activeField === 'foot' && (
+              <div style={{ padding: '0 20px 14px', display: 'flex', gap: 8, borderBottom: '1px solid var(--border)' }}>
+                {(['right', 'left'] as const).map(f => (
+                  <button key={f} type="button" onClick={() => { setKickingFoot(f); saveBody({ foot: f }) }} disabled={saving}
+                    style={{ flex: 1, padding: '10px', borderRadius: 10, border: `2px solid ${kickingFoot === f ? '#3DDCFF' : 'var(--border)'}`, background: kickingFoot === f ? 'rgba(61,220,255,0.1)' : 'var(--surface-1)', color: kickingFoot === f ? '#3DDCFF' : 'var(--text-secondary)', fontWeight: 700, fontSize: 13, cursor: 'pointer', fontFamily: 'var(--font-body)' }}>
+                    {f === 'right' ? 'Right' : 'Left'}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Leg length */}
+          <div>
+            {row('Leg length', legLength ? `${legLength} in` : '—', () => setActiveField(activeField === 'leg' ? null : 'leg'))}
+            {activeField === 'leg' && (
+              <div style={{ padding: '0 20px 14px', borderBottom: '1px solid var(--border)' }}>
+                <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginBottom: 8, lineHeight: 1.5 }}>Stand straight in socks and measure from the floor to your waistline, in inches. It sets your lateral plant foot target.</div>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <input className="input" type="number" inputMode="decimal" step="0.5" value={legLength} onChange={e => setLegLength(e.target.value)} placeholder="e.g. 36" autoFocus style={{ flex: 1 }} />
+                  <button className="btn-primary" onClick={() => saveBody({})} disabled={saving} style={{ width: 'auto', padding: '0 18px' }}>Save</button>
+                </div>
+              </div>
+            )}
+          </div>
+          {bodyMsg && <div style={{ padding: '8px 20px', fontSize: 12, color: '#F87171' }}>{bodyMsg}</div>}
 
           {/* State */}
           <div>
@@ -760,7 +811,7 @@ export default function Profile() {
             <div className="section-head" style={{ marginTop: 4 }}>Recent Activity</div>
             {recentKicks.map(k => {
               const sc = k.score
-              const color = sc >= 80 ? '#4ADE80' : sc >= 65 ? '#FCD34D' : '#F87171'
+              const color = sc == null ? 'var(--text-tertiary)' : sc >= 80 ? '#4ADE80' : sc >= 65 ? '#FCD34D' : '#F87171'
               return (
                 <div key={k.id} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '12px 20px', borderBottom: '1px solid var(--border)' }}>
                   <div style={{ width: 42, height: 42, borderRadius: 10, background: 'var(--surface-2)', border: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
@@ -771,7 +822,7 @@ export default function Profile() {
                     <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 2 }}>{new Date(k.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</div>
                   </div>
                   <div style={{ textAlign: 'right' }}>
-                    <div style={{ fontSize: 18, fontWeight: 800, color, letterSpacing: -0.5 }}>{k.score}</div>
+                    <div style={{ fontSize: 18, fontWeight: 800, color, letterSpacing: -0.5 }}>{k.score ?? '—'}</div>
                     <div style={{ fontSize: 9, color: 'var(--text-tertiary)', fontWeight: 600, textTransform: 'uppercase' }}>score</div>
                   </div>
                 </div>

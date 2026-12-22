@@ -2,7 +2,10 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
-import { calcOVR, getMilestones } from '@/lib/kicker'
+import { calcOVR, getMilestones, avgScore as avgKickScore, scoredKicks } from '@/lib/kicker'
+import { isV2Analysis } from '@/lib/attributes'
+import { isV3Analysis } from '@/lib/checks'
+import { breakdownDefs, breakdownScores } from '@/lib/breakdown'
 import AppShell from '@/components/AppShell'
 import { PAID_PLANS } from '@/lib/plans'
 
@@ -40,6 +43,47 @@ function LineChart({ data, color = 'var(--primary)', labels }: { data: number[];
   )
 }
 
+// Average of each Pro Form attribute over the last 5 kicks that scored it,
+// with the change from the 5 before. Uses the 9 checks (v3) once there are any, else the 10 attributes (v2).
+function AttributeTrendsCard({ kicks }: { kicks: any[] }) {
+  // Coach Mike's 9 checks once the kicker has any; before that, the older 10 attributes.
+  const v3 = kicks.filter(k => isV3Analysis(k.analysis) && !k.analysis.noVideo)
+  const v2 = kicks.filter(k => isV2Analysis(k.analysis) && !k.analysis.noVideo)
+  const version: 2 | 3 = v3.length ? 3 : 2
+  const scored = version === 3 ? v3 : v2
+  if (!scored.length) return null
+  const rows = breakdownDefs(version).map(({ key, name }) => {
+    const scores = scored
+      .map(k => breakdownScores(k.analysis)[key])
+      .filter((x): x is number => typeof x === 'number')
+    const recent = scores.slice(-5), prev = scores.slice(-10, -5)
+    const avg = (xs: number[]) => xs.length ? Math.round(xs.reduce((s, x) => s + x, 0) / xs.length) : null
+    return { key, name, cur: avg(recent), prev: avg(prev), n: recent.length }
+  })
+  const color = (v: number) => v >= 80 ? '#4ADE80' : v >= 60 ? '#FBBF24' : '#F87171'
+  return (
+    <div style={{ background: 'var(--surface-1)', border: '1px solid var(--border)', borderRadius: 16, padding: '16px', marginBottom: 16 }}>
+      <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 2 }}>{version === 3 ? 'Technique Check Trends' : 'Attribute Trends'}</div>
+      <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 12 }}>Average of your last 5 graded reps per {version === 3 ? 'check' : 'attribute'}</div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+        {rows.map(r => (
+          <div key={r.key} style={{ display: 'grid', gridTemplateColumns: '120px 1fr 34px 36px', alignItems: 'center', gap: 8 }}>
+            <div style={{ fontSize: 12, color: 'var(--text)', fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={r.name}>{r.name}</div>
+            <div style={{ height: 6, borderRadius: 3, background: 'var(--surface-3)', overflow: 'hidden' }}>
+              {r.cur !== null && <div style={{ width: `${r.cur}%`, height: '100%', background: color(r.cur), borderRadius: 3 }} />}
+            </div>
+            <div style={{ fontSize: 12, fontWeight: 800, color: r.cur === null ? 'var(--text-tertiary)' : color(r.cur), textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{r.cur ?? '—'}</div>
+            <div style={{ fontSize: 10, fontWeight: 700, textAlign: 'right', color: r.cur !== null && r.prev !== null ? (r.cur >= r.prev ? '#4ADE80' : '#F87171') : 'var(--text-tertiary)' }}>
+              {r.cur !== null && r.prev !== null ? `${r.cur >= r.prev ? '+' : ''}${r.cur - r.prev}` : ''}
+            </div>
+          </div>
+        ))}
+      </div>
+      <div style={{ fontSize: 10, color: 'var(--text-tertiary)', marginTop: 10 }}>&mdash; = not graded yet in your videos. Film from the side and from behind to cover all {version === 3 ? 9 : 10}.</div>
+    </div>
+  )
+}
+
 function WeeklySummaryCard({ kicks }: { kicks: any[] }) {
   const now = new Date()
   const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000)
@@ -49,9 +93,9 @@ function WeeklySummaryCard({ kicks }: { kicks: any[] }) {
     return d >= new Date(weekAgo.getTime() - 7 * 24 * 60 * 60 * 1000) && d < weekAgo
   })
 
-  const avgScore = thisWeek.length ? Math.round(thisWeek.reduce((s, k) => s + k.score, 0) / thisWeek.length) : 0
+  const avgScore = avgKickScore(thisWeek, 0)
   const avgDist = thisWeek.length ? Math.round(thisWeek.reduce((s, k) => s + k.distance, 0) / thisWeek.length) : 0
-  const prevScore = prevWeek.length ? Math.round(prevWeek.reduce((s, k) => s + k.score, 0) / prevWeek.length) : 0
+  const prevScore = avgKickScore(prevWeek, 0)
   const prevDist = prevWeek.length ? Math.round(prevWeek.reduce((s, k) => s + k.distance, 0) / prevWeek.length) : 0
 
   function Delta({ cur, prev }: { cur: number; prev: number }) {
@@ -235,7 +279,8 @@ export default function Progress() {
   }
 
   const last8 = kicks.slice(-8)
-  const ovrs = kicks.map((_, i) => calcOVR(kicks.slice(0, i + 1))).slice(-8)
+  const scoredList = scoredKicks(kicks)
+  const ovrs = scoredList.map((_, i) => calcOVR(scoredList.slice(0, i + 1))).slice(-8)
 
   const milestones = getMilestones(kicks)
   const unlockedCount = milestones.filter(m => m.done).length
@@ -339,8 +384,9 @@ export default function Progress() {
             <div style={{ background: 'var(--surface-1)', border: '1px solid var(--border)', borderRadius: 16, padding: '16px', marginBottom: 16 }}>
               <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 2 }}>OVR History</div>
               <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 12 }}>Rating over time</div>
-              <LineChart data={ovrs} color="#25C48F" labels={ovrs.map((_, i) => `K${kicks.length - ovrs.length + i + 1}`)} />
+              <LineChart data={ovrs} color="#25C48F" labels={ovrs.map((_, i) => `K${scoredList.length - ovrs.length + i + 1}`)} />
             </div>
+            <AttributeTrendsCard kicks={kicks} />
           </>
         )}
 

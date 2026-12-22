@@ -270,7 +270,7 @@ export default function Onboarding() {
                   ),
                   step: '2',
                   title: 'AI grades your technique',
-                  desc: 'Approach, plant foot, body through ball, follow through — all scored'
+                  desc: "Coach Mike's 9 technique checks, from stance to follow-through, graded from your video"
                 },
                 {
                   icon: (

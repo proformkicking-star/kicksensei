@@ -122,7 +122,7 @@ export default function CoachChat() {
         kicks.forEach((k: any) => { typeCounts[k.kick_type] = (typeCounts[k.kick_type] || 0) + 1 })
         const topKickType = Object.entries(typeCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || null
         const weakSet = new Set<string>()
-        kicks.slice(0, 5).forEach((k: any) => { if (k.analysis?.topFix) weakSet.add(k.analysis.topFix) })
+        kicks.slice(0, 5).forEach((k: any) => { if (k.analysis?.topFix && !(k.analysis.version >= 2 && !k.analysis.topFixKey)) weakSet.add(k.analysis.topFix) })
         setUserContext({
           name: prof?.name,
           goal_improve: prof?.goal_improve,

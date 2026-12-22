@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
-import { calcOVR, getTier } from '@/lib/kicker'
+import { calcOVR, getTier, avgScore } from '@/lib/kicker'
 import { PAID_PLANS } from '@/lib/plans'
 
 export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
@@ -46,7 +46,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
       ? Math.round(puntWithHang.reduce((s, k) => s + parseFloat(k.hang_time), 0) / puntWithHang.length * 10) / 10
       : null
 
-    const avgTech = ks.length ? Math.round(ks.reduce((s, k) => s + k.score, 0) / ks.length) : 0
+    const avgTech = avgScore(ks, 0)
 
     const typeCounts: Record<string, number> = {}
     ks.forEach(k => { typeCounts[k.kick_type] = (typeCounts[k.kick_type] || 0) + 1 })
@@ -56,8 +56,8 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     const half = Math.floor(ks.length / 2)
     const firstHalf = ks.slice(half)
     const recentHalf = ks.slice(0, half || 1)
-    const firstAvg = firstHalf.length ? Math.round(firstHalf.reduce((s, k) => s + k.score, 0) / firstHalf.length) : null
-    const recentAvg = recentHalf.length ? Math.round(recentHalf.reduce((s, k) => s + k.score, 0) / recentHalf.length) : null
+    const firstAvg = avgScore(firstHalf, null)
+    const recentAvg = avgScore(recentHalf, null)
     const trend = firstAvg && recentAvg
       ? (recentAvg > firstAvg + 3 ? 'improving' : recentAvg < firstAvg - 3 ? 'declining' : 'consistent')
       : null

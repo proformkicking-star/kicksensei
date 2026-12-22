@@ -1,117 +1,145 @@
-// Kick analysis prompts, output schemas and validation for /api/analyze and
-// /api/analyze/frame. The Claude call itself lives in ./claudeJson.
+// Kick analysis prompts, output schemas and validation for /api/analyze.
+// The Claude call itself lives in ./claudeJson.
+//
+// Output format (version 3): Coach Mike's 9 technique checks (lib/checks.ts,
+// lib/ai/techniqueReference.ts), in kick order. Each check gets a grade (Correct /
+// Needs work), a 0-100 score for the overall score and charts, one sentence on
+// what the frame shows compared with Mike's reference, and one fix, or is marked
+// "Can't grade from this footage".
+//
+// Hard rules enforced here in code (not left to the model):
+// - Views: a check is only graded from its assigned views (side / back), using
+//   the frame of its moment. The views come only from the kicker's "Filmed from"
+//   choice on each clip.
+// - Hedging: if the model's text is uncertain ("hard to tell", "may", "looks
+//   like"...), the check can't be graded.
+// - Lateral plant foot location: the grade comes from Mike's 38% bands, worked
+//   out here from the kicker's leg length and the model's estimate of the gap.
+// - Top Fix: the earliest check that is gradable and needs work, or none.
+// - Frame tips are built here from the checks, so they follow the same rules.
 import type Anthropic from '@anthropic-ai/sdk'
-import { COACH_MIKE_PERSONA } from '@/lib/coachPersona'
-import { callClaudeJSON, nonEmptyString, normalizeRating, RATINGS, type AIResult, type Rating } from './claudeJson'
+import { KICKING_SYSTEM_PROMPT } from './knowledgeBase'
+import { callClaudeJSON, nonEmptyString, type AIResult } from './claudeJson'
+import { REFERENCE_IMAGES } from './referenceImages'
+import { gradeJavelin, gradePlantSkip, javelinFaultText, plantSkipFaultText, type JavelinGrade, type JavelinMeasure, type SkipGrade, type SkipMeasure } from '@/lib/pose'
+import {
+  CHECKS, CHECK_KEYS, VIEWS, VIEW_LABEL, VIEW_PHRASE, VIEW_PARTS, CANT_GRADE_TEXT, NO_VIDEO_TEXT,
+  checkName, depthTarget, lateralBand, lateralBands,
+  type AnalysisReview, type AnalysisV3, type BorderlineCheck, type CheckInputs, type CheckKey, type CheckResult, type FrameTip, type Grade, type Moment, type View,
+} from '@/lib/checks'
 
 // Models.
-// Text-only (free tier / no video): ~$0.005 per analysis.
+// Text-only (free tier / no video).
 export const TEXT_MODEL = 'claude-haiku-4-5-20251001'
-// Vision (paid, 6 frames): Claude Haiku 5.5 with thinking off. Benchmarked at
-// ~$0.002 and ~9s per analysis vs ~$0.10 and 30s+ with Sonnet 4.6 + per-frame calls.
+// Vision (paid): Claude Haiku 5.5 with thinking off, ~$0.002 per analysis.
 export const VISION_MODEL = 'claude-haiku-5-5'
 const VISION_EXTRA = { thinking: { type: 'disabled' } }
 
-// Output budgets. A full phased analysis with 6 frames is ~1.3k tokens, so these
-// leave ~3x headroom.
-const MAX_TOKENS = { text: 2048, vision: 3000, phased: 4096 }
+// Output budgets: 9 checks x 4 short fields is ~1.5k tokens.
+const MAX_TOKENS = { text: 4096, vision: 6000 }
 
-// Safety limits on what the client can send us.
-const MAX_FRAMES = 8
+// Safety limits on what the client can send us: up to 2 clips x 7 moments.
+const MAX_FRAMES = 14
 const MAX_FRAME_BASE64_CHARS = 2_000_000 // ~1.5 MB per frame; a 1024px JPEG @80% is ~100-250 KB
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'] as const
 type ImageType = (typeof IMAGE_TYPES)[number]
 
 /** Optional per-call model settings (used for testing alternatives). */
-export type ModelConfig = { model?: string; extra?: Record<string, unknown> }
+export type ModelConfig = { model?: string; extra?: Record<string, unknown>; maxTokens?: number; runs?: number }
 
-// Default vision settings unless a test overrides the model.
+/** Video analyses run this many times in parallel and are combined by vote (grades) and median (scores, measurements). */
+export const VOTE_RUNS = 3
+
 const visionModel = (cfg: ModelConfig): { model: string; extra?: Record<string, unknown> } =>
   cfg.model ? { model: cfg.model, extra: cfg.extra } : { model: VISION_MODEL, extra: VISION_EXTRA }
 
-const SECTIONS = ['approach', 'plantFoot', 'hipRotation', 'followThrough', 'contactTiming'] as const
-type Section = (typeof SECTIONS)[number]
-type Timestamps = Record<Section, number>
-
 // ─── JSON schemas (enforced by the API via output_config.format) ─────────────
-const ratingSchema = { type: 'string', enum: [...RATINGS] }
-const sectionSchema = {
-  type: 'object',
-  properties: { rating: ratingSchema, feedback: { type: 'string' } },
-  required: ['rating', 'feedback'],
-  additionalProperties: false,
-}
-const mainProperties = {
-  ...Object.fromEntries(SECTIONS.map(s => [s, sectionSchema])),
-  topFix: { type: 'string' },
-  topFixDetail: { type: 'string' },
-  strength: { type: 'string' },
-  strengthDetail: { type: 'string' },
-}
-const mainRequired = [...SECTIONS, 'topFix', 'topFixDetail', 'strength', 'strengthDetail']
-const frameFields = {
-  whatLooksCorrect: { type: 'string' },
-  whatNeedsWork: { type: 'string' },
-  actionableFix: { type: 'string' },
-}
-
-const ANALYSIS_SCHEMA = { type: 'object', properties: mainProperties, required: mainRequired, additionalProperties: false }
-const PHASED_ANALYSIS_SCHEMA = {
+// The API limits how large a schema's compiled grammar can be, so checks are a
+// list of one item shape and fixed values (keys, grades) are plain strings.
+// Order, completeness and allowed values are all checked in code.
+const str = { type: 'string' }
+const VIDEO_SCHEMA = {
   type: 'object',
   properties: {
-    ...mainProperties,
-    phaseAnalyses: {
+    checks: {
       type: 'array',
       items: {
         type: 'object',
-        properties: { phase: { type: 'string' }, ...frameFields, rating: ratingSchema },
-        required: ['phase', 'whatLooksCorrect', 'whatNeedsWork', 'actionableFix', 'rating'],
+        properties: { key: str, gradable: { type: 'boolean' }, grade: str, score: { type: 'integer' }, seen: str, fix: str, measure: { type: 'number' } },
+        required: ['key', 'gradable', 'grade', 'score', 'seen', 'fix', 'measure'],
         additionalProperties: false,
       },
     },
+    topFixKey: str,
+    topFixDetail: str,
   },
-  required: [...mainRequired, 'phaseAnalyses'],
+  required: ['checks', 'topFixKey', 'topFixDetail'],
+  additionalProperties: false,
+}
+const TEXT_SCHEMA = {
+  type: 'object',
+  properties: {
+    checks: {
+      type: 'object',
+      properties: Object.fromEntries(CHECK_KEYS.map(k => [k, { type: 'object', properties: { check: str }, required: ['check'], additionalProperties: false }])),
+      required: [...CHECK_KEYS],
+      additionalProperties: false,
+    },
+    priorityKey: str,
+    priorityDetail: str,
+  },
+  required: ['checks', 'priorityKey', 'priorityDetail'],
   additionalProperties: false,
 }
 
-// ─── Validation ───────────────────────────────────────────────────────────────
-// Returns a clean analysis object, or a string describing what's wrong.
-// Timestamps are set by the server (they were only ever echoed back by the model).
-function validateAnalysis(v: any, ts: Timestamps, expectPhases: boolean): any | string {
-  if (!v || typeof v !== 'object' || Array.isArray(v)) return 'not an object'
-  const out: any = {}
-  for (const s of SECTIONS) {
-    const sec = v[s]
-    const rating = normalizeRating(sec?.rating)
-    if (!sec || !rating || !nonEmptyString(sec.feedback)) {
-      // contactTiming has an existing fallback in buildAttributes; the rest are required
-      if (s === 'contactTiming') continue
-      return `missing/invalid ${s}`
-    }
-    out[s] = { rating, feedback: sec.feedback.trim(), timestamp: ts[s] }
-  }
-  for (const k of ['topFix', 'topFixDetail', 'strength', 'strengthDetail']) {
-    if (!nonEmptyString(v[k])) return `missing/invalid ${k}`
-    out[k] = v[k].trim()
-  }
-  if (expectPhases) {
-    out.phaseAnalyses = Array.isArray(v.phaseAnalyses)
-      ? v.phaseAnalyses
-          .filter((p: any) => p && nonEmptyString(p.phase))
-          .map((p: any) => ({
-            phase: p.phase,
-            whatLooksCorrect: String(p.whatLooksCorrect ?? ''),
-            whatNeedsWork: String(p.whatNeedsWork ?? ''),
-            actionableFix: String(p.actionableFix ?? ''),
-            rating: normalizeRating(p.rating) ?? ('Needs work' as Rating),
-          }))
-      : []
-  }
-  return out
+// ─── Text rules ───────────────────────────────────────────────────────────────
+// Uncertain wording. A check described this way can't be graded.
+const HEDGE = /\b(hard to \w+|difficult to \w+|unclear|uncertain|not (entirely |fully )?(clear|sure|certain)(ly)?|can(not|'t) (be )?((clearly|fully|reliably|properly) )?(see|seen|tell|told|confirm|confirmed|judge|judged|read|determined?)|could(n't| not) (be )?((clearly|fully) )?(see|seen|tell|confirm|confirmed|judge|judged|read)|unable to|clearer (read|view|look|angle|image)|looks? to be|looks like|obscured|out of frame|part(ly|ially) hidden|not (fully )?visible|may|might|possibl[ey]|perhaps|probably|likely|seem(s|ingly)?|appears?|apparently)\b/i
+export const isHedged = (...texts: string[]) => texts.some(t => HEDGE.test(t))
+const HEDGE_WORDS = '"hard to tell", "unclear", "may", "might", "possibly", "possible", "probably", "likely", "seems", "seemingly", "appears", "looks like", "looks to be" or "needs a clearer view"'
+
+// Mike: never cue "finish to your shoulder". Sentences that do are removed from fixes.
+const SHOULDER_CUE = /\b(finish|swing|kick|bring|take)\b[^.]*\b(to|toward|towards|over|past) (your|the) (left |right |opposite )?shoulder/i
+export const dropShoulderCue = (text: string) =>
+  text.split(/(?<=[.!?])\s+/).filter(s => !SHOULDER_CUE.test(s)).join(' ').trim()
+
+const sentence = (t: string) => { const c = t.charAt(0).toUpperCase() + t.slice(1); return /[.!?]$/.test(c) ? c : `${c}.` }
+const joinNames = (xs: string[]) => xs.length <= 1 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`
+const clampScore = (v: unknown) => Math.max(0, Math.min(100, Math.round(Number(v))))
+const viewsText = (views: readonly View[]) => views.map(v => VIEW_LABEL[v].toUpperCase()).join(' + ')
+const filmPhrase = (v: View) => v === 'back' ? 'from behind (back view)' : 'from the side'
+
+// ─── Frames ───────────────────────────────────────────────────────────────────
+export type PhasedFrame = { phase: string; view: View; timestampSec: number; frameDataUrl: string; cameraMoved?: boolean }
+/** cameraMoved: the browser found the camera moved between Contact and this Plant Skip frame. */
+type FrameInfo = { moment: Moment; view: View; cameraMoved?: boolean }
+
+/** Plant Skip can only be judged against a still background. */
+const SKIP_CAMERA_TIP = 'The camera moved during the follow-through, so the skip can\'t be judged: keep the camera still through the follow-through'
+const SKIP_NOT_SEEN_TIP = 'No forward skip was visible: mark the frame where your plant foot lands after the skip, and keep the camera still through the follow-through'
+const SKIP_BLURRY_TIP = 'Too blurry to measure the plant foot skip: film in slow motion or brighter light, with the camera still and your feet in view'
+const SKIP_NO_BODY_TIP = "Couldn't find your body in the Contact or Plant Skip frame to measure the skip: film closer, with your whole body in view"
+const SKIP_DEVICE_TIP = "Couldn't measure the skip on this device: try again in an up-to-date browser"
+/** Plant Skip notes that are filming tips in their own right. */
+const SKIP_TIPS = [SKIP_CAMERA_TIP, SKIP_NOT_SEEN_TIP, SKIP_BLURRY_TIP, SKIP_NO_BODY_TIP, SKIP_DEVICE_TIP]
+
+/**
+ * Coach Mike's annotated reference photos, each labeled with its name from the technique
+ * reference. Identical on every call and cached after the last photo, so after the first
+ * analysis in a cache window they cost cache-read price only.
+ */
+function referenceBlocks(): Anthropic.ContentBlockParam[] {
+  const blocks: Anthropic.ContentBlockParam[] = [{ type: 'text', text: "Coach Mike's annotated reference photos (correct technique). Each is labeled with its file name from the technique reference." }]
+  REFERENCE_IMAGES.forEach((ref, i) => {
+    blocks.push({ type: 'text', text: `Reference: ${ref.name}.jpg (${checkName(ref.check)}, ${VIEW_LABEL[ref.view].toUpperCase()} view)` })
+    blocks.push({
+      type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: ref.data },
+      ...(i === REFERENCE_IMAGES.length - 1 ? { cache_control: { type: 'ephemeral' as const } } : {}),
+    })
+  })
+  return blocks
 }
 
-
-// ─── Images ───────────────────────────────────────────────────────────────────
 export function imageBlockFromDataUrl(dataUrl: unknown): Anthropic.ImageBlockParam | null {
   if (typeof dataUrl !== 'string') return null
   const m = dataUrl.match(/^data:(image\/[a-z]+);base64,(.+)$/)
@@ -121,165 +149,496 @@ export function imageBlockFromDataUrl(dataUrl: unknown): Anthropic.ImageBlockPar
   return { type: 'image', source: { type: 'base64', media_type: mediaType, data: m[2] } }
 }
 
-function defaultTimestamps(kickType: string): Timestamps {
-  return kickType === 'Kickoff'
-    ? { approach: 1.8, plantFoot: 2.6, hipRotation: 3.0, contactTiming: 3.3, followThrough: 3.9 }
-    : kickType === 'Punt'
-    ? { approach: 0.8, plantFoot: 1.2, hipRotation: 1.6, contactTiming: 1.9, followThrough: 2.5 }
-    : { approach: 1.2, plantFoot: 2.0, hipRotation: 2.4, contactTiming: 2.8, followThrough: 3.3 }
+export const cleanView = (v: unknown): View | null => (VIEWS as readonly unknown[]).includes(v) ? (v as View) : null
+
+/** Views of a check that the kicker actually supplied a frame for (its moment, in that view). */
+const viewsFor = (key: CheckKey, frames: FrameInfo[]): View[] => {
+  const def = CHECKS.find(c => c.key === key)!
+  return (def.views as readonly View[]).filter(v => frames.some(f => f.moment === def.moment && f.view === v && !(key === 'plantSkip' && f.cameraMoved)))
+}
+
+// ─── Prompt ───────────────────────────────────────────────────────────────────
+function inputsText(inputs: CheckInputs): string {
+  const foot = inputs.kickingFoot === 'left'
+    ? 'Left-footed kicker: mirror every left/right in the technique reference (the right foot is the plant foot; the swing aim is 11 o\'clock and the straight finish is 12 o\'clock).'
+    : `Right-footed kicker${inputs.kickingFoot ? '' : ' (assumed; not given)'}: the left foot is the plant foot.`
+  let lateral: string
+  if (inputs.legLengthIn) {
+    const b = lateralBands(inputs.legLengthIn)
+    lateral = `Leg length ${inputs.legLengthIn} in. (floor to waistline). Lateral plant foot location target: ${b.target} in. Correct ${b.correct[0]}–${b.correct[1]} in.; close ${b.close[0]}–${b.correct[0]} or ${b.correct[1]}–${b.close[1]} in.; miss under ${b.close[0]} or over ${b.close[1]} in. Too close is the worse miss.`
+  } else {
+    lateral = 'Leg length not given: judge lateral plant foot location against Mike\'s reference by eye and say the exact target needs a leg length.'
+  }
+  return `${foot}\n${lateral}\nPlant foot depth target: ${depthTarget(inputs.teeHeightIn)}.${javelinText(inputs.javelin)}${skipText(inputs.plantSkip)}`
+}
+
+const skipMove = (m: Extract<SkipMeasure, { ok: true }>) => m.skipIn >= 0
+  ? `the plant foot travelled ${Math.round(m.skipIn)} in. forward` : `the plant foot moved ${Math.round(-m.skipIn)} in. backward`
+
+/** What the AI is told about the measured plant skip (it must not estimate it itself). */
+function skipText(m: SkipMeasure | undefined): string {
+  if (!m) return ''
+  if (!m.ok) return '\nPlant skip: could not be measured from the side. Set the plantSkip check gradable false.'
+  const g = gradePlantSkip(m)
+  return `\nPlant skip is MEASURED by pose estimation from the side between the Contact and Plant Skip frames (camera still): ${skipMove(m)}. The plantSkip grade is ${g.grade}: ${plantSkipFaultText(g)}. Use this measurement and grade; do not estimate the skip yourself. Write the plantSkip "seen" and "fix" to match.`
+}
+
+function skipNote(m: SkipMeasure | undefined): string {
+  if (m && !m.ok && m.reason === 'low_confidence') return SKIP_BLURRY_TIP
+  if (m && !m.ok && m.reason === 'no_person') return SKIP_NO_BODY_TIP
+  return SKIP_DEVICE_TIP
+}
+
+function skipFallback(m: Extract<SkipMeasure, { ok: true }>, g: SkipGrade): { seen: string; fix: string } {
+  return {
+    seen: `From the side, ${skipMove(m)} between contact and the Plant Skip frame: ${plantSkipFaultText(g)}.`,
+    fix: g.fault === null ? 'Keep letting the follow-through carry your plant foot forward into the skip.'
+      : 'Let the follow-through pull your plant foot off its spot: skip it at least 12 in. forward toward the target after contact.',
+  }
+}
+
+/** What the AI is told about the measured javelin (it must not estimate the angle itself). */
+function javelinText(j: JavelinMeasure | undefined): string {
+  if (!j) return ''
+  if (!j.ok) return '\nJavelin: could not be measured from the contact frame. Set the javelin check gradable false.'
+  const g = gradeJavelin(j)
+  return `\nJavelin is MEASURED by pose estimation on the side-view contact frame, from the kicking-side shoulder through the hip to the plant knee: lean ${Math.round(j.leanDeg)}° off vertical (${j.leaningBack ? 'leaning back' : 'leaning FORWARD, over the ball'}), hip bend ${Math.round(j.hipBendDeg)}° (180° is a perfectly straight shaft; Mike's references are about 178°). The javelin grade is ${g.grade}: ${javelinFaultText(g)}. Use these numbers and this grade; do not estimate the angle yourself. Write the javelin "seen" and "fix" to match them.`
+}
+
+/** Why the javelin couldn't be graded, as a filming tip. */
+function javelinNote(j: JavelinMeasure | undefined): string {
+  if (j && !j.ok && j.reason === 'low_confidence') return 'Too blurry to measure the javelin: film in slow motion or brighter light, with the camera still'
+  if (j && !j.ok && j.reason === 'no_person') return "Couldn't find your body in the Contact frame to measure the javelin: film closer, with your whole body in view"
+  return "Couldn't measure the javelin on this device: try again in an up-to-date browser"
+}
+
+/** Fallback wording when the AI's own javelin text can't be used. */
+function javelinFallback(j: Extract<JavelinMeasure, { ok: true }>, g: JavelinGrade): { seen: string; fix: string } {
+  const seen = `From the side at contact, your shoulder-to-plant-knee line measures ${Math.round(j.leanDeg)}° off vertical with a ${Math.round(j.hipBendDeg)}° bend at the hip: ${javelinFaultText(g)}.`
+  const fix = g.fault === null ? 'Keep this straight javelin through contact.'
+    : g.fault === 'bent' ? 'Keep the shaft rigid: no fold at the waist, so shoulder, hip and plant knee stay in one straight line.'
+    : g.fault === 'forward' ? 'Get your head and chest back behind the ball at contact and lean into the javelin.'
+    : g.fault === 'over' || g.fault === 'close-over' ? 'Lean back a little less: keep the shaft at about 37° with your head just behind the ball.'
+    : 'Lean back into the javelin at contact: shoulder, hip and plant knee in one straight line, head behind the ball.'
+  return { seen, fix }
+}
+
+function checkListText(frames: FrameInfo[], kickType: string): string {
+  return CHECKS.map((c, i) => {
+    const have = viewsFor(c.key, frames)
+    const avail = kickType === 'Punt' && (c.key === 'plantDepth' || c.key === 'lateralPlant')
+      ? 'not graded for punts: set gradable false'
+      : have.length === 0 ? 'no usable frame here: set gradable false'
+      : have.length < c.views.length ? `only the ${VIEW_LABEL[have[0]].toUpperCase()} view is available: grade only what it shows (${VIEW_PARTS[c.key]?.[have[0]] ?? ''})`
+      : `available: ${viewsText(have)}`
+    return `${i + 1}. ${c.name} (key "${c.key}"): graded from the "${c.moment}" frame, views ${viewsText(c.views)}. Here: ${avail}.`
+  }).join('\n')
+}
+
+function checkRules(frames: FrameInfo[], inputs: CheckInputs, kickType: string): string {
+  return `${inputsText(inputs)}
+
+Return "checks": exactly these 9 checks from Coach Mike's technique reference, one item each, in this order, with "key" as given:
+${checkListText(frames, kickType)}
+
+HARD RULE — can't grade: set "gradable": false ("grade" "", score 0, "seen" and "fix" "", measure 0) when the check's view or frame is not available (see above), the frame is blurry, or the body part is blocked or out of frame. Never grade a check from a view it isn't assigned. Text containing words like ${HEDGE_WORDS} is discarded, so either state what you see as plain fact or set gradable false. Never guess.
+
+For each gradable check:
+- "grade": "Correct" or "Needs work".
+- "score": 0-100 against Mike's reference: 90-100 matches the reference; 80-89 correct with a small detail to tidy; 60-79 needs work; under 60 a clear miss. Correct means 80 or more.
+- "seen": one sentence, written to the athlete, on what their frame shows compared with Mike's reference. Say "from the side" or "from behind", never "the SIDE frame" or "the BACK frame".
+- "fix": one fix in Mike's language (tall body, javelin, plant foot depth, lateral plant foot location, forward plant foot skip). If correct, a short cue to keep it.
+- "measure": lateralPlant: your estimate of the gap in inches from the inside edge of the plant foot to where the ball sits on the ground or tee (a football is about 11 in. long and about 6.7 in. across the middle; use it as the size reference). javelin: 0 (it is measured separately). plantSkip: 0 (it is measured separately). Every other check, or when you cannot estimate: 0.
+
+Rules from the technique reference: don't grade approach speed, leg speed or arm position (mention the arms only if they clearly throw the kicker off balance). A forward plant foot at contact is never a mistake. Plant skip: grade it only when the Plant Skip frame clearly shows the plant foot has left its spot beside the ball and landed again (ahead of it from the side; showing its direction from behind). If the plant foot is still on its spot, still in the air, or the background has shifted because the camera moved, set plantSkip gradable false; never estimate a skip you cannot see. Bending at the waist is a mistake in every phase. Follow-through from the back: a right-footed kicker finishing at 11 o'clock aimed at 12, so the fix is "aim your swing at 1 o'clock" (mirror for left-footed). Never cue finishing to a shoulder. Never tell the kicker to aim the ball or steer.
+
+Top fix: "topFixKey" = the EARLIEST check in the order above that is gradable and graded "Needs work"; "none" if there is none. "topFixDetail": 2-3 sentences: what is wrong compared with Mike's reference, why it matters, and one cue or drill.`
+}
+
+// ─── Rules applied to the model output ───────────────────────────────────────
+const cantGrade = (key: CheckKey, note: string): CheckResult =>
+  ({ key, name: checkName(key), gradable: false, grade: null, score: null, seen: CANT_GRADE_TEXT, fix: '', note })
+
+function missingNote(key: CheckKey, frames: FrameInfo[]): string {
+  const def = CHECKS.find(c => c.key === key)!
+  const filmed = (def.views as readonly View[]).filter(v => frames.some(f => f.view === v))
+  if (!filmed.length) return def.views.length > 1 ? 'Needs a side or back view' : `Needs a view ${VIEW_PHRASE[def.views[0]]}`
+  if (key === 'plantSkip' && frames.some(f => f.moment === def.moment && f.cameraMoved)) return SKIP_CAMERA_TIP
+  return `Mark the ${def.moment} frame in your ${VIEW_LABEL[filmed[0]].toLowerCase()} clip`
+}
+
+const LATERAL_LABEL: Record<ReturnType<typeof lateralBand>, string> = {
+  'correct': 'correct', 'close-short': 'close: slightly close, fine-tune wider', 'close-wide': 'close: slightly wide, fine-tune',
+  'too-close': 'too close', 'too-wide': 'too wide',
+}
+
+function buildChecks(list: unknown, frames: FrameInfo[], inputs: CheckInputs, kickType: string): CheckResult[] | string {
+  if (!Array.isArray(list) || list.length === 0) return 'missing checks'
+  const byKey = new Map<string, any>()
+  for (const item of list) if (item && typeof item.key === 'string' && !byKey.has(item.key)) byKey.set(item.key, item)
+  if (byKey.size < Math.ceil(CHECKS.length / 2)) return `only ${byKey.size} checks returned`
+
+  return CHECKS.map((def): CheckResult => {
+    const key = def.key as CheckKey
+    if (kickType === 'Punt' && (key === 'plantDepth' || key === 'lateralPlant')) return cantGrade(key, 'Not graded for punts')
+    const have = viewsFor(key, frames)
+    if (!have.length) return cantGrade(key, missingNote(key, frames))
+    const m = byKey.get(key)
+    const seen = typeof m?.seen === 'string' ? m.seen.trim() : ''
+    const fix = typeof m?.fix === 'string' ? dropShoulderCue(m.fix.trim()) : ''
+    if (key === 'javelin') {
+      // Graded from the pose measurement only, never from the AI's estimate.
+      const j = inputs.javelin
+      if (!j || !j.ok) return cantGrade(key, javelinNote(j))
+      const g = gradeJavelin(j)
+      const usable = m?.gradable === true && seen && !isHedged(seen, fix)
+      const text = usable ? { seen, fix: fix || javelinFallback(j, g).fix } : javelinFallback(j, g)
+      return finishCheck(key, { grade: g.grade, score: g.score, ...text }, j.leanDeg, inputs, have)
+    }
+    if (key === 'plantSkip' && inputs.plantSkip && have.includes('side')) {
+      // Measured by pose from the side (camera still): never the AI's estimate.
+      const sk = inputs.plantSkip
+      if (!sk.ok) return cantGrade(key, skipNote(sk))
+      const g = gradePlantSkip(sk)
+      // "Seen" states the measurement itself; the AI's fix is kept when it's usable.
+      const fb = skipFallback(sk, g)
+      const usable = m?.gradable === true && fix && !isHedged(seen, fix)
+      return finishCheck(key, { grade: g.grade, score: g.score, seen: fb.seen, fix: usable ? fix : fb.fix }, sk.skipIn, inputs, have)
+    }
+    if (!m) return cantGrade(key, 'Not graded in this analysis')
+    if (m.gradable !== true || !seen || !Number.isFinite(Number(m.score)) || isHedged(seen, fix)) {
+      return cantGrade(key, key === 'plantSkip' ? SKIP_NOT_SEEN_TIP : 'Not clear enough in these frames')
+    }
+    const grade: Grade = /correct/i.test(String(m.grade)) ? 'Correct' : 'Needs work'
+    const measure = Number(m.measure)
+    return finishCheck(key, { grade, score: clampScore(m.score), seen, fix }, Number.isFinite(measure) && measure > 0 ? measure : undefined, inputs, have)
+  })
+}
+
+/**
+ * Turns a grade, score and optional measurement into the final check: measurement text,
+ * Mike's lateral bands (which decide that grade), grade/score consistency and view notes.
+ * Used for each run and again for the voted result.
+ */
+function finishCheck(
+  key: CheckKey, base: { grade: Grade; score: number; seen: string; fix: string },
+  measure: number | undefined, inputs: CheckInputs, have: View[],
+): CheckResult {
+  const def = CHECKS.find(c => c.key === key)!
+  let { grade, score } = base
+  const res: CheckResult = { key, name: def.name, gradable: true, grade, score, seen: base.seen, fix: base.fix }
+
+  if (key === 'lateralPlant' && measure !== undefined) {
+    const gap = Math.round(measure * 10) / 10
+    res.measureValue = gap
+    if (inputs.legLengthIn) {
+      // Mike's bands decide the grade; the model only estimates the gap.
+      const band = lateralBand(gap, inputs.legLengthIn)
+      const target = lateralBands(inputs.legLengthIn).target
+      res.measure = `Gap about ${gap} in. vs your ${target} in. target (${LATERAL_LABEL[band]})`
+      grade = band === 'correct' ? 'Correct' : 'Needs work'
+      score = band === 'correct' ? Math.max(score, 85)
+        : band.startsWith('close') ? Math.min(Math.max(score, 65), 79)
+        : band === 'too-close' ? Math.min(score, 55) : Math.min(score, 64)
+    } else {
+      res.measure = `Gap about ${gap} in. Add your leg length in your profile for your exact target.`
+    }
+  }
+  if (key === 'javelin' && inputs.javelin?.ok) {
+    // Measured by pose: the bands decide the grade (also for the voted result).
+    const g = gradeJavelin(inputs.javelin)
+    grade = g.grade
+    score = g.score
+    res.measure = g.measure
+    res.measureValue = Math.round(inputs.javelin.leanDeg)
+  }
+  if (key === 'plantSkip' && inputs.plantSkip?.ok && have.includes('side')) {
+    // Measured by pose: the bands decide the grade (also for the voted result).
+    const g = gradePlantSkip(inputs.plantSkip)
+    grade = g.grade
+    score = g.score
+    res.measure = g.measure
+    res.measureValue = Math.round(inputs.plantSkip.skipIn)
+  }
+  if (key === 'plantDepth') res.note = `Target: ${depthTarget(inputs.teeHeightIn)}`
+
+  // Keep grade and score consistent: Correct is 80+, Needs work is under 80.
+  res.grade = grade
+  res.score = grade === 'Correct' ? Math.max(score, 80) : Math.min(score, 79)
+
+  if (have.length < def.views.length) {
+    const other = (def.views as readonly View[]).find(v => !have.includes(v))!
+    res.note = `Graded from the ${VIEW_LABEL[have[0]].toLowerCase()} view only: a ${VIEW_LABEL[other].toLowerCase()} view also shows ${VIEW_PARTS[key]?.[other] ?? 'more'}.`
+  }
+  return res
+}
+
+const median = (xs: number[]): number => {
+  const s = [...xs].sort((a, b) => a - b)
+  const mid = Math.floor(s.length / 2)
+  return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2
+}
+const runLabel = (c: CheckResult) => c.gradable ? `${c.grade} ${c.score}` : "Can't grade"
+
+/**
+ * Combines one check across the runs. Gradable only if most runs could grade it; then the
+ * majority grade wins (a tie goes by the median score), the score and measurement are
+ * medians, and the wording comes from the run that agrees with the result and sits
+ * closest to the median score.
+ */
+function voteCheck(key: CheckKey, runs: CheckResult[], inputs: CheckInputs, have: View[]): { check: CheckResult; borderline?: BorderlineCheck } {
+  const name = checkName(key)
+  const graded = runs.filter(r => r.gradable && r.grade && r.score !== null)
+  const measures = graded.map(r => r.measureValue).filter((x): x is number => typeof x === 'number')
+  const flag = (reason: BorderlineCheck['reason']): BorderlineCheck =>
+    ({ key, name, reason, runs: runs.map(runLabel), ...(measures.length ? { measures } : {}) })
+
+  // Plant skip is graded only if every run saw the skip: one "can't see it" means it wasn't clear.
+  if (graded.length * 2 <= runs.length || (key === 'plantSkip' && graded.length < runs.length)) {
+    const check = runs.find(r => !r.gradable) ?? runs[0]
+    return { check, borderline: graded.length ? flag('gradable') : undefined }
+  }
+  const correct = graded.filter(r => r.grade === 'Correct').length
+  const work = graded.length - correct
+  const score = Math.round(median(graded.map(r => r.score as number)))
+  const grade: Grade = correct > work ? 'Correct' : work > correct ? 'Needs work' : score >= 80 ? 'Correct' : 'Needs work'
+  const check = finishCheck(key, { grade, score, seen: '', fix: '' }, measures.length ? median(measures) : undefined, inputs, have)
+  const rep = [...graded].sort((a, b) =>
+    Number(a.grade !== check.grade) - Number(b.grade !== check.grade) || Math.abs((a.score as number) - score) - Math.abs((b.score as number) - score))[0]
+  check.seen = rep.seen
+  check.fix = rep.fix
+  const split = correct > 0 && work > 0
+  return { check, borderline: split ? flag('grade') : graded.length < runs.length ? flag('gradable') : undefined }
+}
+
+/** "Film from the side to get feedback on Back Swing and Javelin." */
+export function unlockTips(checks: CheckResult[], frames: FrameInfo[]): string[] {
+  const filmed = VIEWS.filter(v => frames.some(f => f.view === v))
+  const needView = new Map<View, string[]>()
+  const markFrame: string[] = []
+  const partial = new Map<View, string[]>()
+  const unclear: string[] = []
+  for (const c of checks) {
+    const def = CHECKS.find(d => d.key === c.key)!
+    const views = def.views as readonly View[]
+    if (c.gradable) {
+      const missing = views.find(v => !filmed.includes(v))
+      if (views.length > 1 && missing) partial.set(missing, [...(partial.get(missing) ?? []), c.name])
+      continue
+    }
+    if (c.note === 'Not graded for punts') continue
+    if (!views.some(v => filmed.includes(v))) {
+      const v = views.length > 1 ? (filmed.includes('side') ? 'back' : 'side') : views[0]
+      needView.set(v, [...(needView.get(v) ?? []), c.name])
+    } else if (c.key === 'plantSkip' && c.note && SKIP_TIPS.includes(c.note)) {
+      markFrame.push(`${c.note}.`)
+    } else if (c.note?.startsWith('Mark the')) {
+      markFrame.push(`${c.note} to get feedback on ${c.name}.`)
+    } else {
+      unclear.push(c.name)
+    }
+  }
+  const tips: string[] = []
+  needView.forEach((names, v) => { tips.push(`Film ${filmPhrase(v)} to get feedback on ${joinNames(names)}.`) })
+  partial.forEach((names, v) => { tips.push(`Add a clip ${filmPhrase(v)} to complete ${joinNames(names)}.`) })
+  tips.push(...markFrame.filter((t, i) => markFrame.indexOf(t) === i))
+  if (unclear.length) tips.push(`Film closer, steadier or in slow motion to get clearer feedback on ${joinNames(unclear)}.`)
+  return tips
+}
+
+/** One tip per frame the kicker marked, built from the checks graded at that moment. */
+function frameTips(checks: CheckResult[], frames: FrameInfo[], twoViews: boolean): FrameTip[] {
+  return frames.map(({ moment, view }) => {
+    const phase = twoViews ? `${moment} (${VIEW_LABEL[view]})` : moment
+    const atMoment = CHECKS.filter(d => d.moment === moment)
+    const inView = atMoment.filter(d => (d.views as readonly View[]).includes(view))
+    const results = inView.map(d => checks.find(c => c.key === d.key)!).filter(c => c.gradable)
+    if (!results.length) {
+      const other = atMoment.find(d => !(d.views as readonly View[]).includes(view))
+      const skipNote = moment === 'Plant Skip' ? checks.find(c => c.key === 'plantSkip')?.note : undefined
+      const tip = !inView.length && other
+        ? `Film ${filmPhrase(other.views[0] as View)} to get feedback on ${joinNames(atMoment.map(d => d.name))}.`
+        : skipNote && SKIP_TIPS.includes(skipNote) ? `${skipNote}.`
+        : 'Nothing in this frame could be graded. Film closer, steadier or in slow motion.'
+      return { phase, whatLooksCorrect: '', whatNeedsWork: tip, actionableFix: '', rating: 'Not scored' }
+    }
+    const good = results.filter(c => c.grade === 'Correct')
+    const work = results.filter(c => c.grade === 'Needs work')
+    return {
+      phase,
+      whatLooksCorrect: good.map(c => c.seen).join(' '),
+      whatNeedsWork: work.map(c => c.seen).join(' '),
+      actionableFix: work[0]?.fix ?? '',
+      rating: !work.length ? 'Good' : work.some(c => (c.score ?? 100) < 60) ? 'Fix this' : 'Needs work',
+    }
+  })
+}
+
+/** One run's checks plus the model's own Top Fix pick. */
+type RunResult = { checks: CheckResult[]; topFixKey: unknown; topFixDetail: unknown }
+
+function parseRun(v: any, frames: FrameInfo[], inputs: CheckInputs, kickType: string): RunResult | string {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return 'not an object'
+  const checks = buildChecks(v.checks, frames, inputs, kickType)
+  if (typeof checks === 'string') return checks
+  return { checks, topFixKey: v.topFixKey, topFixDetail: v.topFixDetail }
+}
+
+/** Combines the runs check by check and records the borderline ones for review. */
+function voteRuns(runs: RunResult[], frames: FrameInfo[], inputs: CheckInputs): AnalysisV3 {
+  const borderline: BorderlineCheck[] = []
+  const checks = CHECKS.map(def => {
+    const key = def.key as CheckKey
+    const voted = voteCheck(key, runs.map(r => r.checks.find(c => c.key === key)!), inputs, viewsFor(key, frames))
+    if (voted.borderline) borderline.push(voted.borderline)
+    return voted.check
+  })
+  return assembleAnalysis(checks, frames, inputs, runs, { runs: runs.length, borderline })
+}
+
+function assembleAnalysis(checks: CheckResult[], frames: FrameInfo[], inputs: CheckInputs, runs: RunResult[], review?: AnalysisReview): AnalysisV3 {
+  const graded = checks.filter(c => c.gradable && c.score !== null)
+  const techniqueScore = graded.length ? Math.round(graded.reduce((s, c) => s + (c.score as number), 0) / graded.length) : null
+  const views = VIEWS.filter(x => frames.some(f => f.view === x))
+  const tips = unlockTips(checks, frames)
+
+  // Top Fix: the earliest gradable check that needs work, whatever the model picked.
+  const top = checks.find(c => c.gradable && c.grade === 'Needs work') ?? null
+  // Use a run's own Top Fix wording if that run picked the same check.
+  const modelRun = top ? runs.find(r => r.topFixKey === top.key && nonEmptyString(r.topFixDetail) && !isHedged(r.topFixDetail)) : undefined
+  const modelDetail = modelRun ? dropShoulderCue(String(modelRun.topFixDetail).trim()) : ''
+  const topFixDetail = top
+    ? (modelDetail || [sentence(top.seen), top.fix].filter(Boolean).join(' '))
+    : `Every check this footage shows is correct.${tips.length ? ` ${tips[0]}` : ' Keep repeating this form.'}`
+
+  // Strength: the best correct check (never the Top Fix).
+  const strengthCheck = [...graded].filter(c => c.grade === 'Correct').sort((a, b) => (b.score as number) - (a.score as number))[0]
+
+  return {
+    version: 3,
+    checks,
+    views,
+    inputs,
+    unlockTips: tips,
+    topFixKey: top?.key ?? null,
+    topFix: top?.name ?? 'No check needs work in this footage',
+    topFixDetail,
+    strength: strengthCheck?.name ?? '',
+    strengthDetail: strengthCheck?.seen ?? '',
+    techniqueScore, score: techniqueScore, ovr: techniqueScore,
+    phaseAnalyses: frameTips(checks, frames, views.length > 1),
+    ...(review ? { review } : {}),
+  }
+}
+
+function finishTextAnalysis(v: any, inputs: CheckInputs): AnalysisV3 | string {
+  if (!v || typeof v !== 'object' || !v.checks) return 'not an object'
+  const checks: CheckResult[] = []
+  for (const def of CHECKS) {
+    const check = v.checks[def.key]?.check
+    if (!nonEmptyString(check)) return `missing check for ${def.key}`
+    checks.push({ key: def.key, name: def.name, gradable: false, grade: null, score: null, seen: NO_VIDEO_TEXT, fix: dropShoulderCue(check.trim()) })
+  }
+  const priority = (CHECK_KEYS as string[]).includes(v.priorityKey) ? (v.priorityKey as CheckKey) : null
+  return {
+    version: 3,
+    noVideo: true,
+    checks,
+    views: [],
+    inputs,
+    unlockTips: ['Film one rep from the side and one from behind to get all 9 checks graded.'],
+    topFixKey: null,
+    topFix: priority ? `Check first: ${checkName(priority)}` : 'Upload video for a full diagnosis',
+    topFixDetail: nonEmptyString(v.priorityDetail) ? dropShoulderCue(v.priorityDetail.trim()) || 'Upload a video so each check can be graded.' : 'Upload a video so each check can be graded.',
+    strength: '',
+    strengthDetail: '',
+    techniqueScore: null, score: null, ovr: null,
+  }
 }
 
 // ─── Text-only analysis (free tier / no video) ───────────────────────────────
+// Nothing can be seen, so nothing is graded: every check is "Can't grade without
+// video" with what to check next time, and the kick is saved unscored.
 export async function textOnlyAnalysis(
-  kickType: string, distance: number, hangTime: number | null, apiKey: string, kickResult?: string | null, cfg: ModelConfig = {}
-): Promise<AIResult<any>> {
+  kickType: string, distance: number, hangTime: number | null, apiKey: string, inputs: CheckInputs,
+  kickResult?: string | null, cfg: ModelConfig = {}
+): Promise<AIResult<AnalysisV3>> {
   const hangLine = hangTime ? ` with ${hangTime}s hang time` : ''
   const resultLine = kickResult === 'missed' ? ' The kick was missed.' : kickResult === 'made' ? ' The kick was made.' : ''
+  const list = CHECKS.map((c, i) => `${i + 1}. ${c.name} (key "${c.key}")`).join('\n')
 
-  // CHANGED: the "No video" paragraph. Without it the model sometimes refused
-  // ("I cannot provide this diagnostic without video evidence") in plain prose,
-  // which is what produced "AI returned an unexpected response".
-  const prompt = `${COACH_MIKE_PERSONA}
+  const prompt = `A kicker logged a ${kickType} of ${distance} yards${hangLine}.${resultLine}
 
-A kicker hit a ${kickType} of ${distance} yards${hangLine}.${resultLine}
+${inputsText(inputs)}
 
-No video or images are available for this kick. You only have the kick type, distance${hangTime ? ', hang time' : ''} and result above. Do not ask for video and do not say the kick can't be assessed. Instead, give the technique priorities that most commonly matter for a kicker at this distance and result, phrased as what to check and work on.
+No video is available, so none of Coach Mike's 9 technique checks can be graded and nothing will be scored. Do not ask for video and do not refuse. For each check, write "check": 1-2 sentences on what this kicker should look for on their next filmed rep, in Mike's language, from the technique reference${kickResult === 'missed' ? ' (use the knowledge base\'s "Diagnosing misses" section)' : ''}:
+${list}
 
-Using your diagnostic framework, give specific technique feedback grounded in approach line, contact point, and plant foot mechanics.
+Never cue finishing to a shoulder. Never tell the kicker to aim the ball or steer.
 
-Respond with ONLY this JSON, no markdown:
-{
-  "approach": {"rating": "<Good|Needs work|Fix this>", "feedback": "<1-2 sentences>"},
-  "plantFoot": {"rating": "<Good|Needs work|Fix this>", "feedback": "<1-2 sentences>"},
-  "hipRotation": {"rating": "<Good|Needs work|Fix this>", "feedback": "<1-2 sentences: evaluate forward momentum — is the approach straight, is the touch step long and committed, does body weight move through the ball? If hips opened early relative to the touch step, note the cost to forward momentum; never prescribe more rotation>"},
-  "followThrough": {"rating": "<Good|Needs work|Fix this>", "feedback": "<1-2 sentences>"},
-  "contactTiming": {"rating": "<Good|Needs work|Fix this>", "feedback": "<1-2 sentences>"},
-  "topFix": "<the single most critical mechanical priority>",
-  "topFixDetail": "<2-3 sentences explaining the fix and how to address it>",
-  "strength": "<the technical element that is working well>",
-  "strengthDetail": "<1-2 sentences on what makes this element effective>"
-}
+"priorityKey": the check most worth looking at first for this kick (earliest in kick order among the likely causes). "priorityDetail": 2 sentences on why, and one cue.`
 
-Rules: At least 2 "Good" ratings. At most 1 "Fix this". Tailor feedback to what matters most at ${distance} yards for a ${kickType}.${kickResult === 'missed' ? ' Since the kick was missed, the topFix must identify the most likely mechanical cause.' : ''}`
-
-  const ts = defaultTimestamps(kickType)
   return callClaudeJSON({
-    route: 'analyze:text_only', apiKey, model: cfg.model ?? TEXT_MODEL, extra: cfg.extra, maxTokens: MAX_TOKENS.text,
+    route: 'analyze:text_only', apiKey, model: cfg.model ?? TEXT_MODEL, extra: cfg.extra, maxTokens: cfg.maxTokens ?? MAX_TOKENS.text,
+    system: KICKING_SYSTEM_PROMPT,
     content: [{ type: 'text', text: prompt }],
-    schema: ANALYSIS_SCHEMA,
-    validate: v => validateAnalysis(v, ts, false),
+    schema: TEXT_SCHEMA,
+    validate: v => finishTextAnalysis(v, inputs),
     meta: { kickType, distance, kickResult: kickResult ?? null },
   })
 }
 
-// ─── Legacy vision analysis (evenly sampled frames; not used by the current UI) ─
-export async function visionAnalysis(
-  kickType: string, distance: number, hangTime: number | null, frames: unknown[], apiKey: string
-): Promise<AIResult<any> | null> {
-  const hangLine = hangTime ? ` with ${hangTime}s hang time` : ''
-  const imageBlocks = frames.slice(0, MAX_FRAMES).map(imageBlockFromDataUrl).filter((b): b is Anthropic.ImageBlockParam => b !== null)
-  if (imageBlocks.length === 0) return null // caller falls back to text-only
-
-  const prompt = `${COACH_MIKE_PERSONA}
-
-You are reviewing ${imageBlocks.length} video frames of a ${kickType} of ${distance} yards${hangLine}, sampled evenly through the kick sequence.
-
-Using your diagnostic framework, analyze what you actually see in the frames — prioritize approach line, contact point, and plant foot exit direction.
-
-Respond with ONLY this JSON, no markdown:
-{
-  "approach": {"rating": "<Good|Needs work|Fix this>", "feedback": "<2 sentences on what you see>"},
-  "plantFoot": {"rating": "<Good|Needs work|Fix this>", "feedback": "<2 sentences on plant foot position and alignment>"},
-  "hipRotation": {"rating": "<Good|Needs work|Fix this>", "feedback": "<2 sentences: evaluate forward momentum — is the approach straight, is the touch step long and committed, does body weight drive through the ball? If hips opened early, note the stalling cost to forward momentum; never prescribe more rotation>"},
-  "followThrough": {"rating": "<Good|Needs work|Fix this>", "feedback": "<2 sentences on finish height and body position>"},
-  "contactTiming": {"rating": "<Good|Needs work|Fix this>", "feedback": "<2 sentences on contact point — inside panel preferred; a forward/closed foot at contact is correct, only flag an OPEN foot as a problem>"},
-  "topFix": "<the single most important visible mechanical flaw>",
-  "topFixDetail": "<2-3 sentences: what you see, why it matters, how to fix it>",
-  "strength": "<the strongest visible technical element>",
-  "strengthDetail": "<1-2 sentences on what looks correct>"
-}
-
-Rules: Only comment on what is actually visible. If something is not visible in the frames, give your best assessment from what is visible rather than refusing. At least 2 "Good" ratings. At most 1 "Fix this".`
-
-  const ts = defaultTimestamps(kickType)
-  return callClaudeJSON({
-    route: 'analyze:vision_legacy', apiKey, ...visionModel({}), maxTokens: MAX_TOKENS.vision,
-    content: [...imageBlocks, { type: 'text', text: prompt }],
-    schema: ANALYSIS_SCHEMA,
-    validate: v => validateAnalysis(v, ts, false),
-    meta: { kickType, distance, frameCount: imageBlocks.length },
-  })
-}
-
-// ─── Phased vision analysis (primary paid path) ──────────────────────────────
-export type PhasedFrame = { phase: string; frameDataUrl: string; timestampSec: number }
-
+// ─── Video analysis (paid): the kicker's marked frames from 1 or 2 clips ────
 export async function visionAnalysisWithPhases(
-  kickType: string, distance: number, hangTime: number | null, phasedFrames: PhasedFrame[], apiKey: string, kickResult?: string | null, cfg: ModelConfig = {}
-): Promise<AIResult<any> | null> {
+  kickType: string, distance: number, hangTime: number | null, phasedFrames: PhasedFrame[], apiKey: string,
+  inputs: CheckInputs, kickResult?: string | null, cfg: ModelConfig = {}
+): Promise<AIResult<AnalysisV3> | null> {
   const hangLine = hangTime ? ` with ${hangTime}s hang time` : ''
-  const resultLine = kickResult === 'missed' ? ' The kick was missed — identify the primary technical cause.' : kickResult === 'made' ? ' The kick was made.' : ''
+  const resultLine = kickResult === 'missed' ? ' The kick was missed.' : kickResult === 'made' ? ' The kick was made.' : ''
 
   // Interleave text labels + image blocks so the model knows which frame is which.
-  // Only frames that are valid images are used (and listed in the prompt).
-  const usable: PhasedFrame[] = []
+  // Only frames with a known moment, a view and a valid image are used.
+  const usable: FrameInfo[] = []
   const contentBlocks: Anthropic.ContentBlockParam[] = []
   for (const pf of phasedFrames.slice(0, MAX_FRAMES)) {
+    const moment = CHECKS.find(c => c.moment === pf?.phase)?.moment
+    const view = cleanView(pf?.view)
     const img = imageBlockFromDataUrl(pf?.frameDataUrl)
-    if (!img || !nonEmptyString(pf.phase)) continue
-    const tsec = Number(pf.timestampSec) || 0
-    usable.push({ ...pf, timestampSec: tsec })
-    contentBlocks.push({ type: 'text', text: `Frame: ${pf.phase} phase (at ${tsec.toFixed(2)}s into clip)` })
+    if (!moment || !view || !img) continue
+    if (usable.some(f => f.moment === moment && f.view === view)) continue
+    const cameraMoved = moment === 'Plant Skip' && pf?.cameraMoved === true
+    usable.push({ moment, view, cameraMoved })
+    if (cameraMoved) continue // the AI never sees a skip frame it can't judge
+    contentBlocks.push({ type: 'text', text: `Frame: ${moment} — ${VIEW_LABEL[view].toUpperCase()} view (at ${(Number(pf.timestampSec) || 0).toFixed(2)}s into the ${VIEW_LABEL[view].toLowerCase()} clip)` })
     contentBlocks.push(img)
   }
-  if (!usable.length) return null // caller falls back to text-only
+  if (!contentBlocks.length) return null // caller falls back to text-only
 
-  const t: Record<string, number> = {}
-  for (const pf of usable) t[pf.phase] = pf.timestampSec
-  const ts: Timestamps = {
-    approach:      t['Jab Step']       ?? t['Pre-kick']     ?? t['Touch Step']    ?? 1.2,
-    plantFoot:     t['Plant Foot']     ?? 2.0,
-    hipRotation:   t['Touch Step']     ?? t['Contact']       ?? 2.4,
-    contactTiming: t['Contact']        ?? 2.8,
-    followThrough: t['Follow Through'] ?? 3.3,
+  const views = VIEWS.filter(v => usable.some(f => f.view === v))
+  const prompt = `Compare each of the athlete's frames with Coach Mike's annotated reference photos for the same check and view, named as in the technique reference. The red lines and brackets exist only on Mike's photos; the athlete's frames have none.
+
+You are grading a ${distance}-yard ${kickType}${hangLine} against Coach Mike's technique reference.${resultLine}
+
+The kicker filmed ${views.map(v => `a ${VIEW_LABEL[v].toUpperCase()} clip`).join(' and ')} and marked each frame above with its moment and view; trust those labels.${views.length > 1 ? ' The two clips may be different reps, so do not compare positions across clips.' : ''}
+
+${checkRules(usable, inputs, kickType)}`
+
+  // Same request VOTE_RUNS times in parallel; the runs are combined by vote below.
+  const content: Anthropic.ContentBlockParam[] = [...referenceBlocks(), { type: 'text', text: "The athlete's frames:" }, ...contentBlocks, { type: 'text', text: prompt }]
+  const n = Math.max(1, cfg.runs ?? VOTE_RUNS)
+  const results = await Promise.all(Array.from({ length: n }, (_, run) => callClaudeJSON({
+    route: 'analyze:vision_checks', apiKey, ...visionModel(cfg), maxTokens: cfg.maxTokens ?? MAX_TOKENS.vision,
+    system: KICKING_SYSTEM_PROMPT,
+    content,
+    schema: VIDEO_SCHEMA,
+    validate: v => parseRun(v, usable, inputs, kickType),
+    meta: { kickType, distance, kickResult: kickResult ?? null, frameCount: usable.length, views, run: run + 1, of: n },
+  })))
+  const ok = results.flatMap(r => (r.ok ? [r.value] : []))
+  if (!ok.length) return results[0] as AIResult<AnalysisV3>
+  const analysis = voteRuns(ok, usable, inputs)
+  if (analysis.review?.borderline.length) {
+    console.log(JSON.stringify({ event: 'analysis_borderline', kickType, distance, views, runs: ok.length, borderline: analysis.review.borderline }))
   }
-
-  const phaseList = usable.map(f => `- ${f.phase} (${f.timestampSec.toFixed(2)}s)`).join('\n')
-
-  const prompt = `${COACH_MIKE_PERSONA}
-
-You are analyzing ${usable.length} user-labeled phase frames from a ${distance}-yard ${kickType}${hangLine}.${resultLine}
-
-The user manually scrubbed to each frame and labeled it — so each frame represents exactly that phase of the kick. Frames may be filmed from behind, from the side, or at an angle; evaluate what each camera angle shows, and if a detail isn't visible from that angle, give your best assessment from what is visible rather than refusing.
-
-Frames captured:
-${phaseList}
-
-Using your diagnostic framework, evaluate each phase — prioritize approach line first, then contact point, then plant foot exit direction. Give specific, actionable feedback grounded in those mechanics.
-
-Return ONLY this JSON (no markdown):
-{
-  "approach": {"rating": "Good|Needs work|Fix this", "feedback": "<1-2 sentences on what you see>"},
-  "plantFoot": {"rating": "Good|Needs work|Fix this", "feedback": "<1-2 sentences on plant position, toes, knee flex>"},
-  "hipRotation": {"rating": "Good|Needs work|Fix this", "feedback": "<1-2 sentences: evaluate forward momentum — straightness of approach line, length and commitment of touch step, body weight moving through the ball at contact; if hips opened early relative to the touch step, explain the stalling cost; never cue more rotation>"},
-  "followThrough": {"rating": "Good|Needs work|Fix this", "feedback": "<1-2 sentences on leg finish height and body posture>"},
-  "contactTiming": {"rating": "Good|Needs work|Fix this", "feedback": "<1-2 sentences on contact point — inside panel preferred; a forward/closed foot is correct technique, only flag an OPEN foot>"},
-  "topFix": "<the single highest-priority mechanical correction>",
-  "topFixDetail": "<2-3 sentences: what is wrong, why it matters at ${distance} yards, one drill or cue to fix it>",
-  "strength": "<the strongest technical element visible>",
-  "strengthDetail": "<1-2 sentences on why this element is working>",
-  "phaseAnalyses": [${usable.map(f => `
-    {"phase": "${f.phase}", "whatLooksCorrect": "<1 sentence>", "whatNeedsWork": "<1 sentence>", "actionableFix": "<one specific coaching cue>", "rating": "Good|Needs work|Fix this"}`).join(',')}
-  ]
-}
-
-Rules: At least 2 "Good" ratings in the main analysis. At most 1 "Fix this" in the main analysis.`
-
-  return callClaudeJSON({
-    route: 'analyze:vision_phased', apiKey, ...visionModel(cfg), maxTokens: MAX_TOKENS.phased,
-    content: [...contentBlocks, { type: 'text', text: prompt }],
-    schema: PHASED_ANALYSIS_SCHEMA,
-    validate: v => validateAnalysis(v, ts, true),
-    meta: { kickType, distance, kickResult: kickResult ?? null, frameCount: usable.length },
-  })
+  return { ok: true, value: analysis }
 }

@@ -12,6 +12,13 @@ import AppShell from '@/components/AppShell'
 import GoalpostOVR from '@/components/GoalpostOVR'
 import { getTier } from '@/lib/kicker'
 import { PAID_PLANS } from '@/lib/plans'
+import { MOMENTS, MOMENT_DESCRIPTIONS, VIEWS, VIEW_LABEL, type View } from '@/lib/checks'
+import { isBreakdownAnalysis, type BreakdownAnalysis } from '@/lib/breakdown'
+import { insertKick } from '@/lib/kickRow'
+import { detectKickerPose, poseLoadState, preloadPose, subscribePoseLoad, type PoseLoadState, type PoseResult } from '@/lib/poseClient'
+import { cameraMovedBetween, findContactFrame, seekVideo } from '@/lib/videoFrames'
+import { contactPoseProblem, timingIssues, type FramePoint } from '@/lib/momentChecks'
+import { AttributeChips, AttributeCards, UnlockTips } from '@/components/AttributeBreakdown'
 
 const KICK_TYPES = ['Field goal', 'Kickoff', 'Punt']
 const STEPS = [
@@ -26,18 +33,17 @@ const STEP_ICONS = [
   <svg key="ruler" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 5L5 2l17 17-3 3Z"/><line x1="8" y1="8" x2="5.5" y2="10.5"/><line x1="12" y1="12" x2="9.5" y2="14.5"/><line x1="16" y1="16" x2="13.5" y2="18.5"/></svg>,
   <svg key="star" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>,
 ]
-const PHASES = ['Pre-kick', 'Jab Step', 'Touch Step', 'Plant Foot', 'Contact', 'Follow Through'] as const
-const PHASE_DESCRIPTIONS: Record<string, string> = {
-  'Pre-kick':       'Before your approach begins. Balanced stance, arms set, eyes on target.',
-  'Jab Step':       'Your first step into the ball — sets direction and creates momentum.',
-  'Touch Step':     'Final step before planting. Power comes from forward momentum through this step, not from pushing off it.',
-  'Plant Foot':     'Plant foot lands next to the ball. The foundation of your kick.',
-  'Contact':        'Foot meets ball. Ankle locked, leg driving through on impact.',
-  'Follow Through': 'After contact. Leg high, body aligned, driving toward your target.',
-}
+// The moments the kicker marks in each clip (Coach Mike's technique reference, in kick order).
+const PHASES = MOMENTS
+const PHASE_DESCRIPTIONS: Record<string, string> = MOMENT_DESCRIPTIONS
+const N_PHASES = PHASES.length
+const TEE_KEY = 'ks-tee-height'
+const CONTACT_IDX = PHASES.indexOf('Contact')
 
 type PhaseCapture = {
   phase: string
+  /** "Filmed from" of the clip this frame came from. */
+  view: View
   timestampSec: number
   thumbnailDataUrl: string
   /** Larger frame sent to the AI (max 1024px long side, JPEG 80%). Not saved to the DB. */
@@ -45,7 +51,17 @@ type PhaseCapture = {
   analysis: { whatLooksCorrect: string; whatNeedsWork: string; actionableFix: string; rating: string } | null
   analyzing: boolean
   skipped: boolean
+  /** Contact only: where the kicker tapped the ball (0..1 of the frame). */
+  ball?: FramePoint
+  /** Contact only: body points found when the frame was checked, reused for the javelin. */
+  pose?: PoseResult
 }
+
+/** The first clip, set aside while the kicker adds a clip from the other view. */
+type StashedClip = { file: File; objectUrl: string; thumbnail: string | null; view: View; captures: (PhaseCapture | null)[]; trimStart: number; trimEnd: number }
+
+/** Phase label the API uses for a frame: "Contact", or "Contact (Side)" when both views were filmed. */
+const tipLabel = (c: { phase: string; view: View }, twoViews: boolean) => twoViews ? `${c.phase} (${VIEW_LABEL[c.view]})` : c.phase
 
 export default function Analyze() {
   const router = useRouter()
@@ -59,6 +75,14 @@ export default function Analyze() {
   const [distance, setDistance] = useState(45)
   const [hangTime, setHangTime] = useState(4.0)
   const [kickResult, setKickResult] = useState<'made' | 'missed' | null>(null)
+  // "Filmed from" of the current clip: the only source of camera-view information for the analysis.
+  const [clipView, setClipView] = useState<View | null>(null)
+  // First clip, kept while a second clip (other view) is added.
+  const [firstClip, setFirstClip] = useState<StashedClip | null>(null)
+  // Tee height in inches (null = not given). Defaults to the last one used.
+  const [teeHeight, setTeeHeight] = useState<number | null>(null)
+  // Leg length + kicking foot from the profile (read separately; see the auth effect).
+  const [bodyInputs, setBodyInputs] = useState<{ leg: number | null; foot: string | null } | null>(null)
 
   // Video
   const [videoFile, setVideoFile] = useState<File | null>(null)
@@ -78,9 +102,17 @@ export default function Analyze() {
   const [result, setResult] = useState<any>(null)
 
   // Frame selection
-  const [phaseCaptures, setPhaseCaptures] = useState<(PhaseCapture | null)[]>(Array(6).fill(null))
+  const [phaseCaptures, setPhaseCaptures] = useState<(PhaseCapture | null)[]>(Array(N_PHASES).fill(null))
+  // All frames (both clips) with their tips, for the results slideshow.
+  const [resultCaptures, setResultCaptures] = useState<PhaseCapture[]>([])
   const [activePhase, setActivePhase] = useState(0)
   const [frameTimeDisplay, setFrameTimeDisplay] = useState(0)
+  // Contact snap: the kicker taps the ball, the app finds the frame where it's hit, the kicker confirms.
+  const [ball, setBall] = useState<FramePoint | null>(null)
+  const [snap, setSnap] = useState<{ status: 'tap' | 'searching' | 'confirm' | 'manual'; framePeriod: number; message?: string }>({ status: 'manual', framePeriod: 1 / 30 })
+  const [poseWarn, setPoseWarn] = useState<{ message: string; capture: PhaseCapture } | null>(null)
+  const [checkingPose, setCheckingPose] = useState(false)
+  const [poseLoad, setPoseLoad] = useState<PoseLoadState | null>(null)
 
   // Slideshow (result step)
   const [slideshowIndex, setSlideshowIndex] = useState(0)
@@ -126,6 +158,24 @@ export default function Analyze() {
   const maxDistance = kickType === 'Kickoff' ? 100 : kickType === 'Punt' ? 90 : 75
   const isPro = PAID_PLANS.includes(profile?.plan || '')
 
+  // Start loading body tracking as soon as a Pro kicker picks a clip: the model (about 9 MB)
+  // downloads once and is then kept on the phone. It checks the Contact frame and measures the javelin.
+  useEffect(() => {
+    if (isPro && videoFile && clipView) preloadPose().catch(() => {})
+  }, [isPro, videoFile, clipView])
+  useEffect(() => subscribePoseLoad(setPoseLoad), [])
+  // Arriving at Contact: ask for a tap on the ball (punts: mark it by hand), then confirm.
+  useEffect(() => {
+    if (step !== 'frames' || activePhase !== CONTACT_IDX) return
+    setPoseWarn(null)
+    setSnap({ status: kickType === 'Punt' ? 'manual' : 'tap', framePeriod: 1 / 30 })
+    // The tap and the search start from the Backswing Top frame (ball still on the tee).
+    const top = phaseCaptures[CONTACT_IDX - 1]
+    const vid = frameVideoRef.current
+    if (vid && top && !top.skipped) { seekVideo(vid, top.timestampSec); setFrameTimeDisplay(top.timestampSec) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step, activePhase, kickType])
+
   function setTrimStart(v: number) { trimStartRef.current = v; setTrimStartState(v) }
   function setTrimEnd(v: number) { trimEndRef.current = v; setTrimEndState(v) }
 
@@ -170,7 +220,10 @@ export default function Analyze() {
       const isUnlimited = isPaidPlan || prof?.analyses_limit === null || prof?.analyses_limit >= 999999
       if (!isUnlimited && prof?.analyses_used >= prof?.analyses_limit) { router.push('/pricing'); return }
       setProfile(prof)
+      const { data: body, error: bodyErr } = await sb.from('profiles').select('leg_length_in, kicking_foot').eq('id', uid).maybeSingle()
+      setBodyInputs(bodyErr ? { leg: null, foot: null } : { leg: body?.leg_length_in ?? null, foot: body?.kicking_foot ?? null })
     })
+    try { const t = localStorage.getItem(TEE_KEY); if (t !== null && t !== '') setTeeHeight(Number(t)) } catch {}
     return () => { stopCamera() }
   }, [])
 
@@ -231,20 +284,20 @@ export default function Analyze() {
     attrAnimStarted.current = true
     setRevealedCount(0)
     let count = 0
-    const t = setInterval(() => { count++; setRevealedCount(count); if (count >= 7) clearInterval(t) }, 180)
+    const t = setInterval(() => { count++; setRevealedCount(count); if (count >= 11) clearInterval(t) }, 180)
     return () => clearInterval(t)
   }, [revealPhase])
 
   // Technique cards stagger (revealPhase 4)
-  // No cleanup return — the interval self-clears at count=5.
-  // A cleanup would race with the revealPhase=5 timer (both fire at ~5500ms)
-  // and clear the interval before the 5th card (contactTiming) is revealed.
+  // No cleanup return — the interval self-clears at count=10.
+  // A cleanup would race with the revealPhase=5 timer and clear the interval
+  // before the last card is revealed.
   useEffect(() => {
     if (revealPhase < 4 || techAnimStarted.current) return
     techAnimStarted.current = true
     setTechRevealed(0)
     let count = 0
-    const t = setInterval(() => { count++; setTechRevealed(count); if (count >= 5) clearInterval(t) }, 300)
+    const t = setInterval(() => { count++; setTechRevealed(count); if (count >= 10) clearInterval(t) }, 150)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [revealPhase])
 
@@ -255,6 +308,7 @@ export default function Analyze() {
     setFileName(file.name)
     setVideoObjectUrl(url)
     setTrimDone(false)
+    setBall(null)
     setVideoThumbnail(null)
     // Extract thumbnail from first frame
     const vid = document.createElement('video')
@@ -344,50 +398,146 @@ export default function Analyze() {
     return c.toDataURL('image/jpeg', 0.8)
   }
 
-  function capturePhaseFrame() {
+  /** The frame on screen as a capture for the active moment (not saved yet). */
+  function grabCapture(): PhaseCapture | null {
     const vid = frameVideoRef.current
-    if (!vid || activePhase >= 6) return
-    const idx = activePhase
-    const phase = PHASES[idx]
+    if (!vid || activePhase >= N_PHASES || !clipView) return null
+    const phase = PHASES[activePhase]
     const ts = vid.currentTime
     const canvas = document.createElement('canvas')
     canvas.width = Math.min(vid.videoWidth || 320, 320)
     canvas.height = Math.min(vid.videoHeight || 180, 180)
     const ctx = canvas.getContext('2d')
-    if (!ctx) return
+    if (!ctx) return null
     ctx.drawImage(vid, 0, 0, canvas.width, canvas.height)
     const thumbnailDataUrl = canvas.toDataURL('image/jpeg', 0.65)
     const analysisDataUrl = captureAnalysisFrame(vid) || thumbnailDataUrl
+    return { phase, view: clipView, timestampSec: ts, thumbnailDataUrl, analysisDataUrl, analysis: null, analyzing: false, skipped: false }
+  }
+
+  /** Save a capture for its moment and move to the next unmarked moment. */
+  function commitCapture(cap: PhaseCapture) {
+    const idx = PHASES.indexOf(cap.phase as typeof PHASES[number])
     const newCaptures = [...phaseCaptures]
-    newCaptures[idx] = { phase, timestampSec: ts, thumbnailDataUrl, analysisDataUrl, analysis: null, analyzing: false, skipped: false }
+    newCaptures[idx] = cap
     setPhaseCaptures(newCaptures)
+    setPoseWarn(null)
     let nextIdx = idx + 1
-    while (nextIdx < 6 && newCaptures[nextIdx] !== null) nextIdx++
-    if (nextIdx >= 6) setStep('review')
+    while (nextIdx < N_PHASES && newCaptures[nextIdx] !== null) nextIdx++
+    if (nextIdx >= N_PHASES) setStep('review')
     else setActivePhase(nextIdx)
   }
 
+  function capturePhaseFrame() {
+    // Contact is always confirmed first ("Is this the moment your foot hits the ball?").
+    if (activePhase === CONTACT_IDX && snap.status !== 'confirm') { setSnap(sn => ({ ...sn, status: 'confirm', message: undefined })); return }
+    const cap = grabCapture()
+    if (cap) commitCapture(cap)
+  }
+
+  /** Where a tap landed on the video picture (0..1), allowing for the black bars of object-fit. */
+  function videoPoint(clientX: number, clientY: number): FramePoint | null {
+    const vid = frameVideoRef.current
+    if (!vid || !vid.videoWidth || !vid.videoHeight) return null
+    const r = vid.getBoundingClientRect()
+    const sc = Math.min(r.width / vid.videoWidth, r.height / vid.videoHeight)
+    const dw = vid.videoWidth * sc, dh = vid.videoHeight * sc
+    const x = (clientX - r.left - (r.width - dw) / 2) / dw
+    const y = (clientY - r.top - (r.height - dh) / 2) / dh
+    return x >= 0 && x <= 1 && y >= 0 && y <= 1 ? { x, y } : null
+  }
+
+  /** Position of the tapped-ball marker over the video, in px. */
+  function ballMarker(): { left: number; top: number } | null {
+    const vid = frameVideoRef.current
+    if (!vid || !ball || !vid.videoWidth) return null
+    const r = vid.getBoundingClientRect()
+    const sc = Math.min(r.width / vid.videoWidth, r.height / vid.videoHeight)
+    const dw = vid.videoWidth * sc, dh = vid.videoHeight * sc
+    return { left: (r.width - dw) / 2 + ball.x * dw, top: (r.height - dh) / 2 + ball.y * dh }
+  }
+
+  /** Kicker tapped the ball: find the frame where it's hit and ask them to confirm it. */
+  async function handleBallTap(e: React.MouseEvent<HTMLDivElement>) {
+    const vid = frameVideoRef.current
+    if (!vid || snap.status !== 'tap') return
+    const pt = videoPoint(e.clientX, e.clientY)
+    if (!pt) return
+    setBall(pt)
+    setSnap(sn => ({ ...sn, status: 'searching', message: undefined }))
+    const from = vid.currentTime
+    const end = trimEndRef.current > trimStartRef.current ? trimEndRef.current : (vid.duration || from + 1.5)
+    const found = await findContactFrame(vid, pt, from, Math.min(end, from + 1.5)).catch(() => null)
+    if (found) {
+      await seekVideo(vid, found.time)
+      setFrameTimeDisplay(found.time)
+      setSnap({ status: 'confirm', framePeriod: found.framePeriod })
+    } else {
+      await seekVideo(vid, from)
+      setFrameTimeDisplay(from)
+      setSnap({ status: 'manual', framePeriod: 1 / 30, message: "Couldn't see the ball get hit. Find the frame where your foot hits the ball, then press Confirm." })
+    }
+  }
+
+  /** "Yes, that's contact": check the body position (when body tracking is ready), then save. */
+  async function confirmContact(force = false) {
+    if (force && poseWarn) { commitCapture(poseWarn.capture); return }
+    const cap = grabCapture()
+    if (!cap) return
+    if (ball) {
+      cap.ball = ball
+      setCheckingPose(true)
+      // Don't hold the kicker up while the model is still downloading: skip the check then.
+      const pose = await detectKickerPose(cap.analysisDataUrl, { ball, timeoutMs: poseLoadState().status === 'ready' ? 15000 : 4000 })
+      setCheckingPose(false)
+      cap.pose = pose
+      const problem = 'contact' in pose ? contactPoseProblem(pose.contact, ball) : null
+      if (problem) { setPoseWarn({ message: problem, capture: cap }); return }
+    }
+    commitCapture(cap)
+  }
+
   // Per-phase tips come from the main analysis (phaseAnalyses), matched by phase name.
-  function attachPhaseTips(captures: (PhaseCapture | null)[], phaseAnalyses: any[] | undefined): (PhaseCapture | null)[] {
+  // Matched by moment and view ("Contact (Side)" when both views were filmed).
+  function attachPhaseTips(captures: PhaseCapture[], phaseAnalyses: any[] | undefined, twoViews: boolean): PhaseCapture[] {
     if (!Array.isArray(phaseAnalyses) || phaseAnalyses.length === 0) return captures
-    const norm = (x: string) => String(x || '').toLowerCase().replace(/[^a-z]/g, '')
-    let order = 0
     return captures.map(c => {
-      if (!c || c.skipped) return c
-      const pa = phaseAnalyses.find(p => norm(p.phase) === norm(c.phase)) ?? phaseAnalyses[order]
-      order++
+      const pa = phaseAnalyses.find(p => p.phase === tipLabel(c, twoViews))
       return pa ? { ...c, analysis: { whatLooksCorrect: pa.whatLooksCorrect, whatNeedsWork: pa.whatNeedsWork, actionableFix: pa.actionableFix, rating: pa.rating } } : c
     })
+  }
+
+  /** Set the current clip aside and start a second clip from the other view. */
+  function addSecondClip() {
+    if (!videoFile || !videoObjectUrl || !clipView) return
+    setFirstClip({ file: videoFile, objectUrl: videoObjectUrl, thumbnail: videoThumbnail, view: clipView, captures: phaseCaptures, trimStart: trimStartRef.current, trimEnd: trimEndRef.current })
+    setVideoFile(null); setFileName(''); setVideoObjectUrl(null); setVideoThumbnail(null); setTrimDone(false)
+    setVideoDuration(0); setTrimStart(0); setTrimEnd(0)
+    setPhaseCaptures(Array(N_PHASES).fill(null)); setActivePhase(0); setBall(null)
+    setClipView(clipView === 'side' ? 'back' : 'side')
+    setStep('form')
+  }
+
+  /** Drop the second clip and go back to the first one. */
+  function cancelSecondClip() {
+    if (!firstClip) return
+    if (videoObjectUrl) URL.revokeObjectURL(videoObjectUrl)
+    setVideoFile(firstClip.file); setFileName(firstClip.file.name); setVideoObjectUrl(firstClip.objectUrl); setVideoThumbnail(firstClip.thumbnail)
+    setTrimDone(true); setTrimStart(firstClip.trimStart); setTrimEnd(firstClip.trimEnd)
+    setPhaseCaptures(firstClip.captures); setClipView(firstClip.view)
+    setBall(firstClip.captures[CONTACT_IDX]?.ball ?? null)
+    setFirstClip(null)
+    setStep('review')
   }
 
   function skipPhase() {
     const idx = activePhase
     const newCaptures = [...phaseCaptures]
-    newCaptures[idx] = { phase: PHASES[idx], timestampSec: 0, thumbnailDataUrl: '', analysisDataUrl: '', analysis: null, analyzing: false, skipped: true }
+    newCaptures[idx] = { phase: PHASES[idx], view: clipView ?? 'side', timestampSec: 0, thumbnailDataUrl: '', analysisDataUrl: '', analysis: null, analyzing: false, skipped: true }
     setPhaseCaptures(newCaptures)
     let nextIdx = idx + 1
-    while (nextIdx < 6 && newCaptures[nextIdx] !== null) nextIdx++
-    if (nextIdx >= 6) setStep('review')
+    while (nextIdx < N_PHASES && newCaptures[nextIdx] !== null) nextIdx++
+    if (nextIdx >= N_PHASES) setStep('review')
     else setActivePhase(nextIdx)
   }
 
@@ -407,6 +557,7 @@ export default function Analyze() {
   function stepFrameInSelector(delta: number) {
     const vid = frameVideoRef.current
     if (!vid) return
+    setPoseWarn(null)
     const maxT = trimEndRef.current > trimStartRef.current ? trimEndRef.current : (vid.duration || 9999)
     const newT = Math.max(trimStartRef.current, Math.min(maxT, vid.currentTime + delta))
     vid.currentTime = newT
@@ -416,7 +567,7 @@ export default function Analyze() {
   function handleAnalyzeClick() {
     if (isPro && videoFile) {
       if (!trimDone) { setStep('trim'); return }
-      setPhaseCaptures(Array(6).fill(null))
+      setPhaseCaptures(Array(N_PHASES).fill(null))
       setActivePhase(0)
       setFrameTimeDisplay(trimStartRef.current)
       setStep('frames')
@@ -437,12 +588,41 @@ export default function Analyze() {
     const body: any = { kickType, distance }
     if (showHangTime) body.hangTime = hangTime
     if (kickResult) body.kickResult = kickResult
-    // Send the captured phase frames so paid users get the vision analysis
-    // (previously the frames were never sent, so this always ran text-only).
-    const framesForAI = phaseCaptures
+    if (kickType !== 'Punt' && teeHeight !== null) {
+      body.teeHeightIn = teeHeight
+      try { localStorage.setItem(TEE_KEY, String(teeHeight)) } catch {}
+    }
+    // Frames from both clips, each with its clip's "Filmed from" view.
+    const allCaptures = [...(firstClip?.captures ?? []), ...phaseCaptures]
       .filter((c): c is PhaseCapture => c !== null && !c.skipped && !!c.analysisDataUrl)
-      .map(c => ({ phase: c.phase, timestampSec: c.timestampSec, frameDataUrl: c.analysisDataUrl }))
+    const twoViews = new Set(allCaptures.map(c => c.view)).size > 1
+    const framesForAI = await Promise.all(allCaptures.map(async c => {
+      const f: { phase: string; view: View; timestampSec: number; frameDataUrl: string; cameraMoved?: boolean } =
+        { phase: c.phase, view: c.view, timestampSec: c.timestampSec, frameDataUrl: c.analysisDataUrl }
+      // Plant Skip can't be judged if the camera moved after contact (each clip has its own view).
+      if (c.phase === 'Plant Skip') {
+        const ref = ['Contact', 'High Leg', 'Backswing Top'].map(p => allCaptures.find(o => o.view === c.view && o.phase === p)).find(Boolean)
+        if (ref && await cameraMovedBetween(ref.analysisDataUrl, c.analysisDataUrl)) f.cameraMoved = true
+      }
+      return f
+    }))
     if (framesForAI.length > 0) body.phasedFrames = framesForAI
+    // Javelin is measured, not estimated: body points on the side-view Contact frame
+    // (already found when the kicker confirmed contact, else found now).
+    const sideContact = isPaidPlanRuntime ? allCaptures.find(c => c.phase === 'Contact' && c.view === 'side') : undefined
+    if (sideContact) {
+      const contactPose: PoseResult = sideContact.pose && 'contact' in sideContact.pose
+        ? sideContact.pose
+        : await detectKickerPose(sideContact.analysisDataUrl, { ball: sideContact.ball })
+      body.pose = { ...contactPose }
+      // Plant skip is measured too: the plant foot from Contact to the Plant Skip frame (camera still).
+      const sideSkip = framesForAI.find(f => f.phase === 'Plant Skip' && f.view === 'side')
+      if (sideSkip && !sideSkip.cameraMoved && 'contact' in contactPose) {
+        const sp = await detectKickerPose(sideSkip.frameDataUrl, { ball: sideContact.ball })
+        if ('contact' in sp) body.pose.skip = sp.contact
+        else body.pose.skipError = sp.error
+      }
+    }
 
     const headers: Record<string, string> = { 'Content-Type': 'application/json' }
     const { data: { session } } = await sb.auth.getSession()
@@ -472,8 +652,8 @@ export default function Analyze() {
       return
     }
 
-    const capturesWithTips = attachPhaseTips(phaseCaptures, data.phaseAnalyses)
-    setPhaseCaptures(capturesWithTips)
+    const capturesWithTips = attachPhaseTips(allCaptures, data.phaseAnalyses, twoViews)
+    setResultCaptures(capturesWithTips)
     setResult(data); setSlideshowIndex(0); setStep('result')
 
     if (userId) {
@@ -482,24 +662,26 @@ export default function Analyze() {
           // Generate kick ID client-side so we can upload video and INSERT in one shot,
           // avoiding a separate UPDATE that RLS may block.
           const kickId = crypto.randomUUID()
-          const videoUrl = videoFile ? await uploadVideo(videoFile, kickId) : null
+          // With two clips, the first one is saved as the kick's video.
+          const mainVideo = firstClip?.file ?? videoFile
+          const videoUrl = mainVideo ? await uploadVideo(mainVideo, kickId) : null
 
-          const { data: inserted, error: insertError } = await sb.from('kicks').insert({
+          const { data: inserted, error: insertError } = await insertKick(sb, {
             id: kickId,
-            user_id: userId, kick_type: kickType, distance, score: data.score, analysis: data,
+            user_id: userId, kick_type: kickType, distance, score: data.score ?? null, analysis: data,
             result: kickResult,
             ...(videoUrl ? { video_url: videoUrl } : {}),
-          }).select('id').single()
+          }, data)
           if (insertError || !inserted?.id) {
             console.error('[saveKick] INSERT failed:', JSON.stringify({ error: insertError, kickId, userId, videoUrl: !!videoUrl }))
           }
           if (inserted?.id) {
             setSavedKickId(inserted.id)
-            const framesToSave = capturesWithTips.filter((c): c is PhaseCapture => c !== null && !c.skipped && c.analysis !== null)
+            const framesToSave = capturesWithTips.filter(c => c.analysis !== null)
             if (framesToSave.length > 0) {
               const frameRows = framesToSave.map(cap => ({
                 kick_id: inserted.id, user_id: userId!,
-                phase_name: cap.phase, timestamp_sec: cap.timestampSec,
+                phase_name: tipLabel(cap, twoViews), timestamp_sec: cap.timestampSec,
                 thumbnail_data_url: cap.thumbnailDataUrl,
                 what_looks_correct: cap.analysis?.whatLooksCorrect,
                 what_needs_work: cap.analysis?.whatNeedsWork,
@@ -539,6 +721,82 @@ export default function Analyze() {
     } catch {}
   }
 
+  /** Timing problems in the marked moments, for the current clip and a stashed first clip. */
+  function reviewTimingIssues(): { clip?: string; phases: string[]; message: string }[] {
+    const marks = (caps: (PhaseCapture | null)[]) => caps.filter((c): c is PhaseCapture => c !== null)
+    const cur = timingIssues(marks(phaseCaptures))
+    const first = firstClip ? timingIssues(marks(firstClip.captures)).map(i => ({ ...i, clip: VIEW_LABEL[firstClip.view] })) : []
+    return [...first, ...cur]
+  }
+
+  /** "Downloading body tracking 45%" while the pose model loads (once per phone). */
+  function poseLoadBar() {
+    if (!isPro || !poseLoad || !clipView) return null
+    const box: React.CSSProperties = { fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.5, padding: '8px 12px', background: 'var(--surface-1)', border: '1px solid var(--border)', borderRadius: 'var(--r-md)', textAlign: 'left' }
+    if (poseLoad.status === 'downloading') {
+      const pct = Math.min(100, Math.round((100 * poseLoad.loaded) / (poseLoad.total || 1)))
+      return (
+        <div style={box}>
+          <div>Downloading body tracking: {pct}% of {Math.round(poseLoad.total / 1e6)} MB. One time only: it&apos;s saved on this device. Wi-Fi recommended.</div>
+          <div style={{ height: 4, background: 'var(--surface-2)', borderRadius: 2, marginTop: 6, overflow: 'hidden' }}>
+            <div style={{ height: '100%', width: `${pct}%`, background: 'var(--primary)', transition: 'width 0.3s ease' }} />
+          </div>
+        </div>
+      )
+    }
+    if (poseLoad.status === 'starting') return <div style={box}>Starting body tracking…</div>
+    if (poseLoad.status === 'error') return <div style={box}>Body tracking couldn&apos;t load, so the Contact check and javelin measurement will be skipped. Your analysis still runs.</div>
+    return null
+  }
+
+  /** The Contact step: tap the ball, then "Is this the moment your foot hits the ball?" */
+  function contactPanel() {
+    const box: React.CSSProperties = { padding: '14px', background: 'var(--surface-1)', border: '1px solid var(--primary-border)', borderRadius: 'var(--r-md)', display: 'flex', flexDirection: 'column', gap: 10 }
+    const link: React.CSSProperties = { background: 'none', border: 'none', color: 'var(--sage)', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'var(--font-body)', padding: 0, alignSelf: 'flex-start', textDecoration: 'underline' }
+    const nudge: React.CSSProperties = { padding: '10px 4px', background: 'var(--surface-2)', border: '1px solid var(--border)', borderRadius: 'var(--r-md)', fontSize: 12, fontWeight: 700, color: 'var(--text)', cursor: 'pointer', fontFamily: 'var(--font-mono)' }
+    if (snap.status === 'tap') return (
+      <div style={box}>
+        <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text)' }}>Tap the ball in the video</div>
+        <div style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.5 }}>Tap the ball while it&apos;s still on the tee (this is your Backswing Top frame). KickSensei then finds the frame where your foot hits it.</div>
+        <button onClick={() => setSnap(sn => ({ ...sn, status: 'manual' }))} style={link}>Find it myself instead</button>
+      </div>
+    )
+    if (snap.status === 'searching') return (
+      <div style={{ ...box, flexDirection: 'row', alignItems: 'center' }}>
+        <div style={{ width: 16, height: 16, border: '2px solid var(--border)', borderTopColor: 'var(--primary)', borderRadius: '50%', animation: 'spin 0.8s linear infinite', flexShrink: 0 }} />
+        <div style={{ fontSize: 13, color: 'var(--text)' }}>Finding the moment your foot hits the ball…</div>
+      </div>
+    )
+    if (snap.status === 'confirm') return (
+      <div style={box}>
+        <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+          <img src={clipView === 'back' ? '/reference/contact_back.jpg' : '/reference/contact_side.jpg'} alt="Coach Mike at contact" style={{ width: 96, borderRadius: 8, flexShrink: 0, display: 'block' }} />
+          <div>
+            <div style={{ fontSize: 16, fontWeight: 800, color: 'var(--text)', lineHeight: 1.3, marginBottom: 4 }}>Is this the moment your foot hits the ball?</div>
+            <div style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.5 }}>{kickType === 'Punt' ? 'Your foot is on the ball, like Coach Mike at contact.' : "Your foot is on the ball and the ball hasn't left the tee, like Coach Mike at contact."} If not, step a frame either way.</div>
+          </div>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+          <button onClick={() => stepFrameInSelector(-snap.framePeriod)} style={nudge}>← 1 frame</button>
+          <button onClick={() => stepFrameInSelector(snap.framePeriod)} style={nudge}>1 frame →</button>
+        </div>
+        {poseWarn && (
+          <div style={{ padding: '10px 12px', background: 'rgba(251,191,36,0.08)', border: '1px solid rgba(251,191,36,0.35)', borderRadius: 'var(--r-md)', fontSize: 12, color: 'var(--text)', lineHeight: 1.5 }}>
+            {poseWarn.message}
+            <div><button onClick={() => confirmContact(true)} style={{ ...link, marginTop: 6, color: '#FBBF24' }}>Use this frame anyway</button></div>
+          </div>
+        )}
+        <button onClick={() => { setPoseWarn(null); setSnap(sn => ({ ...sn, status: 'manual' })) }} style={link}>No, I&apos;ll find it myself</button>
+      </div>
+    )
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        {snap.message && <div style={{ fontSize: 12, color: '#FBBF24', lineHeight: 1.5 }}>{snap.message}</div>}
+        {kickType !== 'Punt' && <button onClick={() => setSnap(sn => ({ ...sn, status: 'tap', message: undefined }))} style={link}>Tap the ball to find it for me</button>}
+      </div>
+    )
+  }
+
   function reset() {
     setStep('form'); setResult(null); setLoadStep(0); setFileName(''); setVideoFile(null)
     if (videoObjectUrl) URL.revokeObjectURL(videoObjectUrl)
@@ -547,9 +805,11 @@ export default function Analyze() {
     setSaved(false); setNewBadges([]); setShowGoat(false)
     setRevealPhase(0)
     setRevealedCount(0); setTechRevealed(0); setCopiedShare(false)
-    setSavedKickId(null); setPhaseCaptures(Array(6).fill(null)); setActivePhase(0)
+    setSavedKickId(null); setPhaseCaptures(Array(N_PHASES).fill(null)); setActivePhase(0)
     setSlideshowIndex(0); setFrameTimeDisplay(0); setExpandedUpgrade(null); setAnalyzeError(null)
-    setKickResult(null)
+    setKickResult(null); setClipView(null); setResultCaptures([]); setBall(null)
+    if (firstClip) URL.revokeObjectURL(firstClip.objectUrl)
+    setFirstClip(null)
     attrAnimStarted.current = false; techAnimStarted.current = false
   }
 
@@ -558,13 +818,19 @@ export default function Analyze() {
   const fmtTs = (s: number) => `${s.toFixed(2)}s`
   const badgeClass = (r: string) => r === 'Good' ? 'badge-good' : r === 'Fix this' ? 'badge-bad' : 'badge-warn'
 
+  // Video analysis (Pro + video) needs to know where the clip was filmed from.
+  const needsAngles = isPro && !!videoFile
+  const canSubmit = !!kickResult && (!needsAngles || clipView !== null)
+  const resultV2: BreakdownAnalysis | null = isBreakdownAnalysis(result) ? result : null
+  const resultOvr: number | null = typeof (result?.ovr ?? result?.score) === 'number' ? (result.ovr ?? result.score) : null
+
   const techAreas = kickType === 'Kickoff'
     ? [['Pre-kick alignment', result?.approach], ['Approach', result?.plantFoot], ['Plant foot', result?.hipRotation], ['Contact', result?.contactTiming], ['Follow through', result?.followThrough]]
     : kickType === 'Punt'
     ? [['Stance', result?.approach], ['Ball drop', result?.plantFoot], ['Step pattern', result?.hipRotation], ['Contact', result?.contactTiming], ['Follow through', result?.followThrough]]
     : [['Approach angle', result?.approach], ['Plant foot', result?.plantFoot], ['Body through ball', result?.hipRotation], ['Follow through', result?.followThrough], ['Contact timing', result?.contactTiming]]
 
-  const slideshowFrames = phaseCaptures.filter((c): c is PhaseCapture => c !== null && !c.skipped)
+  const slideshowFrames = resultCaptures
 
   // Camera overlay
   if (cameraMode) {
@@ -658,6 +924,16 @@ export default function Analyze() {
             <div style={{ fontFamily: 'var(--font-display)', fontSize: 26, fontWeight: 700, color: 'var(--text)', letterSpacing: -0.3, marginBottom: 2 }}>Analyze a kick</div>
             <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>AI coaching feedback from your film</div>
           </div>
+
+          {/* Second clip: what's already done */}
+          {firstClip && (
+            <div style={{ margin: '12px 20px 0', padding: '12px 14px', borderRadius: 12, border: '1px solid rgba(74,222,128,0.35)', background: 'rgba(74,222,128,0.06)', display: 'flex', alignItems: 'center', gap: 10 }}>
+              <div style={{ flex: 1, fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+                <b style={{ color: '#4ADE80' }}>{VIEW_LABEL[firstClip.view]} clip ready</b> ({firstClip.captures.filter(c => c && !c.skipped).length} frames). Now add your {clipView ? VIEW_LABEL[clipView].toLowerCase() : 'second'} clip.
+              </div>
+              <button type="button" onClick={cancelSecondClip} style={{ background: 'none', border: '1px solid var(--border)', borderRadius: 'var(--r-full)', padding: '6px 10px', fontSize: 11, fontWeight: 700, color: 'var(--text-secondary)', cursor: 'pointer', fontFamily: 'var(--font-body)' }}>Skip</button>
+            </div>
+          )}
 
           {/* Video Zone */}
           {!profile ? (
@@ -835,34 +1111,87 @@ export default function Analyze() {
             </div>
           )}
 
+          {/* Filmed from: one view per clip (required for video analysis) */}
+          {needsAngles && (
+            <div style={{ padding: '16px 20px 4px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+                <div style={{ fontSize: 11, fontWeight: 800, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: 1.2 }}>{firstClip ? 'Second clip filmed from' : 'Filmed from'}</div>
+                {clipView === null && <span style={{ fontSize: 10, color: '#F87171', fontWeight: 700, background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: 'var(--r-full)', padding: '2px 8px' }}>Required</span>}
+              </div>
+              <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginBottom: 10, lineHeight: 1.5 }}>
+                Side: camera level with you, 90° to your approach, on your plant-foot side. Back: camera directly behind you on your approach line. Each check is graded only from the view Coach Mike assigns it.
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 8 }}>
+                {VIEWS.map(v => {
+                  const on = clipView === v
+                  const taken = firstClip?.view === v
+                  return (
+                    <button key={v} type="button" aria-pressed={on} disabled={taken} onClick={() => setClipView(v)}
+                      style={{ padding: '12px 4px', borderRadius: 12, border: `2px solid ${on ? '#3DDCFF' : 'var(--border)'}`, background: on ? 'rgba(61,220,255,0.1)' : 'var(--surface-1)', color: on ? '#3DDCFF' : 'var(--text-secondary)', fontSize: 13, fontWeight: 700, cursor: taken ? 'not-allowed' : 'pointer', opacity: taken ? 0.4 : 1, fontFamily: 'var(--font-body)' }}>
+                      {VIEW_LABEL[v]}{taken ? ' (clip 1)' : ''}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Tee height (sets the plant foot depth target) */}
+          {kickType !== 'Punt' && (
+            <div style={{ padding: '16px 20px 4px' }}>
+              <div style={{ fontSize: 11, fontWeight: 800, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: 1.2 }}>Tee height</div>
+              <div style={{ fontSize: 12, color: 'var(--text-tertiary)', margin: '4px 0 10px', lineHeight: 1.5 }}>Your plant foot depth target moves back 1 inch for every inch of tee.</div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
+                {[0, 1, 2, 3].map(h => {
+                  const on = teeHeight === h
+                  return (
+                    <button key={h} type="button" aria-pressed={on} onClick={() => setTeeHeight(h)}
+                      style={{ padding: '12px 4px', borderRadius: 12, border: `2px solid ${on ? '#3DDCFF' : 'var(--border)'}`, background: on ? 'rgba(61,220,255,0.1)' : 'var(--surface-1)', color: on ? '#3DDCFF' : 'var(--text-secondary)', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'var(--font-body)' }}>
+                      {h === 0 ? 'No tee' : `${h} in`}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Leg length + kicking foot live in the profile */}
+          {isPro && bodyInputs && (bodyInputs.leg === null || bodyInputs.foot === null) && (
+            <div style={{ margin: '14px 20px 0', fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+              Add your {bodyInputs.leg === null ? 'leg length' : ''}{bodyInputs.leg === null && bodyInputs.foot === null ? ' and ' : ''}{bodyInputs.foot === null ? 'kicking foot' : ''} in your{' '}
+              <button type="button" onClick={() => router.push('/profile')} style={{ background: 'none', border: 'none', padding: 0, color: 'var(--primary)', fontWeight: 700, cursor: 'pointer', fontSize: 12, fontFamily: 'var(--font-body)' }}>profile</button>
+              {' '}for your exact lateral plant foot target.
+            </div>
+          )}
+
           {/* Submit */}
           <div style={{ padding: '12px 20px 36px' }}>
             <button
               onClick={handleAnalyzeClick}
-              disabled={!kickResult}
+              disabled={!canSubmit}
               style={{
                 position: 'relative',
                 overflow: 'hidden',
                 width: '100%',
                 minHeight: 64,
                 padding: '18px',
-                background: kickResult
+                background: canSubmit
                   ? 'linear-gradient(135deg, rgba(61,220,255,0.18) 0%, rgba(61,220,255,0.06) 50%, rgba(61,220,255,0.16) 100%)'
                   : 'var(--surface-1)',
-                border: `2px solid ${kickResult ? '#3DDCFF' : 'var(--border)'}`,
+                border: `2px solid ${canSubmit ? '#3DDCFF' : 'var(--border)'}`,
                 borderRadius: 18,
-                cursor: kickResult ? 'pointer' : 'not-allowed',
+                cursor: canSubmit ? 'pointer' : 'not-allowed',
                 fontFamily: 'var(--font-display)',
                 fontSize: 18,
                 fontWeight: 800,
-                color: kickResult ? '#3DDCFF' : 'var(--text-tertiary)',
+                color: canSubmit ? '#3DDCFF' : 'var(--text-tertiary)',
                 letterSpacing: 1,
                 display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
-                boxShadow: kickResult ? '0 0 28px rgba(61,220,255,0.18), inset 0 1px 0 rgba(255,255,255,0.08)' : 'none',
+                boxShadow: canSubmit ? '0 0 28px rgba(61,220,255,0.18), inset 0 1px 0 rgba(255,255,255,0.08)' : 'none',
                 transition: 'border-color 0.25s, color 0.25s, background 0.25s, box-shadow 0.25s',
               }}
             >
-              {kickResult && (
+              {canSubmit && (
                 <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, overflow: 'hidden', borderRadius: 16, pointerEvents: 'none' }}>
                   <div style={{ position: 'absolute', top: 0, bottom: 0, width: '35%', background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent)', animation: 'shimmerSlide 2.4s ease-in-out infinite' }} />
                 </div>
@@ -877,9 +1206,11 @@ export default function Analyze() {
                 )}
               </span>
             </button>
-            {!kickResult && (
+            {!kickResult ? (
               <div style={{ textAlign: 'center', fontSize: 12, color: 'var(--text-tertiary)', marginTop: 8 }}>Select Made or Missed to continue</div>
-            )}
+            ) : needsAngles && clipView === null ? (
+              <div style={{ textAlign: 'center', fontSize: 12, color: 'var(--text-tertiary)', marginTop: 8 }}>Choose where the clip was filmed from to continue</div>
+            ) : null}
           </div>
         </div>
       )}
@@ -933,7 +1264,7 @@ export default function Analyze() {
                 className="btn-primary"
                 onClick={() => {
                   setTrimDone(true)
-                  setPhaseCaptures(Array(6).fill(null))
+                  setPhaseCaptures(Array(N_PHASES).fill(null))
                   setActivePhase(0)
                   setFrameTimeDisplay(trimStartRef.current)
                   setStep('frames')
@@ -956,7 +1287,7 @@ export default function Analyze() {
       {/* ── FRAMES ── */}
       {step === 'frames' && videoObjectUrl && (
         <div style={{ display: 'flex', flexDirection: 'column', minHeight: 'calc(100vh - 56px)' }}>
-          <div style={{ background: '#000', flexShrink: 0 }}>
+          <div style={{ background: '#000', flexShrink: 0, position: 'relative' }}>
             <video
               ref={frameVideoRef}
               src={videoObjectUrl}
@@ -964,16 +1295,28 @@ export default function Analyze() {
               style={{ width: '100%', maxHeight: '42vw', objectFit: 'contain', display: 'block' }}
               onLoadedMetadata={() => {
                 const vid = frameVideoRef.current
-                if (vid) { vid.currentTime = trimStartRef.current; setFrameTimeDisplay(trimStartRef.current); vid.play().then(() => vid.pause()).catch(() => {}) }
+                // Open at the last moment marked before this one (Contact: the Backswing Top frame).
+                const prev = phaseCaptures.slice(0, activePhase).reverse().find(c => c && !c.skipped)
+                const t0 = prev ? prev.timestampSec : trimStartRef.current
+                if (vid) { vid.currentTime = t0; setFrameTimeDisplay(t0); vid.play().then(() => vid.pause()).catch(() => {}) }
               }}
               onTimeUpdate={() => { if (frameVideoRef.current) setFrameTimeDisplay(frameVideoRef.current.currentTime) }}
             />
+            {activePhase === CONTACT_IDX && snap.status === 'tap' && (
+              <div onClick={handleBallTap} style={{ position: 'absolute', inset: 0, cursor: 'crosshair' }}>
+                <div style={{ position: 'absolute', top: 8, left: '50%', transform: 'translateX(-50%)', background: 'rgba(0,0,0,0.75)', color: '#fff', fontSize: 12, fontWeight: 700, padding: '6px 12px', borderRadius: 'var(--r-full)', whiteSpace: 'nowrap', pointerEvents: 'none' }}>Tap the ball on the tee</div>
+              </div>
+            )}
+            {activePhase === CONTACT_IDX && (() => {
+              const m = ballMarker()
+              return m ? <div style={{ position: 'absolute', left: m.left - 14, top: m.top - 14, width: 28, height: 28, borderRadius: '50%', border: '2px solid var(--primary)', boxShadow: '0 0 0 2px rgba(0,0,0,0.5)', pointerEvents: 'none' }} /> : null
+            })()}
           </div>
           <div style={{ flex: 1, padding: '20px', display: 'flex', flexDirection: 'column', gap: 16, overflowY: 'auto' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
               <div>
-                <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--sage)', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 3 }}>Step {activePhase + 1} of 6</div>
-                <div style={{ fontFamily: 'var(--font-display)', fontSize: 22, fontWeight: 700, color: 'var(--text)' }}>{PHASES[activePhase]}</div>
+                <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--sage)', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 3 }}>Step {activePhase + 1} of {N_PHASES}</div>
+                <div style={{ fontFamily: 'var(--font-display)', fontSize: 22, fontWeight: 700, color: 'var(--text)' }}>{PHASES[activePhase]}{clipView ? <span style={{ fontSize: 13, color: 'var(--sage)', fontWeight: 600, marginLeft: 8 }}>{VIEW_LABEL[clipView]} clip</span> : null}</div>
               </div>
               {phaseCaptures.some(c => c !== null) && (
                 <button onClick={() => setStep('review')} style={{ fontSize: 12, fontWeight: 700, color: 'var(--primary)', background: 'var(--primary-subtle)', border: '1px solid var(--primary-border)', borderRadius: 'var(--r-full)', padding: '6px 14px', cursor: 'pointer', fontFamily: 'var(--font-body)', flexShrink: 0, marginTop: 2 }}>Review →</button>
@@ -989,6 +1332,9 @@ export default function Analyze() {
                 )
               })}
             </div>
+            {poseLoadBar()}
+            {activePhase === CONTACT_IDX && contactPanel()}
+            {(activePhase !== CONTACT_IDX || snap.status === 'manual') && (<>
             <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
                 <span style={{ fontFamily: 'var(--font-mono)', fontSize: 13, fontWeight: 700, color: 'var(--primary)' }}>{fmtTs(frameTimeDisplay)}</span>
@@ -1003,12 +1349,17 @@ export default function Analyze() {
                 <button key={label} onClick={() => stepFrameInSelector(delta)} style={{ padding: '10px 4px', background: 'var(--surface-2)', border: '1px solid var(--border)', borderRadius: 'var(--r-md)', fontSize: 11, fontWeight: 700, color: 'var(--text)', cursor: 'pointer', fontFamily: 'var(--font-mono)' }}>{label}</button>
               ))}
             </div>
+            </>)}
             <div style={{ marginTop: 'auto', display: 'flex', gap: 8 }}>
               {activePhase > 0 && (
                 <button onClick={redoPhase} style={{ padding: '12px 14px', background: 'none', border: '1px solid var(--border)', borderRadius: 'var(--r-md)', fontSize: 13, fontWeight: 700, color: 'var(--text-secondary)', cursor: 'pointer', fontFamily: 'var(--font-body)', flexShrink: 0 }}>← Back</button>
               )}
               <button onClick={skipPhase} style={{ padding: '12px 14px', background: 'none', border: '1px solid var(--border)', borderRadius: 'var(--r-md)', fontSize: 13, fontWeight: 700, color: 'var(--text-secondary)', cursor: 'pointer', fontFamily: 'var(--font-body)', flexShrink: 0 }}>Skip</button>
-              <button onClick={capturePhaseFrame} style={{ flex: 1, padding: '12px 14px', background: 'var(--primary)', border: 'none', borderRadius: 'var(--r-md)', fontSize: 14, fontWeight: 700, color: '#000', cursor: 'pointer', fontFamily: 'var(--font-display)', letterSpacing: 0.3 }}>Confirm this frame →</button>
+              {activePhase === CONTACT_IDX && snap.status === 'confirm' ? (
+                <button onClick={() => confirmContact(false)} disabled={checkingPose} style={{ flex: 1, padding: '12px 14px', background: 'var(--primary)', border: 'none', borderRadius: 'var(--r-md)', fontSize: 14, fontWeight: 700, color: '#000', cursor: checkingPose ? 'wait' : 'pointer', fontFamily: 'var(--font-display)', letterSpacing: 0.3, opacity: checkingPose ? 0.6 : 1 }}>{checkingPose ? 'Checking your position…' : "Yes, that's contact →"}</button>
+              ) : activePhase === CONTACT_IDX && snap.status !== 'manual' ? null : (
+                <button onClick={capturePhaseFrame} style={{ flex: 1, padding: '12px 14px', background: 'var(--primary)', border: 'none', borderRadius: 'var(--r-md)', fontSize: 14, fontWeight: 700, color: '#000', cursor: 'pointer', fontFamily: 'var(--font-display)', letterSpacing: 0.3 }}>Confirm this frame →</button>
+              )}
             </div>
           </div>
         </div>
@@ -1021,6 +1372,19 @@ export default function Analyze() {
             <div style={{ fontFamily: 'var(--font-display)', fontSize: 24, fontWeight: 700, color: 'var(--text)', marginBottom: 6 }}>Review Your Frames</div>
             <div style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.5 }}>Tap any frame to redo it. When you're satisfied, get your AI analysis.</div>
           </div>
+          {firstClip && (
+            <div style={{ marginBottom: 16 }}>
+              <div style={{ fontSize: 11, fontWeight: 800, color: 'var(--sage)', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>{VIEW_LABEL[firstClip.view]} clip</div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 4 }}>
+                {firstClip.captures.map((c, i) => (
+                  <div key={i} title={PHASES[i]} style={{ aspectRatio: '1', borderRadius: 6, overflow: 'hidden', background: 'var(--surface-1)', border: '1px solid var(--border)' }}>
+                    {c && !c.skipped && <img src={c.thumbnailDataUrl} alt={PHASES[i]} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+          {clipView && <div style={{ fontSize: 11, fontWeight: 800, color: 'var(--sage)', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>{VIEW_LABEL[clipView]} clip</div>}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, marginBottom: 20 }}>
             {PHASES.map((phase, i) => {
               const cap = phaseCaptures[i]
@@ -1055,6 +1419,27 @@ export default function Analyze() {
             })}
           </div>
           {(() => {
+            const issues = reviewTimingIssues()
+            if (!issues.length) return null
+            return (
+              <div style={{ padding: '12px 14px', background: 'rgba(251,191,36,0.08)', border: '1px solid rgba(251,191,36,0.35)', borderRadius: 'var(--r-md)', marginBottom: 16 }}>
+                <div style={{ fontSize: 13, fontWeight: 800, color: '#FBBF24', marginBottom: 6 }}>Check these frames</div>
+                {issues.map((iss, k) => (
+                  <div key={k} style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.5, marginBottom: 8 }}>
+                    {iss.clip ? <b>{iss.clip} clip: </b> : null}{iss.message}
+                    {!iss.clip && (
+                      <div style={{ display: 'flex', gap: 6, marginTop: 6, flexWrap: 'wrap' }}>
+                        {iss.phases.map(ph => (
+                          <button key={ph} onClick={() => redoPhaseAt(PHASES.indexOf(ph as typeof PHASES[number]))} style={{ fontSize: 11, fontWeight: 700, color: 'var(--primary)', background: 'var(--primary-subtle)', border: '1px solid var(--primary-border)', borderRadius: 'var(--r-full)', padding: '4px 10px', cursor: 'pointer', fontFamily: 'var(--font-body)' }}>Redo {ph}</button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )
+          })()}
+          {(() => {
             const confirmed = phaseCaptures.filter(c => c && !c.skipped).length
             const skipped = phaseCaptures.filter(c => c && c.skipped).length
             return <div style={{ fontSize: 12, color: 'var(--sage)', marginBottom: 24 }}>{confirmed} frame{confirmed !== 1 ? 's' : ''} ready{skipped > 0 ? ` · ${skipped} skipped` : ''}</div>
@@ -1069,8 +1454,16 @@ export default function Analyze() {
               disabled={phaseCaptures.filter(c => c && !c.skipped).length === 0}
               style={{ fontFamily: 'var(--font-display)', fontSize: 16, letterSpacing: 0.3, opacity: phaseCaptures.filter(c => c && !c.skipped).length === 0 ? 0.4 : 1 }}
             >
-              Get My Analysis →
+              {reviewTimingIssues().length ? 'Analyze anyway →' : 'Get My Analysis →'}
             </button>
+            {!firstClip && clipView && (
+              <button
+                onClick={addSecondClip}
+                style={{ background: 'var(--surface-1)', border: '1px solid var(--primary-border)', borderRadius: 'var(--r-md)', color: 'var(--primary)', fontSize: 13, fontWeight: 700, padding: '12px', cursor: 'pointer', fontFamily: 'var(--font-body)' }}
+              >
+                + Add a {clipView === 'side' ? 'back' : 'side'} clip (optional)
+              </button>
+            )}
             <button
               onClick={() => { const lastCaptured = phaseCaptures.reduce((acc, c, i) => c !== null ? i : acc, -1); setActivePhase(Math.max(0, lastCaptured)); setStep('frames') }}
               style={{ background: 'none', border: 'none', color: 'var(--sage)', fontSize: 13, padding: '8px', cursor: 'pointer', fontFamily: 'var(--font-body)' }}
@@ -1099,6 +1492,7 @@ export default function Analyze() {
 
           <div style={{ textAlign: 'center' }}>
             <div style={{ fontFamily: 'var(--font-display)', fontSize: 22, fontWeight: 700, color: 'var(--text)', marginBottom: 6 }}>Analyzing your kick</div>
+            {poseLoadBar()}
             <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
               {slideshowFrames.length > 0
                 ? `Reviewing ${slideshowFrames.length} frames with your AI coach...`
@@ -1158,7 +1552,7 @@ export default function Analyze() {
             <div>
               <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--sage)', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 4 }}>{kickType} · {distance} yd{showHangTime ? ` · ${hangTime.toFixed(1)}s` : ''}</div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <div style={{ fontFamily: 'var(--font-display)', fontSize: 20, fontWeight: 800, color: 'var(--text)' }}>{getTier(result.ovr ?? result.score ?? 0)}</div>
+                <div style={{ fontFamily: 'var(--font-display)', fontSize: 20, fontWeight: 800, color: 'var(--text)' }}>{resultOvr === null ? 'Unscored' : getTier(resultOvr)}</div>
                 {kickResult && (
                   kickResult === 'made'
                     ? <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4ADE80" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="8 12 11 15 16 9"/></svg>
@@ -1166,7 +1560,7 @@ export default function Analyze() {
                 )}
               </div>
             </div>
-            <GoalpostOVR ovr={result.ovr ?? result.score ?? 0} tier={getTier(result.ovr ?? result.score ?? 0)} size="lg" />
+            {resultOvr !== null && <GoalpostOVR ovr={resultOvr} tier={getTier(resultOvr)} size="lg" />}
           </div>
 
           {/* Phase 2: Score */}
@@ -1175,19 +1569,27 @@ export default function Analyze() {
               <div
                 style={{
                   fontFamily: 'var(--font-mono)', fontSize: 72, fontWeight: 900, lineHeight: 1,
-                  color: ac(result.ovr ?? result.score ?? 0),
+                  color: resultOvr === null ? 'var(--text-tertiary)' : ac(resultOvr),
                   letterSpacing: -2,
                 }}
               >
-                {result.ovr ?? result.score ?? 0}
+                {resultOvr ?? '—'}
               </div>
               <div style={{ paddingBottom: 10 }}>
                 <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: 0.5 }}>OVR</div>
               </div>
             </div>
+            {resultV2?.noVideo && (
+              <div style={{ marginTop: 10, fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+                No video, so nothing could be graded and this kick doesn&apos;t count toward your OVR. Upload a video to get Coach Mike&apos;s 9 checks graded.
+              </div>
+            )}
           </div>
 
           {/* Phase 3: Attribute chips */}
+          {resultV2 ? (
+            <div style={{ margin: '16px 20px 0', display: 'flex', flexDirection: 'column', gap: 10 }}><AttributeChips analysis={resultV2} revealed={revealedCount} /><UnlockTips analysis={resultV2} /></div>
+          ) : (
           <div style={{ display: 'flex', gap: 6, margin: '16px 20px 0', overflow: 'hidden' }}>
             {[
               { label: 'TEC', value: result.techniqueScore },
@@ -1203,9 +1605,30 @@ export default function Analyze() {
               </div>
             ))}
           </div>
+          )}
 
           {/* Phase 4: Technique breakdown */}
           <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--sage)', textTransform: 'uppercase', letterSpacing: 1.2, padding: '20px 20px 12px', opacity: revealPhase >= 4 ? 1 : 0, transition: 'opacity 0.3s ease' }}>Technique Breakdown</div>
+          {resultV2 ? (
+            <div style={{ padding: '0 20px' }}>
+              <AttributeCards analysis={resultV2} revealed={techRevealed} action={(a, i) => (a.tone === 'bad' || a.tone === 'warn') ? (
+                <>
+                  <button
+                    onClick={() => { if (isPro) { router.push('/coach-chat') } else { setExpandedUpgrade(expandedUpgrade === i ? null : i) } }}
+                    style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '12px 20px', borderTop: '1px solid var(--border)', background: 'transparent', border: 'none', cursor: 'pointer', textAlign: 'left', fontFamily: 'var(--font-body)' }}
+                  >
+                    <span style={{ flex: 1, fontSize: 12, fontWeight: 700, color: a.tone === 'bad' ? '#F87171' : '#FBBF24' }}>Work on this with your AI coach →</span>
+                  </button>
+                  {!isPro && expandedUpgrade === i && (
+                    <div style={{ padding: '14px 20px 16px', borderTop: '1px solid var(--border)', background: 'var(--surface-2)' }}>
+                      <div style={{ fontSize: 13, color: 'var(--text)', fontWeight: 600, marginBottom: 8 }}>Get drills for this from your AI coach</div>
+                      <button onClick={() => router.push('/pricing')} className="btn-primary" style={{ fontSize: 13, padding: '10px 16px', width: 'auto' }}>Upgrade to Pro →</button>
+                    </div>
+                  )}
+                </>
+              ) : null} />
+            </div>
+          ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '0 20px' }}>
             {(techAreas as [string, any][]).map(([label, area], i) => {
               const revealed = i < techRevealed
@@ -1245,18 +1668,21 @@ export default function Analyze() {
               )
             })}
           </div>
+          )}
 
           {/* Phase 5: AI Feedback + Frame slideshow */}
           <div style={{ opacity: revealPhase >= 5 ? 1 : 0, transform: revealPhase >= 5 ? 'none' : 'translateY(16px)', transition: 'opacity 0.4s ease, transform 0.4s ease' }}>
             <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--sage)', textTransform: 'uppercase', letterSpacing: 1.2, padding: '20px 20px 12px' }}>AI Feedback</div>
             <div style={{ margin: '0 20px', borderRadius: 'var(--r-lg)', border: '1px solid rgba(239,68,68,0.2)', background: 'rgba(239,68,68,0.04)', padding: '20px', marginBottom: 12 }}>
-              <div style={{ fontSize: 10, color: '#F87171', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 8 }}>{result.topFix} — fix this first</div>
+              <div style={{ fontSize: 10, color: '#F87171', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 8 }}>{result.topFix}{resultV2?.noVideo ? '' : resultV2 && !resultV2.topFixKey ? '' : ' — fix this first'}</div>
               <p style={{ fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.7, margin: 0 }}>{result.topFixDetail}</p>
             </div>
+            {result.strength && (
             <div style={{ margin: '0 20px', borderRadius: 'var(--r-lg)', border: '1px solid var(--primary-border)', background: 'var(--primary-subtle)', padding: '20px', marginBottom: 20 }}>
               <div style={{ fontSize: 10, color: 'var(--primary)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 8 }}>{result.strength} — your strength</div>
               <p style={{ fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.7, margin: 0 }}>{result.strengthDetail}</p>
             </div>
+            )}
 
             {/* Frame slideshow */}
             {slideshowFrames.length > 0 && slideshowFrames.some(c => c.analysis) && (
@@ -1294,9 +1720,9 @@ export default function Analyze() {
                   const cap = slideshowFrames[slideshowIndex]
                   const pa = cap?.analysis
                   if (!cap || !pa) return <div style={{ padding: '16px 20px', fontSize: 13, color: 'var(--sage)' }}>Analysis unavailable for this frame.</div>
-                  const ratingColor = pa.rating === 'Good' ? '#4ADE80' : pa.rating === 'Fix this' ? '#F87171' : '#FBBF24'
-                  const ratingBg = pa.rating === 'Good' ? 'rgba(74,222,128,0.12)' : pa.rating === 'Fix this' ? 'rgba(239,68,68,0.12)' : 'rgba(251,191,36,0.12)'
-                  const ratingBorder = pa.rating === 'Good' ? 'rgba(74,222,128,0.28)' : pa.rating === 'Fix this' ? 'rgba(239,68,68,0.28)' : 'rgba(251,191,36,0.28)'
+                  const ratingColor = pa.rating === 'Good' ? '#4ADE80' : pa.rating === 'Fix this' ? '#F87171' : pa.rating === 'Not scored' ? 'var(--text-tertiary)' : '#FBBF24'
+                  const ratingBg = pa.rating === 'Good' ? 'rgba(74,222,128,0.12)' : pa.rating === 'Fix this' ? 'rgba(239,68,68,0.12)' : pa.rating === 'Not scored' ? 'var(--surface-1)' : 'rgba(251,191,36,0.12)'
+                  const ratingBorder = pa.rating === 'Good' ? 'rgba(74,222,128,0.28)' : pa.rating === 'Fix this' ? 'rgba(239,68,68,0.28)' : pa.rating === 'Not scored' ? 'var(--border)' : 'rgba(251,191,36,0.28)'
                   return (
                     <div style={{ background: 'var(--surface-1)', borderTop: '1px solid var(--border)', padding: '16px 20px 22px' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
@@ -1307,18 +1733,24 @@ export default function Analyze() {
                         <span style={{ fontSize: 11, fontWeight: 700, color: ratingColor, background: ratingBg, border: `1px solid ${ratingBorder}`, borderRadius: 'var(--r-full)', padding: '4px 12px' }}>{pa.rating || 'Good'}</span>
                       </div>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                        {pa.whatLooksCorrect && (
                         <div>
                           <div style={{ fontSize: 9, fontWeight: 700, color: '#4ADE80', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 5 }}>Looks Correct</div>
                           <p style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.65, margin: 0 }}>{pa.whatLooksCorrect}</p>
                         </div>
+                        )}
+                        {pa.whatNeedsWork && (
                         <div>
                           <div style={{ fontSize: 9, fontWeight: 700, color: '#FBBF24', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 5 }}>Needs Work</div>
                           <p style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.65, margin: 0 }}>{pa.whatNeedsWork}</p>
                         </div>
+                        )}
+                        {pa.actionableFix && (
                         <div style={{ background: 'rgba(61,220,255,0.06)', border: '1px solid var(--primary-border)', borderRadius: 'var(--r-md)', padding: '12px 14px' }}>
                           <div style={{ fontSize: 9, fontWeight: 700, color: 'var(--primary)', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 5 }}>Fix</div>
                           <p style={{ fontSize: 13, color: '#fff', lineHeight: 1.65, margin: 0 }}>{pa.actionableFix}</p>
                         </div>
+                        )}
                       </div>
                     </div>
                   )
@@ -1331,6 +1763,13 @@ export default function Analyze() {
             {videoObjectUrl && (
               <div style={{ padding: '0 20px 20px' }}>
                 <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--sage)', textTransform: 'uppercase', letterSpacing: 1.2, marginBottom: 10 }}>Your Kick</div>
+                {firstClip && (
+                  <>
+                    <div style={{ fontSize: 11, color: 'var(--text-tertiary)', marginBottom: 6 }}>{VIEW_LABEL[firstClip.view]} clip</div>
+                    <video src={firstClip.objectUrl} controls playsInline style={{ width: '100%', borderRadius: 'var(--r-lg)', display: 'block', background: '#000', marginBottom: 12 }} />
+                    {clipView && <div style={{ fontSize: 11, color: 'var(--text-tertiary)', marginBottom: 6 }}>{VIEW_LABEL[clipView]} clip</div>}
+                  </>
+                )}
                 <video ref={resultVideoRef} src={videoObjectUrl} controls playsInline style={{ width: '100%', borderRadius: 'var(--r-lg)', display: 'block', background: '#000' }} />
               </div>
             )}
@@ -1348,8 +1787,8 @@ export default function Analyze() {
             {saved && (
               <button
                 onClick={() => {
-                  const tier = getTier(result.ovr ?? result.score ?? 0)
-                  const text = `${kickResult === 'made' ? '✅' : kickResult === 'missed' ? '❌' : ''} ${distance} yd ${kickType} — OVR ${result.ovr ?? result.score} (${tier}) | KickSensei`
+                  const scorePart = resultOvr === null ? '' : ` — OVR ${resultOvr} (${getTier(resultOvr)})`
+                  const text = `${kickResult === 'made' ? '✅' : kickResult === 'missed' ? '❌' : ''} ${distance} yd ${kickType}${scorePart} | KickSensei`
                   navigator.clipboard.writeText(text).then(() => { setCopiedShare(true); setTimeout(() => setCopiedShare(false), 2500) }).catch(() => {})
                 }}
                 style={{ width: '100%', padding: '14px', background: 'var(--surface-1)', border: '1px solid var(--border)', borderRadius: 'var(--r-lg)', fontSize: 14, fontWeight: 700, color: copiedShare ? '#4ADE80' : 'var(--text)', cursor: 'pointer', fontFamily: 'var(--font-display)', marginBottom: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, transition: 'color 0.2s, border-color 0.2s', borderColor: copiedShare ? 'rgba(74,222,128,0.4)' : 'var(--border)' }}

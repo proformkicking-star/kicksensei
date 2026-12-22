@@ -1,0 +1,238 @@
+// Pose-based measurements (MediaPipe Pose Landmarker, 33 body points per person).
+//
+// The browser runs the pose model on the kicker's side-view Contact frame and sends
+// the points; the measurement and grading here run on the server, so the numbers
+// the AI is given are measured, not estimated.
+//
+// Javelin (Coach Mike, 2026-12-21): the shaft runs from the kicking-side shoulder /
+// base of the neck, through the hip, to the plant knee.
+//   lean     = angle of the shoulder -> plant knee line off vertical (correct 32-42 deg)
+//   hip bend = angle at the hip between shoulder-hip and hip-knee (180 = straight shaft)
+// Measured with the Full pose model (lib/poseClient.ts) on Mike's two javelin reference photos:
+// 39.5 and 41.3 deg (his ~37; the Heavy model read 37.7 and 39.1), hip 174-179.
+
+import type { Grade, KickingFoot } from '@/lib/checks'
+
+/** One body point, normalized to the image (0-1), as MediaPipe returns it. */
+export type Landmark = { x: number; y: number; visibility?: number }
+/** One person's 33 points plus the size of the image they came from (needed for true angles). */
+export type PoseFrame = { landmarks: Landmark[]; width: number; height: number }
+
+// MediaPipe Pose indices.
+const L_SHOULDER = 11, R_SHOULDER = 12, L_HIP = 23, R_HIP = 24, L_KNEE = 25, R_KNEE = 26
+const L_ANKLE = 27, R_ANKLE = 28, L_HEEL = 29, R_HEEL = 30, L_TOE = 31, R_TOE = 32
+
+/** Points below this visibility are treated as guesses (blur, hidden): the javelin is not graded. */
+export const POSE_MIN_VISIBILITY = 0.5
+
+export const JAVELIN_BANDS = {
+  target: 37,
+  correctMin: 32, correctMax: 42,
+  /** Under this: too upright. Over overAbove: over-leaning. Between the edges: close. */
+  uprightBelow: 30, overAbove: 45,
+  /** Hip bend under this many degrees = bent shaft (Mike's references measure 178-180). Starting value: tune with real kicks. */
+  bentBelow: 165,
+} as const
+
+export type JavelinMeasure =
+  | { ok: true; leanDeg: number; hipBendDeg: number; leaningBack: boolean; plantSide: 'left' | 'right'; minVisibility: number }
+  | { ok: false; reason: 'low_confidence' | 'no_person' | 'not_measured'; minVisibility?: number }
+
+type Pt = { x: number; y: number; v: number }
+
+const px = (f: PoseFrame, i: number): Pt => {
+  const l = f.landmarks[i]
+  return { x: l.x * f.width, y: l.y * f.height, v: typeof l.visibility === 'number' ? l.visibility : 0 }
+}
+const degOffVertical = (top: Pt, bottom: Pt) => (Math.atan2(Math.abs(top.x - bottom.x), bottom.y - top.y) * 180) / Math.PI
+const angleAt = (a: Pt, b: Pt, c: Pt) => {
+  const v1 = { x: a.x - b.x, y: a.y - b.y }, v2 = { x: c.x - b.x, y: c.y - b.y }
+  const cos = (v1.x * v2.x + v1.y * v2.y) / (Math.hypot(v1.x, v1.y) * Math.hypot(v2.x, v2.y))
+  return (Math.acos(Math.max(-1, Math.min(1, cos))) * 180) / Math.PI
+}
+const round1 = (n: number) => Math.round(n * 10) / 10
+
+/** Checks a pose frame from the browser: 33 finite points and a sane image size. */
+export function cleanPoseFrame(v: unknown): PoseFrame | null {
+  const f = v as PoseFrame
+  if (!f || !Array.isArray(f.landmarks) || f.landmarks.length !== 33) return null
+  const w = Number(f.width), h = Number(f.height)
+  if (!(w > 0 && h > 0 && w <= 8192 && h <= 8192)) return null
+  const landmarks = f.landmarks.map(l => ({ x: Number(l?.x), y: Number(l?.y), visibility: Number(l?.visibility) }))
+  if (landmarks.some(l => !Number.isFinite(l.x) || !Number.isFinite(l.y) || !Number.isFinite(l.visibility))) return null
+  return { landmarks, width: w, height: h }
+}
+
+/** Measures the javelin on a side-view contact frame. */
+export function measureJavelin(f: PoseFrame | null, kickingFoot: KickingFoot | null): JavelinMeasure {
+  if (!f) return { ok: false, reason: 'no_person' }
+
+  // Plant leg: at contact the plant foot is on the ground, so its ankle is lower in the
+  // image than the kicking foot's. If they're level, fall back to the profile's kicking foot.
+  const la = px(f, L_ANKLE), ra = px(f, R_ANKLE)
+  const plantSide: 'left' | 'right' = Math.abs(la.y - ra.y) > 0.04 * f.height
+    ? (la.y > ra.y ? 'left' : 'right')
+    : (kickingFoot === 'left' ? 'right' : 'left')
+  const P = plantSide === 'left'
+    ? { hip: L_HIP, knee: L_KNEE, heel: L_HEEL, toe: L_TOE, ankle: L_ANKLE }
+    : { hip: R_HIP, knee: R_KNEE, heel: R_HEEL, toe: R_TOE, ankle: R_ANKLE }
+  const knee = px(f, P.knee), hip = px(f, P.hip)
+
+  // Direction of the kick in the image (+1 = toward the right): the plant toes point at the target.
+  const toe = px(f, P.toe), heel = px(f, P.heel)
+  const hipMid = { x: (px(f, L_HIP).x + px(f, R_HIP).x) / 2 }
+  const dir = Math.abs(toe.x - heel.x) > 2 ? Math.sign(toe.x - heel.x) : Math.sign(px(f, P.ankle).x - hipMid.x) || -1
+
+  // Kicking-side shoulder = the one further back from the target (Mike's line runs to it).
+  const ls = px(f, L_SHOULDER), rs = px(f, R_SHOULDER)
+  const shoulder = (ls.x - rs.x) * dir < 0 ? ls : rs
+
+  const minVisibility = Math.min(shoulder.v, hip.v, knee.v)
+  if (minVisibility < POSE_MIN_VISIBILITY) return { ok: false, reason: 'low_confidence', minVisibility: round1(minVisibility * 100) / 100 }
+
+  return {
+    ok: true,
+    leanDeg: round1(degOffVertical(shoulder, knee)),
+    hipBendDeg: round1(angleAt(shoulder, hip, knee)),
+    leaningBack: (shoulder.x - knee.x) * dir < 0,
+    plantSide,
+    minVisibility: Math.round(minVisibility * 100) / 100,
+  }
+}
+
+export type JavelinGrade = {
+  grade: Grade
+  score: number
+  /** upright / close / over / forward / bent, or null when correct. */
+  fault: 'upright' | 'close-upright' | 'close-over' | 'over' | 'forward' | 'bent' | null
+  measure: string
+}
+
+/** Mike's bands: correct 32-42 deg leaning back with a straight shaft. */
+export function gradeJavelin(m: Extract<JavelinMeasure, { ok: true }>): JavelinGrade {
+  const B = JAVELIN_BANDS
+  const lean = Math.round(m.leanDeg), bend = Math.round(m.hipBendDeg)
+  const measure = m.leaningBack
+    ? `Measured lean ${lean}° off vertical (correct ${B.correctMin}–${B.correctMax}°), hip bend ${bend}° (straight is about 180°)`
+    : `Measured lean ${lean}° FORWARD of vertical (should lean back ${B.correctMin}–${B.correctMax}°), hip bend ${bend}°`
+  if (!m.leaningBack) return { grade: 'Needs work', score: 50, fault: 'forward', measure }
+
+  let res: JavelinGrade
+  if (lean >= B.correctMin && lean <= B.correctMax) res = { grade: 'Correct', score: Math.round(95 - 2 * Math.abs(lean - B.target)), fault: null, measure }
+  else if (lean < B.correctMin && lean >= B.uprightBelow) res = { grade: 'Needs work', score: 76, fault: 'close-upright', measure }
+  else if (lean > B.correctMax && lean <= B.overAbove) res = { grade: 'Needs work', score: 76, fault: 'close-over', measure }
+  else if (lean < B.uprightBelow) res = { grade: 'Needs work', score: Math.max(45, Math.round(70 - 2 * (B.uprightBelow - lean))), fault: 'upright', measure }
+  else res = { grade: 'Needs work', score: Math.max(45, Math.round(70 - 2 * (lean - B.overAbove))), fault: 'over', measure }
+
+  // A bent shaft is a miss even when the lean angle is in range.
+  if (bend < B.bentBelow) res = { grade: 'Needs work', score: Math.min(res.score, 68), fault: 'bent', measure }
+  return res
+}
+
+/** Plain-language description of a javelin result, for the AI prompt and as fallback text. */
+export function javelinFaultText(g: JavelinGrade): string {
+  switch (g.fault) {
+    case null: return 'the shaft is in Mike\'s correct range and straight'
+    case 'close-upright': return 'slightly too upright, just under Mike\'s correct range'
+    case 'close-over': return 'leaning back slightly too far, just over Mike\'s correct range'
+    case 'upright': return 'too upright: not enough lean back'
+    case 'over': return 'over-leaning: leaning back too far'
+    case 'forward': return 'leaning forward over the ball instead of back'
+    case 'bent': return 'the shaft is bent at the hip (folding at the waist or the hip out of line)'
+  }
+}
+
+// ─── Plant skip ──────────────────────────────────────────────────────────────
+// How far the plant foot travels toward the target between the Contact frame and the
+// Plant Skip frame (side view, camera still). Pixels become inches through the plant leg:
+// hip joint to ankle is about 0.82 of leg length measured floor to waistline (hip joint
+// ~0.49 of stature, waistline ~0.60), summed segment by segment so a bent knee doesn't
+// shorten it.
+
+export const SKIP_BANDS = {
+  /** Mike: at least 12 in., farther is better. */
+  correctMin: 12,
+  /** 8-12 in.: a short skip. */
+  shortMin: 8,
+  /** Under this the foot didn't really move: no skip (measurement noise is about 2-3 in.). */
+  noSkipBelow: 3,
+} as const
+/** Hip-joint-to-ankle length as a fraction of leg length (floor to waistline). */
+const HIP_TO_ANKLE_OF_LEG = 0.82
+/** Used when the kicker hasn't entered a leg length (an average high-school kicker). */
+export const DEFAULT_LEG_LENGTH_IN = 36
+
+export type SkipMeasure =
+  | { ok: true; skipIn: number; legLengthAssumed: boolean; minVisibility: number }
+  | { ok: false; reason: 'low_confidence' | 'no_person' | 'not_measured'; minVisibility?: number }
+
+type FootIds = { hip: number; knee: number; ankle: number; heel: number; toe: number }
+const LEFT: FootIds = { hip: L_HIP, knee: L_KNEE, ankle: L_ANKLE, heel: L_HEEL, toe: L_TOE }
+const RIGHT: FootIds = { hip: R_HIP, knee: R_KNEE, ankle: R_ANKLE, heel: R_HEEL, toe: R_TOE }
+const footX = (f: PoseFrame, s: FootIds) => (px(f, s.ankle).x + px(f, s.heel).x + px(f, s.toe).x) / 3
+const footY = (f: PoseFrame, s: FootIds) => Math.max(px(f, s.ankle).y, px(f, s.heel).y, px(f, s.toe).y)
+const footVis = (f: PoseFrame, s: FootIds) => Math.min(px(f, s.ankle).v, px(f, s.heel).v, px(f, s.toe).v)
+const dist = (a: Pt, b: Pt) => Math.hypot(a.x - b.x, a.y - b.y)
+
+/**
+ * Measures the plant foot skip from the side: Contact frame and Plant Skip frame of the
+ * same still-camera clip (same image size). Positive = toward the target.
+ */
+export function measurePlantSkip(
+  contact: PoseFrame | null, skip: PoseFrame | null, kickingFoot: KickingFoot | null, legLengthIn: number | null,
+): SkipMeasure {
+  if (!contact || !skip) return { ok: false, reason: 'no_person' }
+  if (contact.width !== skip.width || contact.height !== skip.height) return { ok: false, reason: 'not_measured' }
+
+  // Plant foot at contact, and the kick direction, as for the javelin.
+  const j = measureJavelin(contact, kickingFoot)
+  const plantSide = j.ok ? j.plantSide : (kickingFoot === 'left' ? 'right' : 'left')
+  const P = plantSide === 'left' ? LEFT : RIGHT
+  const toe = px(contact, P.toe), heel = px(contact, P.heel)
+  const hipMidX = (px(contact, L_HIP).x + px(contact, R_HIP).x) / 2
+  const dir = Math.abs(toe.x - heel.x) > 2 ? Math.sign(toe.x - heel.x) : Math.sign(px(contact, P.ankle).x - hipMidX) || -1
+
+  // Plant foot in the Skip frame: same side, unless that foot is clearly in the air and the
+  // other is on the ground (left/right labels can swap between frames from the side; the
+  // marked Plant Skip frame shows the plant foot landed).
+  let S = P
+  const other = P === LEFT ? RIGHT : LEFT
+  if (footY(skip, P) < footY(skip, other) - 0.06 * skip.height) S = other
+
+  const minVisibility = Math.min(px(contact, P.hip).v, px(contact, P.knee).v, footVis(contact, P), footVis(skip, S))
+  if (minVisibility < POSE_MIN_VISIBILITY) return { ok: false, reason: 'low_confidence', minVisibility: Math.round(minVisibility * 100) / 100 }
+
+  const legPx = dist(px(contact, P.hip), px(contact, P.knee)) + dist(px(contact, P.knee), px(contact, P.ankle))
+  if (!(legPx > 10)) return { ok: false, reason: 'not_measured' }
+  const leg = legLengthIn && legLengthIn > 0 ? legLengthIn : DEFAULT_LEG_LENGTH_IN
+  const inchesPerPx = (HIP_TO_ANKLE_OF_LEG * leg) / legPx
+  const skipIn = (footX(skip, S) - footX(contact, P)) * dir * inchesPerPx
+  return { ok: true, skipIn: round1(skipIn), legLengthAssumed: !(legLengthIn && legLengthIn > 0), minVisibility: Math.round(minVisibility * 100) / 100 }
+}
+
+export type SkipGrade = { grade: Grade; score: number; fault: 'none' | 'short' | 'close' | null; measure: string }
+
+/** Mike's band: at least 12 in. forward, farther is better. No forward movement = no skip. */
+export function gradePlantSkip(m: Extract<SkipMeasure, { ok: true }>): SkipGrade {
+  const B = SKIP_BANDS
+  const d = Math.round(m.skipIn)
+  const note = m.legLengthAssumed ? ' Add your leg length in your profile for an exact measure.' : ''
+  if (m.skipIn < B.noSkipBelow) {
+    const what = m.skipIn <= -B.noSkipBelow ? `the plant foot moved back about ${-d} in.` : `${Math.max(0, d)} in.`
+    return { grade: 'Needs work', score: 50, fault: 'none', measure: `Measured skip: ${what}, no forward skip (at least ${B.correctMin} in. forward, farther is better).${note}` }
+  }
+  const measure = `Measured skip ${d} in. (at least ${B.correctMin} in., farther is better).${note}`
+  if (m.skipIn >= B.correctMin) return { grade: 'Correct', score: Math.min(95, Math.round(85 + (m.skipIn - B.correctMin) / 1.5)), fault: null, measure }
+  if (m.skipIn >= B.shortMin) return { grade: 'Needs work', score: Math.round(72 + (m.skipIn - B.shortMin) * 1.5), fault: 'close', measure }
+  return { grade: 'Needs work', score: Math.round(55 + (m.skipIn - B.noSkipBelow) * 2.5), fault: 'short', measure }
+}
+
+/** Plain-language description of a skip result, for the AI prompt and as fallback text. */
+export function plantSkipFaultText(g: SkipGrade): string {
+  switch (g.fault) {
+    case null: return 'the plant foot skips forward at least 12 in., as Mike teaches'
+    case 'close': return 'a forward skip, but a little short of 12 in.'
+    case 'short': return 'only a short forward skip, well under 12 in.'
+    case 'none': return 'no forward skip: the plant foot stays on its spot after contact'
+  }
+}

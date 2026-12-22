@@ -8,6 +8,8 @@ import GoalpostOVR from '@/components/GoalpostOVR'
 import { getTier } from '@/lib/kicker'
 import { BADGE_DEFS, TOTAL_BADGE_COUNT, computeEarnedBadgeIds, getStoredBadgeIds, storeEarnedBadgeIds, type BadgeDef } from '@/lib/badges'
 import { PAID_PLANS } from '@/lib/plans'
+import { analysisVersion, breakdownDefs, breakdownItems, isBreakdownAnalysis } from '@/lib/breakdown'
+import { AttributeChips, AttributeCards, UnlockTips } from '@/components/AttributeBreakdown'
 
 // Lazy video thumbnail — lets the browser show the native first-frame poster, no canvas/CORS needed
 function GalleryThumb({ url }: { url: string }) {
@@ -27,7 +29,7 @@ function GalleryThumb({ url }: { url: string }) {
   )
 }
 
-function RatingPill({ rating }: { rating: string }) {
+function RatingPill({ rating, label }: { rating: string; label?: string }) {
   const map: Record<string, [string, string, string]> = {
     'Good':       ['#4ADE80', 'rgba(74,222,128,0.12)',  'rgba(74,222,128,0.28)'],
     'Fix this':   ['#F87171', 'rgba(239,68,68,0.12)',   'rgba(239,68,68,0.28)'],
@@ -36,7 +38,7 @@ function RatingPill({ rating }: { rating: string }) {
   const [color, bg, border] = map[rating] || ['var(--text-secondary)', 'var(--surface-2)', 'var(--border)']
   return (
     <span style={{ fontSize: 11, fontWeight: 700, color, background: bg, border: `1px solid ${border}`, padding: '3px 10px', borderRadius: 'var(--r-full)' }}>
-      {rating}
+      {label ?? rating}
     </span>
   )
 }
@@ -131,7 +133,7 @@ export default function Kicks() {
     if (!selectedKick) return
     setDetailRevealedCount(0); setDetailSlideIdx(0)
     let count = 0
-    const t = setInterval(() => { count++; setDetailRevealedCount(count); if (count >= 5) clearInterval(t) }, 180)
+    const t = setInterval(() => { count++; setDetailRevealedCount(count); if (count >= 10) clearInterval(t) }, 120)
     return () => clearInterval(t)
   }, [selectedKick?.id])
 
@@ -226,8 +228,9 @@ export default function Kicks() {
               const isSelected = selectedForCompare.includes(k.id)
               const frames = frameAnalyses[k.id] || []
               const firstThumb = frames.find((f: any) => f.thumbnail_data_url)?.thumbnail_data_url
-              const ovr = k.analysis?.ovr ?? k.score ?? 0
-              const ovrColor = ovr >= 88 ? '#FBBF24' : ovr >= 75 ? '#4ADE80' : ovr >= 60 ? '#60A5FA' : '#F87171'
+              const ovrRaw = k.analysis?.ovr ?? k.score
+              const ovr = typeof ovrRaw === 'number' ? ovrRaw : null
+              const ovrColor = ovr === null ? 'rgba(255,255,255,0.5)' : ovr >= 88 ? '#FBBF24' : ovr >= 75 ? '#4ADE80' : ovr >= 60 ? '#60A5FA' : '#F87171'
               return (
                 <button
                   key={k.id}
@@ -246,7 +249,7 @@ export default function Kicks() {
 
                   {/* OVR */}
                   <div style={{ position: 'absolute', top: 8, right: 8, background: 'rgba(0,0,0,0.6)', borderRadius: 8, padding: '4px 8px', backdropFilter: 'blur(4px)' }}>
-                    <span style={{ fontSize: 16, fontWeight: 900, color: ovrColor, lineHeight: 1 }}>{ovr}</span>
+                    <span style={{ fontSize: 16, fontWeight: 900, color: ovrColor, lineHeight: 1 }}>{ovr ?? '—'}</span>
                   </div>
 
                   {/* Frame count badge */}
@@ -406,7 +409,9 @@ export default function Kicks() {
 
             {/* Score header */}
             <div style={{ background: 'linear-gradient(160deg, rgba(61,220,255,0.07) 0%, var(--bg) 65%)', padding: '28px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <GoalpostOVR ovr={selectedKick.analysis?.ovr ?? selectedKick.score ?? 0} tier={getTier(selectedKick.analysis?.ovr ?? selectedKick.score ?? 0)} size="lg" />
+              {typeof (selectedKick.analysis?.ovr ?? selectedKick.score) === 'number'
+                ? <GoalpostOVR ovr={selectedKick.analysis?.ovr ?? selectedKick.score} tier={getTier(selectedKick.analysis?.ovr ?? selectedKick.score)} size="lg" />
+                : <div style={{ fontSize: 13, color: 'var(--text-tertiary)', maxWidth: 180, lineHeight: 1.5 }}>Unscored: no video. Doesn&apos;t count toward OVR.</div>}
               <div style={{ textAlign: 'right' }}>
                 <div style={{ fontFamily: 'var(--font-mono)', fontSize: 32, fontWeight: 700, color: 'var(--text)', letterSpacing: -0.5 }}>{selectedKick.distance} yd</div>
                 <div style={{ fontSize: 10, color: 'var(--sage)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.8, marginTop: 4 }}>{selectedKick.kick_type}</div>
@@ -414,7 +419,9 @@ export default function Kicks() {
             </div>
 
             {/* Attribute chips */}
-            {selectedKick.analysis && (
+            {isBreakdownAnalysis(selectedKick.analysis) ? (
+              <div style={{ margin: '0 20px 20px', display: 'flex', flexDirection: 'column', gap: 10 }}><AttributeChips analysis={selectedKick.analysis} /><UnlockTips analysis={selectedKick.analysis} /></div>
+            ) : selectedKick.analysis && (
               <div style={{ display: 'flex', gap: 6, margin: '0 20px 20px', overflow: 'hidden' }}>
                 {[
                   { label: 'TEC', value: selectedKick.analysis.techniqueScore },
@@ -434,6 +441,9 @@ export default function Kicks() {
 
             {/* Technique breakdown */}
             <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--sage)', textTransform: 'uppercase', letterSpacing: 1.2, padding: '4px 20px 12px' }}>Technique Breakdown</div>
+            {isBreakdownAnalysis(selectedKick.analysis) ? (
+              <div style={{ padding: '0 20px' }}><AttributeCards analysis={selectedKick.analysis} revealed={detailRevealedCount} /></div>
+            ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '0 20px' }}>
               {techAreas(selectedKick).map(([label, area], i) => {
                 const revealed = i < detailRevealedCount
@@ -454,13 +464,14 @@ export default function Kicks() {
                 )
               })}
             </div>
+            )}
 
             {/* AI Feedback */}
             {selectedKick.analysis?.topFix && (
               <>
                 <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--sage)', textTransform: 'uppercase', letterSpacing: 1.2, padding: '20px 20px 12px' }}>AI Feedback</div>
                 <div style={{ margin: '0 20px', borderRadius: 'var(--r-lg)', border: '1px solid rgba(239,68,68,0.2)', background: 'rgba(239,68,68,0.04)', padding: '20px', marginBottom: 12 }}>
-                  <div style={{ fontSize: 10, color: '#F87171', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 8 }}>{selectedKick.analysis.topFix} — fix this first</div>
+                  <div style={{ fontSize: 10, color: '#F87171', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 8 }}>{selectedKick.analysis.topFix}{isBreakdownAnalysis(selectedKick.analysis) && !selectedKick.analysis.topFixKey ? '' : ' — fix this first'}</div>
                   <p style={{ fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.7, margin: 0 }}>{selectedKick.analysis.topFixDetail}</p>
                 </div>
               </>
@@ -501,13 +512,30 @@ export default function Kicks() {
                     <div key={i} style={{ background: 'var(--surface-1)', border: '1px solid var(--primary-border)', borderRadius: 14, padding: '14px 12px' }}>
                       <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text)', marginBottom: 6 }}>{k.kick_type}</div>
                       <div style={{ fontSize: 22, fontWeight: 900, color: 'var(--primary)', letterSpacing: -0.5, lineHeight: 1 }}>{k.distance}<span style={{ fontSize: 10, fontWeight: 600, marginLeft: 2 }}>yds</span></div>
-                      <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)', marginTop: 4 }}>{k.score}<span style={{ fontSize: 10, color: 'var(--text-tertiary)' }}>/100</span></div>
+                      <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)', marginTop: 4 }}>{k.score ?? '—'}<span style={{ fontSize: 10, color: 'var(--text-tertiary)' }}>/100</span></div>
                       <div style={{ fontSize: 10, color: 'var(--text-tertiary)', marginTop: 6 }}>{fmtDate(k.created_at)}</div>
                     </div>
                   ))}
                 </div>
-                {ANALYSIS_FIELDS.map(([label, key]) => {
-                  const d1 = k1.analysis?.[key]; const d2 = k2.analysis?.[key]
+                {(() => {
+                  const fmt = (a: any) => isBreakdownAnalysis(a) ? analysisVersion(a) : 1
+                  return fmt(k1.analysis) !== fmt(k2.analysis) && (
+                    <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginBottom: 14, lineHeight: 1.5 }}>These kicks were analyzed with different formats (Coach Mike&apos;s 9 checks, the 10 attributes or the original 5 sections), so only shared items can be compared.</div>
+                  )
+                })()}
+                {(() => {
+                  // Compare on the newest format either kick uses.
+                  const versions = [k1.analysis, k2.analysis].filter(isBreakdownAnalysis).map(analysisVersion)
+                  return versions.length ? breakdownDefs(Math.max(...versions) as 2 | 3).map(d => [d.name, d.key] as [string, string]) : ANALYSIS_FIELDS
+                })().map(([label, key]) => {
+                  const pick = (a: any) => {
+                    if (!isBreakdownAnalysis(a)) return a?.[key]
+                    const x = breakdownItems(a).find(y => y.key === key)
+                    if (!x) return undefined
+                    const rating = x.tone === 'good' ? 'Good' : x.tone === 'bad' ? 'Fix this' : 'Needs work'
+                    return x.gradable ? { rating, label: x.label, feedback: [x.fault, x.fix].filter(Boolean).join(' — ') || x.seen } : { rating: null, feedback: x.seen }
+                  }
+                  const d1 = pick(k1.analysis); const d2 = pick(k2.analysis)
                   if (!d1 && !d2) return null
                   return (
                     <div key={key} style={{ marginBottom: 14 }}>
@@ -515,7 +543,7 @@ export default function Kicks() {
                       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
                         {[d1, d2].map((d: any, i: number) => (
                           <div key={i} style={{ background: 'var(--surface-1)', border: '1px solid var(--border)', borderRadius: 10, padding: '10px 12px' }}>
-                            {d ? <><RatingPill rating={d.rating} /><p style={{ fontSize: 11, color: 'var(--text-secondary)', lineHeight: 1.5, margin: '6px 0 0' }}>{d.feedback}</p></> : <span style={{ fontSize: 11, color: 'var(--text-tertiary)' }}>No data</span>}
+                            {d ? <>{d.rating ? <RatingPill rating={d.rating} label={d.label} /> : <span style={{ fontSize: 10, color: 'var(--text-tertiary)' }}>Not scored</span>}<p style={{ fontSize: 11, color: 'var(--text-secondary)', lineHeight: 1.5, margin: '6px 0 0' }}>{d.feedback}</p></> : <span style={{ fontSize: 11, color: 'var(--text-tertiary)' }}>No data</span>}
                           </div>
                         ))}
                       </div>

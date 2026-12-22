@@ -1,0 +1,68 @@
+// One display shape for the per-item breakdown of an analysis, so screens can show
+// version 3 (Coach Mike's 9 technique checks) and version 2 (the 10 Pro Form
+// attributes) kicks the same way. Original (unversioned) kicks are not covered here.
+import { ATTRIBUTES, attributeName, isV2Analysis, type AnalysisV2 } from '@/lib/attributes'
+import { CHECKS, isV3Analysis, type AnalysisV3 } from '@/lib/checks'
+
+export type BreakdownAnalysis = AnalysisV2 | AnalysisV3
+export type Tone = 'good' | 'warn' | 'bad' | 'none'
+
+export type BreakdownItem = {
+  key: string
+  name: string
+  short: string
+  /** false = not graded/scored (wrong view, unclear, or no video). */
+  gradable: boolean
+  score: number | null
+  /** Badge text, e.g. "Correct · 85", "62 · Needs work", "Can't grade". */
+  label: string
+  tone: Tone
+  seen: string
+  fault: string
+  fix: string
+  /** Heading for the fix: "Fix", "Traced to Javelin" or "What to check". */
+  fixLabel: string
+  note?: string
+  measure?: string
+}
+
+export const isBreakdownAnalysis = (a: any): a is BreakdownAnalysis => isV2Analysis(a) || isV3Analysis(a)
+
+/** The items' definitions (key, name, short) in order, for charts and comparisons. */
+export function breakdownDefs(version: 2 | 3): { key: string; name: string; short: string }[] {
+  return version === 3 ? CHECKS.map(c => ({ key: c.key, name: c.name, short: c.short })) : ATTRIBUTES.map(a => ({ key: a.key, name: a.name, short: a.short }))
+}
+
+export function breakdownItems(a: BreakdownAnalysis): BreakdownItem[] {
+  if (isV3Analysis(a)) {
+    return a.checks.map(c => {
+      const short = CHECKS.find(d => d.key === c.key)?.short ?? ''
+      const tone: Tone = !c.gradable ? 'none' : c.grade === 'Correct' ? 'good' : (c.score ?? 100) < 60 ? 'bad' : 'warn'
+      return {
+        key: c.key, name: c.name, short, gradable: c.gradable, score: c.gradable ? c.score : null,
+        label: c.gradable ? `${c.grade} · ${c.score}` : "Can't grade",
+        tone, seen: c.seen, fault: '', fix: c.fix,
+        fixLabel: c.gradable ? 'Fix' : 'What to check',
+        note: c.note, measure: c.measure,
+      }
+    })
+  }
+  return a.attributes.map(x => {
+    const short = ATTRIBUTES.find(d => d.key === x.key)?.short ?? ''
+    const tone: Tone = !x.visible ? 'none' : x.rating === 'Good' ? 'good' : x.rating === 'Fix this' ? 'bad' : 'warn'
+    return {
+      key: x.key, name: x.name, short, gradable: x.visible, score: x.visible ? x.score : null,
+      label: x.visible && x.score !== null ? `${x.score} · ${x.rating}` : 'Not scored',
+      tone, seen: x.seen, fault: x.fault, fix: x.fix,
+      fixLabel: !x.visible ? 'What to check' : x.key === 'followThrough' && x.causedBy ? `Traced to ${attributeName(x.causedBy)}` : 'Fix',
+      note: x.note,
+    }
+  })
+}
+
+/** { key: score | null } for an analysis, for charts. */
+export function breakdownScores(a: BreakdownAnalysis): Record<string, number | null> {
+  return Object.fromEntries(breakdownItems(a).map(i => [i.key, i.gradable ? i.score : null]))
+}
+
+export const analysisVersion = (a: BreakdownAnalysis): 2 | 3 => (isV3Analysis(a) ? 3 : 2)

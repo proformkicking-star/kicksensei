@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import type { AIResult } from '@/lib/ai/claudeJson'
-import { textOnlyAnalysis, visionAnalysis, visionAnalysisWithPhases } from '@/lib/ai/kickAnalysis'
+import { cleanView, textOnlyAnalysis, visionAnalysisWithPhases } from '@/lib/ai/kickAnalysis'
+import type { AnalysisReview, CheckInputs } from '@/lib/checks'
 import { PAID_PLANS } from '@/lib/plans'
+import { cleanPoseFrame, measureJavelin, measurePlantSkip, type JavelinMeasure, type SkipMeasure } from '@/lib/pose'
 
 export const maxDuration = 300
 
@@ -31,41 +33,61 @@ async function checkPlanAndLimit(req: NextRequest): Promise<PlanCheck> {
   }
 }
 
-// ─── Score & attribute helpers ────────────────────────────────────────────────
-// Kicks are rated purely on technique: the score is the average of the five
-// phase ratings. Distance/power does not affect it.
-function ratingToAttr(rating: string): number {
-  // Bands sized so near-perfect technique on all five phases can reach Legend (90+).
-  // Keep in sync with scripts/rescore-kicks-technique.mjs.
-  if (rating === 'Good') return Math.floor(Math.random() * 18) + 80       // 80-97
-  if (rating === 'Needs work') return Math.floor(Math.random() * 20) + 60 // 60-79
-  return Math.floor(Math.random() * 25) + 35                              // 35-59 (Fix this)
-}
-
-function buildAttributes(analysis: any) {
-  // Fallback for missing contactTiming — model occasionally omits it
-  if (!analysis.contactTiming) {
-    analysis.contactTiming = { rating: 'Needs work', feedback: 'Contact timing could not be evaluated for this kick.', timestamp: 2.8 }
+/**
+ * Kicking foot and leg length from the kicker's profile. Read separately so that
+ * a problem here (e.g. columns not migrated yet) never affects the plan check.
+ */
+async function profileInputs(userId: string | null): Promise<Pick<CheckInputs, 'kickingFoot' | 'legLengthIn'>> {
+  if (!userId) return { kickingFoot: null, legLengthIn: null }
+  try {
+    const { data, error } = await sbService().from('profiles').select('leg_length_in, kicking_foot').eq('id', userId).maybeSingle()
+    if (error || !data) return { kickingFoot: null, legLengthIn: null }
+    const leg = Number(data.leg_length_in)
+    return {
+      kickingFoot: data.kicking_foot === 'left' || data.kicking_foot === 'right' ? data.kicking_foot : null,
+      legLengthIn: Number.isFinite(leg) && leg >= 15 && leg <= 60 ? leg : null,
+    }
+  } catch {
+    return { kickingFoot: null, legLengthIn: null }
   }
-
-  const approachAttr  = ratingToAttr(analysis.approach?.rating     ?? 'Needs work')
-  const plantAttr     = ratingToAttr(analysis.plantFoot?.rating    ?? 'Needs work')
-  const hipAttr       = ratingToAttr(analysis.hipRotation?.rating  ?? 'Needs work')
-  const followAttr    = ratingToAttr(analysis.followThrough?.rating ?? 'Needs work')
-  const contactAttr   = ratingToAttr(analysis.contactTiming?.rating ?? 'Needs work')
-
-  analysis.approachAttr   = approachAttr
-  analysis.plantAttr      = plantAttr
-  analysis.hipAttr        = hipAttr
-  analysis.followAttr     = followAttr
-  analysis.contactAttr    = contactAttr
-  analysis.techniqueScore = Math.round((approachAttr + plantAttr + hipAttr + followAttr + contactAttr) / 5)
-  analysis.score = analysis.techniqueScore
-  analysis.ovr   = analysis.techniqueScore
-
-  return analysis
 }
 
+/**
+ * pose = { contact: PoseFrame | null, error?: string } from the browser. A missing body or a
+ * browser error means it wasn't measured; contact: null means no person was found in the frame.
+ */
+function javelinFromBody(pose: any, kickingFoot: CheckInputs['kickingFoot']): JavelinMeasure {
+  if (!pose || typeof pose !== 'object' || pose.error) return { ok: false, reason: 'not_measured' }
+  if (pose.contact === null) return { ok: false, reason: 'no_person' }
+  const frame = cleanPoseFrame(pose.contact)
+  if (!frame) return { ok: false, reason: 'not_measured' }
+  const m = measureJavelin(frame, kickingFoot)
+  console.log(JSON.stringify({ event: 'pose_javelin', ...m }))
+  return m
+}
+
+/** pose.skip = the kicker's points on the side Plant Skip frame (null: nobody found). */
+function skipFromBody(pose: any, inputs: CheckInputs): SkipMeasure {
+  if (!pose || typeof pose !== 'object' || pose.error || pose.skipError || !('skip' in pose)) return { ok: false, reason: 'not_measured' }
+  const contact = pose.contact ? cleanPoseFrame(pose.contact) : null
+  const skip = pose.skip ? cleanPoseFrame(pose.skip) : null
+  if (pose.contact === null || pose.skip === null) return { ok: false, reason: 'no_person' }
+  if (!contact || !skip) return { ok: false, reason: 'not_measured' }
+  const m = measurePlantSkip(contact, skip, inputs.kickingFoot, inputs.legLengthIn)
+  console.log(JSON.stringify({ event: 'pose_plant_skip', ...m }))
+  return m
+}
+
+const cleanTeeHeight = (v: unknown): number | null => {
+  const n = Number(v)
+  return v !== null && v !== undefined && v !== '' && Number.isFinite(n) && n >= 0 && n <= 4 ? n : null
+}
+
+// ─── Scoring ──────────────────────────────────────────────────────────────────
+// Grades and scores come from lib/ai/kickAnalysis (version 3 analyses): each of
+// Coach Mike's 9 technique checks is graded against his reference and scored
+// 0-100, and the overall technique score is the average of the checks that could
+// be graded. Text-only analyses (no video) are unscored (score null).
 
 const ERROR_MESSAGES: Record<string, string> = {
   rate_limited: 'Service is busy — please try again in a moment.',
@@ -73,19 +95,46 @@ const ERROR_MESSAGES: Record<string, string> = {
   invalid_json: 'AI returned an unexpected response — please try again.',
 }
 
-function toResponse(result: AIResult<any>, videoAnalyzed: boolean) {
+/**
+ * Saves the voting review (borderline checks) to analysis_reviews, which only the
+ * server can read (RLS on, no policies). Returns the row id, or null if it couldn't
+ * be saved (e.g. table not migrated yet); the review is in the Vercel logs either way.
+ */
+async function saveReview(review: AnalysisReview, ctx: { userId: string | null; kickType: unknown; distance: unknown; views: unknown }): Promise<string | null> {
+  const id = crypto.randomUUID()
+  try {
+    const { error } = await sbService().from('analysis_reviews').insert({
+      id, user_id: ctx.userId, kick_type: typeof ctx.kickType === 'string' ? ctx.kickType : null,
+      distance: Number.isFinite(Number(ctx.distance)) ? Number(ctx.distance) : null,
+      views: Array.isArray(ctx.views) ? ctx.views : null, runs: review.runs, borderline: review.borderline,
+    })
+    if (!error) return id
+    console.error(JSON.stringify({ event: 'analysis_review_save_failed', error }))
+  } catch (err) {
+    console.error(JSON.stringify({ event: 'analysis_review_save_failed', error: String(err) }))
+  }
+  return null
+}
+
+async function toResponse(result: AIResult<any>, videoAnalyzed: boolean, ctx: { userId: string | null; kickType: unknown; distance: unknown }) {
   if (!result.ok) {
     return NextResponse.json({ error: ERROR_MESSAGES[result.errorCode], errorCode: result.errorCode }, { status: 500 })
   }
-  const analysis = result.value
+  const { review, ...analysis } = result.value
   if (videoAnalyzed) analysis.videoAnalyzed = true
-  return NextResponse.json(buildAttributes(analysis))
+  // The review is for Coach Mike only: it never goes to the kicker's browser. The kick
+  // saved from the browser carries just reviewId, which links it to analysis_reviews.
+  if (review) {
+    const reviewId = await saveReview(review, { ...ctx, views: analysis.views })
+    if (reviewId) analysis.reviewId = reviewId
+  }
+  return NextResponse.json(analysis)
 }
 
 // ─── Main handler ─────────────────────────────────────────────────────────────
 export async function POST(req: NextRequest) {
   try {
-    const { kickType, distance, hangTime, frames, phasedFrames, kickResult } = await req.json()
+    const { kickType, distance, hangTime, phasedFrames, kickResult, teeHeightIn, pose } = await req.json()
 
     const apiKey = process.env.ANTHROPIC_API_KEY
     if (!apiKey) {
@@ -97,10 +146,10 @@ export async function POST(req: NextRequest) {
 
     const isPaid = PAID_PLANS.includes(plan)
     const hasPhaseFrames = Array.isArray(phasedFrames) && phasedFrames.length > 0
-    const hasFrames = Array.isArray(frames) && frames.length > 0
+    // Each frame carries the view ("Filmed from") of its clip: the only source of camera-view information.
+    const views = hasPhaseFrames ? Array.from(new Set(phasedFrames.map((f: any) => cleanView(f?.view)))) : []
     const codePath = limitExceeded ? 'BLOCKED_LIMIT'
-      : isPaid && hasPhaseFrames ? 'vision_phased'
-      : isPaid && hasFrames ? 'vision_legacy'
+      : isPaid && hasPhaseFrames ? 'vision_checks'
       : 'text_only'
 
     console.log(JSON.stringify({
@@ -113,21 +162,30 @@ export async function POST(req: NextRequest) {
       kickType,
       distance,
       phasedFrameCount: hasPhaseFrames ? phasedFrames.length : 0,
+      views,
       limitExceeded,
     }))
 
     if (limitExceeded) return NextResponse.json({ error: 'limit_reached' }, { status: 402 })
 
+    if (isPaid && hasPhaseFrames && views.includes(null)) {
+      return NextResponse.json({ error: 'Choose where each clip was filmed from (Side or Back) and try again.', errorCode: 'camera_view_required' }, { status: 400 })
+    }
+
+    const inputs: CheckInputs = { ...(await profileInputs(userId)), teeHeightIn: cleanTeeHeight(teeHeightIn) }
+    // Javelin: measured from the pose points the browser found on the side-view Contact frame.
+    const hasSideContact = hasPhaseFrames && phasedFrames.some((f: any) => f?.phase === 'Contact' && cleanView(f?.view) === 'side')
+    if (hasSideContact) inputs.javelin = javelinFromBody(pose, inputs.kickingFoot)
+    // Plant skip: measured from the side Contact and Plant Skip frames, only with a still camera.
+    const sideSkip = hasPhaseFrames && phasedFrames.find((f: any) => f?.phase === 'Plant Skip' && cleanView(f?.view) === 'side')
+    if (hasSideContact && sideSkip && sideSkip.cameraMoved !== true) inputs.plantSkip = skipFromBody(pose, inputs)
     const hang = hangTime ?? null
     if (isPaid && hasPhaseFrames) {
-      const r = await visionAnalysisWithPhases(kickType, distance, hang, phasedFrames, apiKey, kickResult)
-      if (r) return toResponse(r, true)
-    } else if (isPaid && hasFrames) {
-      const r = await visionAnalysis(kickType, distance, hang, frames, apiKey)
-      if (r) return toResponse(r, true)
+      const r = await visionAnalysisWithPhases(kickType, distance, hang, phasedFrames, apiKey, inputs, kickResult)
+      if (r) return toResponse(r, true, { userId, kickType, distance })
     }
     // No usable frames (or free plan): text-only analysis
-    return toResponse(await textOnlyAnalysis(kickType, distance, hang, apiKey, kickResult), false)
+    return toResponse(await textOnlyAnalysis(kickType, distance, hang, apiKey, inputs, kickResult), false, { userId, kickType, distance })
   } catch (err: any) {
     console.error(JSON.stringify({ event: 'analyze_unhandled_error', error: err?.message, stack: err?.stack?.slice(0, 1000) }))
     return NextResponse.json({ error: 'Analysis failed. Please try again.' }, { status: 500 })

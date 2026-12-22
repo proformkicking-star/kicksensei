@@ -2,7 +2,7 @@
 import { useEffect, useState, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
-import { calcOVR, getTier } from '@/lib/kicker'
+import { calcOVR, getTier, avgScore } from '@/lib/kicker'
 import AppShell from '@/components/AppShell'
 import { PAID_PLANS } from '@/lib/plans'
 
@@ -74,13 +74,13 @@ function autoSelectWeeklyReel(kicks: any[]): any[] {
   for (const type of ['Field goal', 'Kickoff', 'Punt']) {
     const ofType = withVideo.filter(k => k.kick_type === type)
     if (!ofType.length) continue
-    const bestScore = ofType.reduce((a: any, b: any) => a.score > b.score ? a : b)
+    const bestScore = ofType.reduce((a: any, b: any) => (a.score ?? -1) > (b.score ?? -1) ? a : b)
     selected.set(bestScore.id, bestScore)
     const bestDist = ofType.reduce((a: any, b: any) => a.distance > b.distance ? a : b)
     if (bestDist.id !== bestScore.id) selected.set(bestDist.id, bestDist)
   }
   for (const k of withVideo) { if (selected.size >= 6) break; if (!selected.has(k.id)) selected.set(k.id, k) }
-  return Array.from(selected.values()).sort((a, b) => b.score - a.score).slice(0, 6)
+  return Array.from(selected.values()).sort((a, b) => (b.score ?? -1) - (a.score ?? -1)).slice(0, 6)
 }
 
 function generateBio(profile: any, stats: RecruitStats): string {
@@ -156,15 +156,15 @@ export default function RecruitingProfile() {
       const puntWithHang = puntKicks.filter((k: any) => k.hang_time)
       const avgKOHang = koWithHang.length ? Math.round(koWithHang.reduce((s: number, k: any) => s + parseFloat(k.hang_time), 0) / koWithHang.length * 10) / 10 : null
       const avgPuntHang = puntWithHang.length ? Math.round(puntWithHang.reduce((s: number, k: any) => s + parseFloat(k.hang_time), 0) / puntWithHang.length * 10) / 10 : null
-      const avgTech = ks.length ? Math.round(ks.reduce((s: number, k: any) => s + k.score, 0) / ks.length) : 0
+      const avgTech = avgScore(ks, 0)
       const typeCounts: Record<string, number> = {}
       ks.forEach((k: any) => { typeCounts[k.kick_type] = (typeCounts[k.kick_type] || 0) + 1 })
       const dominantType = Object.entries(typeCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || 'Field goal'
       const position = dominantType === 'Punt' ? 'Punter' : 'Kicker'
       const half = Math.floor(ks.length / 2)
       const firstHalf = ks.slice(half); const recentHalf = ks.slice(0, half || 1)
-      const firstAvg = firstHalf.length ? Math.round(firstHalf.reduce((s: number, k: any) => s + k.score, 0) / firstHalf.length) : null
-      const recentAvg = recentHalf.length ? Math.round(recentHalf.reduce((s: number, k: any) => s + k.score, 0) / recentHalf.length) : null
+      const firstAvg = avgScore(firstHalf, null)
+      const recentAvg = avgScore(recentHalf, null)
       const trend = firstAvg && recentAvg ? (recentAvg > firstAvg + 3 ? 'improving' : recentAvg < firstAvg - 3 ? 'declining' : 'consistent') : null
 
       setStats({ ovr, tier, kickCount: ks.length, avgTech, bestFG, bestKO, bestPunt, avgKOHang, avgPuntHang, position, trend, firstAvg, recentAvg })
@@ -362,7 +362,7 @@ export default function RecruitingProfile() {
                   <div style={{ padding: '10px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <div>
                       <span style={{ fontFamily: 'var(--font-display)', fontSize: 13, fontWeight: 700, color: 'var(--text)' }}>{activeReelKicks[currentClipIndex]?.kick_type}</span>
-                      <span style={{ fontSize: 12, color: 'var(--text-tertiary)', marginLeft: 8 }}>{activeReelKicks[currentClipIndex]?.distance} yd · Score {activeReelKicks[currentClipIndex]?.score}</span>
+                      <span style={{ fontSize: 12, color: 'var(--text-tertiary)', marginLeft: 8 }}>{activeReelKicks[currentClipIndex]?.distance} yd · Score {activeReelKicks[currentClipIndex]?.score ?? '—'}</span>
                     </div>
                     <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--sage)' }}>{currentClipIndex + 1} / {activeReelKicks.length}</span>
                   </div>
@@ -379,7 +379,7 @@ export default function RecruitingProfile() {
                         </div>
                         <div style={{ flex: 1 }}>
                           <div style={{ fontSize: 13, fontWeight: 700, color: i === currentClipIndex ? 'var(--primary)' : 'var(--text)' }}>{clip.kick_type}</div>
-                          <div style={{ fontSize: 11, color: 'var(--text-tertiary)' }}>{clip.distance} yd · {clip.score}/100</div>
+                          <div style={{ fontSize: 11, color: 'var(--text-tertiary)' }}>{clip.distance} yd · {clip.score ?? '—'}/100</div>
                         </div>
                       </button>
                       {!finalized && (

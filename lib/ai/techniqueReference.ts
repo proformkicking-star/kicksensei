@@ -1,0 +1,187 @@
+// Coach Mike's technique reference: the 9 graded checks used by kick analysis
+// (analysis version 3), each tied to his annotated reference photos and to the
+// camera views it may be graded from.
+//
+// Copied verbatim from Coach Mike's technique-reference.md. Where it disagrees
+// with the knowledge base (follow-through, approach speed, lineup), this wins.
+// To update it, replace the text inside TECHNIQUE_REFERENCE (avoid backticks
+// and "${" in the text).
+export const TECHNIQUE_REFERENCE = `
+Coach Mike (Perform Kicking): Technique Reference Knowledge Base
+This file explains Coach Mike's annotated reference photos so the AI knows exactly what each red line measures. For every check, send the athlete's frame(s) together with the matching reference image(s) from reference_images/, plus that check's section below. The athlete's frames have no lines drawn on them. The AI compares them to Mike's annotated references.
+Setup the AI must assume
+    •    Kicker in the references: right-footed. The left foot is the plant foot. For a left-footed athlete, mirror every left/right description.
+    •    Kick setup: the ball is on a tee on the yellow line. The kicker approaches at an angle, so the approach direction is NOT the target direction. Don't assume the kicker is moving toward the target. The approach line runs from the kicker's start spot to the plant foot spot, not to the ball. The kicker approaches the plant foot spot, and the plant foot lands beside the ball (see #5 and #6). The target is where the ball is kicked.
+    •    SIDE view: the camera is 90° to the approach line, on the plant-foot side. The kicker moves across the frame toward the plant foot spot.
+    •    BACK view: the camera is directly behind the kicker on the approach line, looking down the approach toward the plant foot spot, with the ball in frame beside it. This shows the kicker from behind as they step into the plant.
+    •    Approach miss to flag (both views): if the kicker steers toward the ball instead of the plant foot spot (drifting at the ball, or crowding it), note it. It usually shows up as a lateral plant foot location problem (#6). It is not a view down the kick/target line.
+    •    "Forward" / "back" in this file mean along the kicker's direction of travel, not toward or away from the target.
+    •    Wide vs zoom: most checks have a wide reference (full field, like athletes will film) and a zoomed reference (body fills the frame). Use the zoom to understand the detail and the wide one to recognize it at a distance.
+    •    Phases in kick order: stance → first step → touch step → plant / backswing top → ball contact → follow-through.
+    •    Do not grade a check from a view it isn't assigned. If the needed view is missing, blurry, or the body part is blocked, say "can't grade from this footage" instead of guessing.
+    •    Approach speed is not graded.
+    •    Arms are not graded as a position. The arms go wherever they naturally go to balance the kicker. They are not meant to be spread wide on purpose. Ignore arm position in Mike's references and don't tell athletes to copy it. Only mention the arms if they are clearly throwing the kicker off balance.
+    •    Bending at the waist is a mistake in every phase. In stance, first step, touch step, backswing and javelin, flag any fold at the waist. The body leans as one straight piece (like the javelin), never by bending.
+
+1. Stance
+Moment: standing still at the start position, before the first step.
+Views: SIDE + BACK
+References: 01_stance_side_wide.jpg, 01_stance_side_zoom.jpg, 01_stance_back.jpg
+What Mike's lines show
+    •    Side: a vertical line from the top of the head down to the hips, then splitting into an upside-down "V" down to each foot, in a staggered stance (one foot forward, one back). The vertical line marks the tall posture. The weight is not centered: about 60% on the front foot, 40% on the back foot.
+    •    Back: two vertical parallel lines along the outer edges of the torso, running from the shoulders down to the feet. The shoulders and hips are level and stacked straight over the feet, with no lean to either side.
+Correct: tall and slightly forward at the same time. The body stays tall (head over hips, no bend at the waist) but the whole body shifts slightly forward so about 60% of the weight is on the front foot and 40% on the back foot. Shoulders are level and arms relaxed. From the side, the head-to-hips line sits a little closer to the front foot than the back foot.
+How to judge the 60/40 from video: you can't measure weight directly, so read it from body position. The head and hips sit slightly ahead of the midpoint between the feet, the front knee is softly loaded, and the back foot is lighter (the heel may be slightly up). The forward shift comes from the whole body, not from bending at the waist.
+Common misses
+    •    50/50 or sitting back: head and hips centered between the feet or behind center, too upright with no forward shift
+    •    Too far forward: most of the weight on the front foot and falling into the first step
+    •    Bending at the waist (always a mistake): any forward bend at the waist or hips counts as a miss, even a slight one, and even if the 60/40 looks right. "Forward" must come from shifting the whole tall body, never from bending or dropping the head.
+    •    Hunched shoulders
+    •    Leaning or shifting weight to one side (shows in the back view)
+
+2. Tall Body Off First Step
+Moment: the left foot (first step) is stepping onto the ground while the back (right) foot is doing the pulling.
+Views: SIDE + BACK
+References: 02_first_step_side_wide.jpg, 02_first_step_side_zoom.jpg, 02_first_step_back.jpg
+What Mike's lines show
+    •    Side (zoom): a line from the top of the head down the spine and on down the trailing leg. The point of this line is the torso: it stays tall and vertical. The legs aren't being graded by this line; they're free to do what they need to do. Judge the head-to-hips part only.
+    •    Side (wide): a line from the head down to the hips showing a tall, vertical torso, plus a small mark under the trailing (right) toe. That mark shows the back foot doing the pulling. As the left foot (first step) steps onto the ground, the back foot actively pulls, driving the body forward through the ground. The back foot is the one working. It isn't being lifted passively, and it isn't a push or spring.
+    •    Back: three vertical lines, one down the center of the spine and one on each side of the torso. The upper body stays vertical, with no tilt left or right and the shoulders level.
+Correct: the kicker steps forward while staying tall, straight forward, not stepping out or stepping in. The torso stays tall and vertical with the chest up and no fold at the waist. The legs are free. As the left foot (first step) steps onto the ground, the back foot actively pulls the body forward.
+Common misses
+    •    Passive back foot: the back foot just sits or drags while the first step lands, instead of actively pulling. The first step does all the work.
+    •    Bending forward at the waist, so the torso is no longer vertical
+    •    Head dropping down toward the ball
+    •    Hips sitting back or butt sticking out
+    •    Leaning to one side (back view)
+    •    First step not straight forward: either stepping out (away from the ball side) or stepping in (across toward the ball side). Both are misses.
+
+3. Tall Body Off Touch Step
+Moment: the touch step (the step before the plant) has landed and the trailing leg is extended long behind.
+Views: SIDE + BACK
+References: 03_touch_step_side_wide.jpg, 03_touch_step_side_zoom.jpg, 03_touch_step_back.jpg
+What Mike's lines show
+    •    Side: a line from the top of the head down the torso to the hip, close to vertical, then continuing down the trailing leg. The point of this line is the torso: it stays tall and vertical. The legs aren't being graded by this line; they're free to do what they need to do. Judge the head-to-hips part only.
+    •    Back (labeled "Vertical Body Position Off Touch Step"): two vertical lines on both sides of the torso, plus a short line under the touch-step foot. The torso stays vertical with no lateral lean, and the foot lands under the body.
+Correct: the torso stays tall and vertical, with no bend at the waist or chest. The legs are free.
+Common misses
+    •    Torso leaning forward or folding at the waist
+    •    Leaning back too early
+    •    Leaning sideways (back view)
+
+4. Back Swing: Highest Position
+Moment: the kicking leg is at the top of its backswing. The plant foot is not fully down yet; it's on its way down to the ground.
+Views: SIDE only (the back view doesn't show the backswing well, so don't grade it from the back)
+References: 04_backswing_side_wide.jpg, 04_backswing_side_zoom.jpg
+What Mike's lines show
+    •    Side: an angle drawn at the kicking knee, with a line down the thigh from the hip to the knee and a line from the knee to the foot. The focus is the shin: it should be as parallel to the ground as possible. Don't grade a specific knee angle (e.g. 90°).
+    •    How it happens: the parallel shin is a result, not something the kicker forces. Coming off the touch step, the thigh and knee drive forward, the knee bends naturally, and that bend puts the shin parallel to the ground. The kicker isn't deliberately pulling the heel up or the leg back.
+Correct: the thigh and knee drive forward off the touch step, the knee bends naturally, and the kicking shin ends up as close to parallel with the ground as possible. The plant foot is still on its way down, not fully planted yet.
+Common misses
+    •    Most common miss: too big a backswing. The kicker tries to bring the leg too high, so the foot goes up past parallel and the shin points up toward the sky. Flag this first and most often.
+    •    Less common: the foot hangs low (shin angled down toward the ground) or the leg stays stiff and straight
+    •    Forcing it: yanking the heel up or pulling the leg back on purpose instead of letting the thigh and knee drive create the bend
+
+5. Plant Foot Depth
+Moment: ball contact.
+Views: SIDE only (the back view can't show depth)
+References: 05_plant_depth_side_wide.jpg, 05_plant_depth_side_closeup.jpg
+What Mike's lines show
+    •    Wide: a short vertical mark at the plant foot's heel, level with the seam of the ball on the yellow line. The plant foot's toes point toward the target and extend ahead of the ball.
+    •    Close-up: the line shows the plant foot's heel lined up straight across from the seam of the ball. That spot is where the plant foot should be; that's plant foot depth.
+Correct: at contact, the plant foot's heel is even with the seam of the ball. That puts the plant foot forward, with the foot extending ahead of the ball. Per Mike, a forward plant foot is intentional and not an error; it ties directly into the javelin (#7).
+Tee height adjustment (high school and younger): the heel moves back from the seam by 1 inch for every inch of tee height.
+    •    Ball on the ground (no tee): heel even with the seam
+    •    1-inch tee: heel 1 inch behind the seam
+    •    2-inch tee: heel 2 inches behind the seam, and so on
+    •    The app asks for tee height before the analysis and passes the adjusted target to the AI. If no tee height was given and the athlete is using a tee, say the depth target depends on tee height.
+Common misses
+    •    Heel behind the seam of the ball (plant foot too far back), so the kicker reaches for it
+    •    Heel past the seam of the ball (plant foot too far forward), so the body can't get the javelin lean
+    •    Plant toes not pointed at the target
+
+6. Lateral Plant Foot Location
+Moment: ball contact (graded at contact).
+Views: BACK only
+References: 06_lateral_plant_back_wide.jpg, 06_lateral_plant_back_zoom.jpg, 06_lateral_plant_back_alt.jpg
+What Mike's lines show
+    •    A horizontal bracket along the yellow line from the inside edge of the plant foot across to the point where the ball touches the ground or the tee. This is the side-to-side gap between the plant foot and the ball.
+    •    A line down the kicking shin to the foot with a small angle at the foot. The kicking ankle is locked and the foot meets the ball at an angle as the leg comes through.
+    •    The alt image shows the same bracket at the top of the backswing, while the plant foot is still on its way down. Use it only as an extra example of where the plant foot is heading. Grade lateral plant foot location at ball contact, when the plant foot is fully down.
+Correct (Mike's formula): the gap should be 38% of the kicker's leg length, in inches. It's measured from the inside edge of the plant foot to the point where the ball sits on the ground or tee.
+    •    Leg length is measured from the floor to the waistline.
+    •    Grading bands:
+    ◦    Correct: within 2% of 38% (36–40% of leg length)
+    ◦    Close / fine-tune: 2–4% off (34–36% or 40–42%)
+    ◦    Miss: more than 4% off (under 34% or over 42%)
+    •    Example: 36-inch leg → target 13.7 in. Correct 13.0–14.4 in., close 12.2–13.0 or 14.4–15.1 in., miss under 12.2 or over 15.1 in.
+    •    If the plant foot is off, wider is the better miss. The goal is to kick the inside panel of the ball, and a wider plant foot gives the kicking leg room to hit the inside panel cleanly and freely. A plant foot that's too close (short) takes that space away. So treat too-close as the more serious miss, and when coaching a borderline kicker, tell them to err slightly wide rather than close.
+    •    The app asks the kicker for their leg length (floor to waistline, in inches) before the analysis, works out the target and the three bands, and passes them to the AI.
+    •    The AI estimates the athlete's actual gap from the back-view frame at contact. Use the ball as a size reference, and give the estimate as approximate (e.g. "about 11 in. vs your 13.7 in. target"). If the frame is too unclear to estimate, say so instead of guessing.
+    •    If no leg length was given, compare the gap to Mike's references by eye and say the exact target needs a leg length.
+Common misses
+    •    Too close (the worse miss): more than 4% under target, i.e. under 34% of leg length. The plant foot is jammed in, which cramps the swing and takes away room to hit the inside panel cleanly.
+    •    Too wide (the lesser miss): more than 4% over target, i.e. over 42% of leg length. The kicker reaches and can lose the javelin line.
+    •    Loose or floppy kicking ankle at contact
+
+7. Ball Contact: Body Position at Impact (Javelin)
+Moment: ball contact.
+Views: SIDE only
+References: 07_javelin_side_wide.jpg, 07_javelin_side_zoom.jpg
+The concept: the body is a javelin stuck in the ground after it lands. The plant foot is the tip driven into the ground, and the body is the straight, rigid shaft angled back from it, opposite the direction the kicker is moving.
+What Mike's lines show
+    •    Wide: a vertical line straight up from the ball, plus a diagonal line from the plant knee up to the shoulder (the javelin shaft). A horizontal bracket at head height shows the head sitting clearly behind that vertical line, meaning back from the ball, opposite the direction of travel. The reference point is the ball, not the plant foot.
+    •    Zoom: a diagonal line from the shoulder down to the plant knee, then a vertical line from the knee down to the plant foot. The shaft runs shoulder → hip → plant knee. The shin below it stays more vertical and supports it.
+Correct: at impact, shoulder, hip and plant knee form one straight diagonal line leaning back, with the head behind the ball. There's no bend at the waist, so the shaft is rigid.
+How the javelin is measured (Mike, 2026-12-21): the shaft runs from the kicking-side shoulder / base of the neck, through the hip, to the plant knee. The lean is the angle of that shoulder-to-plant-knee line off vertical. The hip bend is the angle at the hip between the shoulder-to-hip and hip-to-knee segments; 180° is a perfectly straight shaft. Use the kicking-side (back) shoulder, not the plant-side shoulder: from the side, the plant-side shoulder reads about 15° too upright.
+Lean range (measured from Mike's reference pics): in both javelin references, the shoulder-to-plant-knee shaft is about 37° off vertical (pose measurement of the two photos: 38.5° and 39.4°, with the shaft straight at the hip).
+    •    Correct: about 32–42° off vertical (Mike's ~37°, give or take 5°)
+    •    Too upright: under about 30°
+    •    Over-leaning: over about 45°
+    •    These are estimates from a phone video, so grade by eye against Mike's reference and treat the numbers as a guide, not exact.
+Common misses
+    •    Upright at contact, with the head stacked over the ball and no lean back
+    •    Head or chest ahead of the ball (lunging over it)
+    •    Bent shaft: folding at the waist or the hip popping out of line, so shoulder, hip and knee don't line up
+    •    Plant knee caving or collapsing
+
+8. Follow-Through: Highest Position of Leg
+Moment: the kicking leg at its highest point after contact.
+Views: SIDE + BACK
+References: 08_follow_high_leg_side_wide.jpg, 08_follow_high_leg_side_zoom.jpg, 08_follow_high_leg_back.jpg
+What Mike's lines show
+    •    Side: two lines meeting at the hip. One runs along the torso from the shoulder down through the hip into the plant leg. The other runs along the kicking leg from the hip up to the foot. The kicking leg finishes high, near shoulder height, while the torso stays tall and does not fold forward to meet it.
+    •    Back: a line along the kicking leg from the foot (high, around shoulder level) down toward the hip. From the back, the follow-through should be as straight as possible. Mike's back reference shows the target finish; compare the athlete's leg path to it.
+    •    Aim 1 o'clock, finish 12 o'clock (right-footed): when the kicker breaks with the javelin and the plant foot at contact, the body pivots about one clock tick to the left. So a right-footed kicker aims the swing at 1 o'clock, and the pivot carries it to a straight 12 o'clock finish. If they aim at 12, they end up at 11.
+    •    What to grade on video: the finish. A straight finish at about 12 o'clock is correct. Finishing at 11 o'clock means they aimed at 12; the fix is "aim your swing at 1 o'clock."
+    •    Seeing the foot past a shoulder: if the foot shows coming off past the left (or right) shoulder from the back, that only means the follow-through stayed within the kicker's body width. It does not mean the kicker should aim or force the leg toward a shoulder. Don't cue "finish to your shoulder." Straightness of the path is what's graded.
+    •    Left-footed kickers: mirror it. Aim 11 o'clock, finish 12 o'clock. Finishing at 1 means they aimed at 12.
+Correct: a high, full follow-through. From the back, the leg finishes straight at about 12 o'clock (from aiming at 1 o'clock). The torso stays tall and the plant side holds firm.
+Common misses
+    •    Short or low finish (the leg stops around waist height)
+    •    Torso folding forward to meet the leg instead of staying tall
+    •    Back view: swing path not straight, with the leg hooking or wrapping across the body or flaring out wide
+    •    Back view (right-footed): finishing at 11 o'clock. The kicker aimed at 12 and the pivot pulled them left; cue them to aim at 1 o'clock.
+    •    Falling off to the side
+
+9. Follow-Through: Forward Plant Foot Skip
+Moment: right after contact, as the plant foot hops forward.
+Views: SIDE + BACK
+References: 09_plant_skip_side_wide.jpg, 09_plant_skip_side_zoom.jpg, 09_plant_skip_back.jpg
+What Mike's lines show
+    •    Side = depth of the skip. A horizontal bracket from the original plant spot at the yellow line (the ball's position) forward to where the plant foot lands after the skip. This shows how far the plant foot skips forward, past where the ball was.
+    •    Back = direction of the skip. A "Z"-shaped marking: one line on the yellow line (the original plant spot), one at the foot's new landing spot, and a diagonal connecting them. This shows which way the plant foot skips. The goal is that it skips toward the intended target. Remember the approach comes in at an angle, so the skip should head toward the target, not keep going along the approach line.
+Correct: momentum carries through the ball. The plant foot skips forward after contact (side view shows the depth) and toward the intended target (back view shows the direction). The skip should be at least 12 inches, and the farther the better. More momentum, better timing and a better javelin all make the skip go farther, so a longer skip is a sign the whole kick is working. That shows the energy went through the kick toward the target instead of stopping or drifting off line.
+Common misses
+    •    No skip, with the plant foot stuck in place (the kicker is braking)
+    •    Skip goes the wrong direction (back view): drifting sideways, continuing along the approach angle, or falling off line instead of toward the target
+    •    Short skip (side view): under 12 inches, or the plant foot barely moves forward
+    •    Hopping backward
+
+Output rules for the AI
+    •    Grade each of the 9 checks only from its assigned view(s). For SIDE + BACK checks, look at both frames together; they show the same instant.
+    •    For each check, give a result (correct / needs work / can't grade), one sentence on what the athlete's frame shows compared with Mike's reference, and one fix in Mike's language.
+    •    Use Mike's terms: "tall body," "javelin," "plant foot depth," "lateral plant foot location," "forward plant foot skip."
+    •    Never call a forward plant foot at contact a mistake. It's part of Mike's technique.
+    •    Don't grade approach speed or leg speed.
+`

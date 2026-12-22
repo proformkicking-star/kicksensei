@@ -1,0 +1,99 @@
+'use client'
+// Per-item breakdown of an analysis: Coach Mike's 9 technique checks (version 3)
+// or the 10 Pro Form attributes (version 2, older kicks).
+// Used by the results screen (app/analyze) and kick history (app/kicks).
+import type { ReactNode } from 'react'
+import { breakdownItems, analysisVersion, type BreakdownAnalysis, type BreakdownItem, type Tone } from '@/lib/breakdown'
+
+const ac = (v: number) => v >= 88 ? '#FBBF24' : v >= 75 ? '#4ADE80' : v >= 60 ? '#60A5FA' : v >= 45 ? '#FB923C' : '#F87171'
+const badgeClass = (t: Tone) => t === 'good' ? 'badge-good' : t === 'bad' ? 'badge-bad' : 'badge-warn'
+
+/** Score chips (9 checks in 3 columns, or 10 attributes in 2 rows of 5). `revealed` drives the reveal animation. */
+export function AttributeChips({ analysis, revealed = 99 }: { analysis: BreakdownAnalysis; revealed?: number }) {
+  const items = breakdownItems(analysis)
+  const cols = analysisVersion(analysis) === 3 ? 3 : 5
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, 1fr)`, gap: 6 }}>
+      {items.map((it, i) => (
+        <div key={it.key} title={it.name} style={{ background: 'var(--surface-1)', border: '1px solid var(--border)', borderRadius: 10, padding: '10px 2px', textAlign: 'center', opacity: i < revealed ? 1 : 0, transform: i < revealed ? 'none' : 'translateY(8px)', transition: 'opacity 0.3s ease, transform 0.3s ease' }}>
+          <div style={{ fontSize: 17, fontWeight: 900, color: it.score === null ? 'var(--text-tertiary)' : ac(it.score), lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>{it.score ?? '—'}</div>
+          <div style={{ fontSize: 8, color: 'var(--text-secondary)', letterSpacing: 0.5, textTransform: 'uppercase', marginTop: 3 }}>{it.short}</div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function Field({ label, children, color }: { label: string; children: ReactNode; color?: string }) {
+  return (
+    <div style={{ marginTop: 8 }}>
+      <div style={{ fontSize: 10, fontWeight: 700, color: color ?? 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 2 }}>{label}</div>
+      <p style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.6, margin: 0 }}>{children}</p>
+    </div>
+  )
+}
+
+/**
+ * One card per check (or attribute): grade/score, what was seen, fault and fix.
+ * `revealed` drives the stagger animation; `action` renders extra UI under a card.
+ */
+export function AttributeCards({ analysis, revealed = 99, action }: {
+  analysis: BreakdownAnalysis
+  revealed?: number
+  action?: (item: BreakdownItem, index: number) => ReactNode
+}) {
+  const topKey = analysis.topFixKey
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      {breakdownItems(analysis).map((a, i) => {
+        const shown = i < revealed
+        const isFix = a.tone === 'bad'
+        const isWork = a.tone === 'warn'
+        const borderColor = isFix ? 'rgba(239,68,68,0.3)' : isWork ? 'rgba(251,191,36,0.2)' : 'var(--border)'
+        const bgColor = isFix ? 'rgba(239,68,68,0.04)' : isWork ? 'rgba(251,191,36,0.03)' : 'var(--surface-1)'
+        return (
+          <div key={a.key} style={{ borderRadius: 'var(--r-lg)', border: `1px solid ${borderColor}`, borderLeft: (isFix || isWork) ? `3px solid ${isFix ? '#F87171' : '#FBBF24'}` : `1px solid ${borderColor}`, background: bgColor, overflow: 'hidden', transform: shown ? 'translateY(0)' : 'translateY(20px)', opacity: shown ? 1 : 0, transition: 'opacity 0.35s ease, transform 0.4s cubic-bezier(0.34,1.56,0.64,1)' }}>
+            <div style={{ padding: '16px 20px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+                <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--text)' }}>
+                  <span style={{ color: 'var(--text-tertiary)', fontWeight: 600, marginRight: 6 }}>{i + 1}.</span>{a.name}
+                  {topKey === a.key && <span style={{ marginLeft: 8, fontSize: 9, fontWeight: 800, color: '#F87171', textTransform: 'uppercase', letterSpacing: 0.6 }}>Top fix</span>}
+                </span>
+                {a.gradable
+                  ? <span className={`badge ${badgeClass(a.tone)}`} style={{ whiteSpace: 'nowrap' }}>{a.label}</span>
+                  : <span className="badge" style={{ whiteSpace: 'nowrap', color: 'var(--text-tertiary)', border: '1px solid var(--border)' }}>{a.label}</span>}
+              </div>
+              {!a.gradable ? (
+                <>
+                  <p style={{ fontSize: 13, color: 'var(--text-tertiary)', lineHeight: 1.6, margin: '8px 0 0', fontStyle: 'italic' }}>{a.seen}{a.note ? ` · ${a.note}` : ''}</p>
+                  {a.fix && <Field label={a.fixLabel}>{a.fix}</Field>}
+                </>
+              ) : (
+                <>
+                  <Field label="What we saw">{a.seen}</Field>
+                  {a.measure && <p style={{ fontSize: 12, color: 'var(--text)', fontWeight: 600, lineHeight: 1.5, margin: '6px 0 0' }}>{a.measure}</p>}
+                  {a.note && <p style={{ fontSize: 11, color: 'var(--text-tertiary)', lineHeight: 1.5, margin: '6px 0 0', fontStyle: 'italic' }}>{a.note}</p>}
+                  {a.fault && <Field label="Fault" color={isFix ? '#F87171' : '#FBBF24'}>{a.fault}</Field>}
+                  {a.fix && <Field label={a.fixLabel} color="var(--primary)">{a.fix}</Field>}
+                </>
+              )}
+            </div>
+            {action?.(a, i)}
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+/** "Film from the side to get feedback on Back Swing and Javelin." */
+export function UnlockTips({ analysis }: { analysis: BreakdownAnalysis }) {
+  const tips = analysis.unlockTips ?? []
+  if (!tips.length) return null
+  return (
+    <div style={{ borderRadius: 'var(--r-lg)', border: '1px solid var(--border)', background: 'var(--surface-1)', padding: '14px 18px' }}>
+      <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--sage)', textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 6 }}>Unlock more feedback</div>
+      {tips.map(t => <p key={t} style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.6, margin: '4px 0 0' }}>{t}</p>)}
+    </div>
+  )
+}

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
-import { COACH_MIKE_PERSONA } from '@/lib/coachPersona'
+import { KICKING_SYSTEM_PROMPT } from '@/lib/ai/knowledgeBase'
 import { PAID_PLANS } from '@/lib/plans'
 
 export async function POST(req: NextRequest) {
@@ -28,27 +28,33 @@ ATHLETE DATA:
 - Most kicked type: ${userContext.topKickType ?? 'unknown'}
 - Average distance: ${userContext.avgDistance ?? 'unknown'} yards
 - Weaknesses from recent analyses: ${userContext.weaknesses?.length ? userContext.weaknesses.join(', ') : 'none identified yet'}
-- Recent kick types: ${userContext.recentKicks?.map((k: any) => `${k.kick_type} ${k.distance}yd (score ${k.score})`).join(', ') || 'none'}
+- Recent kick types: ${userContext.recentKicks?.map((k: any) => `${k.kick_type} ${k.distance}yd (${k.score == null ? 'no video, unscored' : `score ${k.score}`})`).join(', ') || 'none'}
 ${userContext.goal_improve ? `- Goal (what they want to improve): ${userContext.goal_improve}` : ''}
 ${userContext.goal_blocker ? `- What's been holding them back: ${userContext.goal_blocker}` : ''}
 ${userContext.goal_outcome ? `- Their stated outcome goal: ${userContext.goal_outcome}` : ''}
 
 Use this data to personalize your coaching. Reference their specific goals and weaknesses when relevant.` : ''
 
-    const system = `${COACH_MIKE_PERSONA}
-
-You are the user's personal AI kicking coach inside the KickSensei app.
+    // Block 1 (persona + knowledge base) is identical for every user and cached;
+    // block 2 carries the per-athlete data.
+    const chatInstructions = `You are the user's personal AI kicking coach inside the KickSensei app.
 ${contextBlock}
 
 RESPONSE STYLE:
-- Talk like Coach Mike — confident, direct, diagnostic. Use your framework naturally: approach line, contact point, plant foot, compensations.
-- When diagnosing a problem, identify root cause — not just the visible symptom.
+- Talk like Coach Mike — confident, direct, diagnostic. Use the Pro Form knowledge base's terms and images naturally (tall body, touch steps, javelin, ground zero, inside panel, forward swing, forced forward momentum).
+- When diagnosing a problem, work through the technique reference's 9 checks in kick order and name the earliest one that needs work, not just the visible symptom. Never tell the kicker to aim the ball or steer; the only aim cue is the swing aim (1 o'clock right-footed, 11 o'clock left-footed).
+- If the kicker says they are left-footed, mirror every left/right from the knowledge base.
 - Keep responses focused and practical. No fluff.
 - If they ask for a drill, give a specific drill with sets/reps tied to the root cause.
 - If they ask for a training plan, give a structured weekly plan — lead with flexibility and mobility work; do not center the plan on strength or power development.
 - If they ask about technique, give specific mechanical cues from your framework.
 - Reference their personal data when it's relevant (their OVR, their weaknesses).
 - Keep responses under 200 words unless they ask for a full plan.`
+
+    const system = [
+      { type: 'text', text: KICKING_SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } },
+      { type: 'text', text: chatInstructions },
+    ]
 
     // Keep last 10 messages to control cost
     const trimmed = Array.isArray(messages) ? messages.slice(-10) : []

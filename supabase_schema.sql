@@ -311,3 +311,18 @@ alter table kicks add column if not exists result text check (result in ('made',
 -- ============================================================
 alter table profiles add column if not exists subscription_status text;
 alter table profiles add column if not exists trial_ends_at timestamptz;
+
+-- ============================================================
+-- 10 Pro Form attributes (2026-12-14)
+-- See supabase/migrations/2026-12-14_ten_attributes.sql
+-- ============================================================
+alter table kicks add column if not exists analysis_version smallint default 1;
+alter table kicks add column if not exists attribute_scores jsonb;
+alter table kicks add column if not exists top_fix_attribute text;
+alter table kicks add column if not exists camera_angles text[];
+alter table kicks alter column score drop not null;
+
+-- 2026-12-21: 9 technique checks (analysis_version 3)
+alter table kicks add column if not exists tee_height_in numeric;
+alter table profiles add column if not exists leg_length_in numeric;
+alter table profiles add column if not exists kicking_foot text;

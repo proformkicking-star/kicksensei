@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
-import { calcOVR } from '@/lib/kicker'
+import { calcOVR, avgScore as avgKickScore } from '@/lib/kicker'
 import { PAID_PLANS } from '@/lib/plans'
 
 
@@ -22,7 +22,7 @@ function buildStats(kicks: any[], profile: any) {
     ? Math.round(puntKicks.filter(k => k.hang_time).reduce((s, k) => s + parseFloat(k.hang_time), 0) / puntKicks.filter(k => k.hang_time).length * 10) / 10
     : null
 
-  const avgScore = Math.round(kicks.reduce((s, k) => s + k.score, 0) / kicks.length)
+  const avgScore = avgKickScore(kicks)
   const ovr = calcOVR(kicks)
 
   const typeCounts: Record<string, number> = {}
@@ -32,8 +32,8 @@ function buildStats(kicks: any[], profile: any) {
   const half = Math.floor(kicks.length / 2)
   const firstHalf = kicks.slice(half)
   const recentHalf = kicks.slice(0, half || 1)
-  const firstAvg = firstHalf.length ? Math.round(firstHalf.reduce((s, k) => s + k.score, 0) / firstHalf.length) : null
-  const recentAvg = recentHalf.length ? Math.round(recentHalf.reduce((s, k) => s + k.score, 0) / recentHalf.length) : null
+  const firstAvg = avgKickScore(firstHalf, null)
+  const recentAvg = avgKickScore(recentHalf, null)
   const trend = firstAvg && recentAvg ? (recentAvg > firstAvg + 3 ? 'improving' : recentAvg < firstAvg - 3 ? 'declining' : 'consistent') : 'consistent'
 
   // Division recommendation based on OVR
