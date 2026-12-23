@@ -4,8 +4,9 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import { calcOVR, getTier, avgScore, getAttributes } from '@/lib/kicker'
+import HomeHero from '@/components/HomeHero'
 import AppShell from '@/components/AppShell'
-import { Avatar, Badge, ScoreRing, StatCard, ProgressBar, SectionHeading, PrimaryButton, BottomCTA, Logo, CheckCircleIcon, PulseIcon, BookmarkIcon, ClockIcon, ChevronRightIcon } from '@/components/ui'
+import { StatCard, ProgressBar, SectionHeading, PrimaryButton, BottomCTA, Logo, CheckCircleIcon, PulseIcon, BookmarkIcon, ClockIcon, ChevronRightIcon } from '@/components/ui'
 
 const CURRENT_APP_VERSION = '2.0'
 
@@ -140,18 +141,8 @@ export default function Home() {
             </div>
           )}
 
-          {/* Hero: avatar, name, tier badge, details, OVR ring */}
-          <div style={{ padding: '28px 20px 8px', display: 'flex', alignItems: 'center', gap: 14 }}>
-            <Avatar src={profile?.avatar_url} size={84} />
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div className="pf-title" style={{ fontSize: 32, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {displayName}
-              </div>
-              <Badge>{tier}</Badge>
-              <div style={{ fontSize: 15, color: 'var(--text-secondary)', marginTop: 8 }}>{subLine}</div>
-            </div>
-            <ScoreRing value={ovr} size={98} />
-          </div>
+          {/* Hero: name on its own line, then avatar, tier badge, details, OVR ring */}
+          <HomeHero avatarUrl={profile?.avatar_url} name={displayName} tier={tier} subLine={subLine} ovr={ovr} />
 
           {/* Streak bar */}
           {streak > 0 && (
