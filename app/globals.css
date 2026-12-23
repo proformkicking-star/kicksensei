@@ -124,7 +124,8 @@ html, body {
   flex-direction: column;
   position: relative;
   isolation: isolate;
-  animation: pageIn 0.18s ease;
+  /* Opacity only: a transform here would make .app the containing block of the fixed kicker art. */
+  animation: appIn 0.18s ease;
 }
 @media (min-width: 768px) {
   body { background: radial-gradient(1200px 700px at 50% -10%, rgba(27,165,168,0.07), transparent 60%), var(--bg); }
@@ -136,6 +137,7 @@ html, body {
   }
   .bottom-nav { max-width: 520px !important; }
 }
+@keyframes appIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes pageIn {
   from { opacity: 0; transform: translateY(4px); }
   to { opacity: 1; transform: translateY(0); }
@@ -476,14 +478,19 @@ html, body {
 /* Faint glowing kicker silhouette behind content on main pages */
 .pf-hero-bg {
   position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: clip;
-  /* Width is limited by the column and by the screen height, so no part of him is cut off. */
-  --pf-kicker-w: min(calc(100% - 12px), 430px, calc((100dvh - 180px) * 0.81));
+  /* Width is limited by the screen width and height, so no part of him (cleat included) is cut off.
+     svh = the screen height with the browser bars showing, so the art never resizes as they hide. */
+  --pf-kicker-w: min(calc(100vw - 12px), 430px, calc((100vh - 180px) * 0.81));
+  --pf-kicker-w: min(calc(100vw - 12px), 430px, calc((100svh - 180px) * 0.81));
 }
+/* Fixed to the screen, so it never moves, even when scrolling bounces at the top or bottom.
+   Nothing that contains it may have transform, filter, perspective, contain or will-change,
+   or "fixed" would attach to that element instead of the screen. */
 .pf-hero-bg::before {
-  content: ''; display: block; position: sticky; top: calc(50dvh - min(232px, 40dvh)); margin: 0 auto;
+  content: ''; position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
   width: var(--pf-kicker-w); aspect-ratio: 709 / 875;
   background: url('/art/kicker.webp') no-repeat center / contain;
-  opacity: 0.24;
+  opacity: 0.24; pointer-events: none;
 }
 
 /* ─── INPUTS ─────────────────────────────── */
