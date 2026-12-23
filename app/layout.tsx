@@ -18,13 +18,13 @@ export const viewport: Viewport = {
 }
 
 export const metadata: Metadata = {
-  title: 'KickSensei',
+  title: 'ProForm AI Lab',
   description: 'AI-powered kicking analysis',
   manifest: '/manifest.json',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'black-translucent',
-    title: 'KickSensei',
+    title: 'ProForm AI Lab',
   },
   icons: {
     apple: '/apple-touch-icon.png',

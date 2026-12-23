@@ -74,7 +74,7 @@ export function getMilestones(kicks: any[]) {
   const ovr = calcOVR(kicks)
   return [
     // Kick count milestones
-    { title: 'First kick logged', desc: 'Welcome to KickSensei', done: kicks.length >= 1 },
+    { title: 'First kick logged', desc: 'Welcome to ProForm AI Lab', done: kicks.length >= 1 },
     { title: '5 kicks logged', desc: 'Building consistency', done: kicks.length >= 5 },
     { title: '25 kicks logged', desc: 'Dedicated kicker', done: kicks.length >= 25 },
     { title: '50 kicks logged', desc: 'Half a century', done: kicks.length >= 50 },

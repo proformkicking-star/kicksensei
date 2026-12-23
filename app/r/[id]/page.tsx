@@ -1,4 +1,5 @@
 'use client'
+import Glyph from '@/components/ui/Glyph'
 import { useEffect, useState } from 'react'
 import { Logo, ScoreRing, Badge, HeroBackground } from '@/components/ui'
 import { useParams } from 'next/navigation'
@@ -72,7 +73,7 @@ export default function PublicRecruitingCard() {
       <div style={{ minHeight: '100vh', background: 'var(--bg)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: 'var(--text-secondary)', gap: 12, padding: 32, textAlign: 'center' }}>
         <div style={{ fontSize: 16 }}>Recruiting profile not found</div>
         <div style={{ fontSize: 13, opacity: 0.6 }}>This profile may not exist or may not be public.</div>
-        <a href="/" style={{ marginTop: 8, color: '#1BA5A8', fontSize: 13, textDecoration: 'none', fontWeight: 600 }}>← KickSensei</a>
+        <a href="/" style={{ marginTop: 8, color: '#1BA5A8', fontSize: 13, textDecoration: 'none', fontWeight: 600 }}>← ProForm AI Lab</a>
       </div>
     )
   }
@@ -81,13 +82,13 @@ export default function PublicRecruitingCard() {
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--bg)', fontFamily: 'var(--font-body)', color: 'var(--text)', position: 'relative', isolation: 'isolate', maxWidth: 480, margin: '0 auto', padding: '0 0 48px' }}>
-      <HeroBackground top={360} />
+      <HeroBackground />
       <style>{`
         @keyframes spin { to { transform: rotate(360deg); } }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
       `}</style>
 
-      {/* KickSensei header */}
+      {/* ProForm AI Lab header */}
       <div style={{ padding: '20px 24px 16px', borderBottom: '1px solid rgba(255,255,255,0.07)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <a href="/" style={{ textDecoration: 'none' }}>
           <Logo href={null} size={22} />
@@ -168,14 +169,14 @@ export default function PublicRecruitingCard() {
             fontFamily: 'var(--font-body)', marginBottom: 24,
           }}
         >
-          {copied ? '✓ Link copied!' : '⧉ Copy this recruiting link'}
+          <Glyph name={copied ? 'check' : 'copy'} size={15} />{copied ? 'Link copied!' : 'Copy this recruiting link'}
         </button>
 
-        {/* KickSensei CTA */}
+        {/* ProForm AI Lab CTA */}
         <div style={{ textAlign: 'center', padding: '20px 0 0', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
           <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 8 }}>Powered by AI kicking analytics</div>
           <a href="/" style={{ fontSize: 13, fontWeight: 700, color: '#1BA5A8', textDecoration: 'none' }}>
-            KickSensei — Build your profile →
+            ProForm AI Lab — Build your profile →
           </a>
         </div>
       </div>

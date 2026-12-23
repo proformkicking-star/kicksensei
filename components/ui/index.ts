@@ -1,4 +1,4 @@
-// ProFormAILab design system. Tokens and classes live in app/globals.css.
+// ProForm AI Lab design system. Tokens and classes live in app/globals.css.
 export { default as Logo } from './Logo'
 export { default as HeroBackground } from './HeroBackground'
 export { default as ScoreRing } from './ScoreRing'
@@ -11,3 +11,5 @@ export { default as PrimaryButton } from './PrimaryButton'
 export { default as BottomCTA } from './BottomCTA'
 export { default as Card } from './Card'
 export * from './Icons'
+export { default as Glyph } from './Glyph'
+export type { GlyphName } from './Glyph'

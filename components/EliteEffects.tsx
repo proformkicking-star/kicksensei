@@ -1,4 +1,5 @@
 'use client'
+import Glyph from '@/components/ui/Glyph'
 import { useMemo } from 'react'
 
 // ─── Helpers ─────────────────────────────────────────────────
@@ -324,7 +325,7 @@ export function TranscendentLabel() {
       animationIterationCount: 'infinite',
       boxShadow: '0 0 16px rgba(255,215,0,0.25), 0 0 32px rgba(124,58,237,0.15)',
     }}>
-      <span>👑</span>
+      <Glyph name="crown" size={12} style={{ color: '#FFD700' }} />
       <span style={{
         background: 'linear-gradient(90deg, #FFD700, #00CFFF, #FF69B4, #7C3AED, #FFD700)',
         backgroundSize: '300% auto',

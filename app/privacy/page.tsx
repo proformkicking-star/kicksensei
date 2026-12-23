@@ -24,17 +24,17 @@ export default function Privacy() {
       <p style={s.date}>Last updated: November 18, 2026</p>
 
       <div style={s.box}>
-        <strong>Summary:</strong> KickSensei collects your email, performance data, and optional video uploads to power kicking analysis. We use Supabase, Stripe, Anthropic, and Vercel. We do not sell your data. You can delete your account anytime. Specific rights for California residents (CCPA) and EU/UK residents (GDPR) are described below.
+        <strong>Summary:</strong> ProForm AI Lab collects your email, performance data, and optional video uploads to power kicking analysis. We use Supabase, Stripe, Anthropic, and Vercel. We do not sell your data. You can delete your account anytime. Specific rights for California residents (CCPA) and EU/UK residents (GDPR) are described below.
       </div>
       <br />
 
       <section style={s.section}>
         <h2 style={s.h2}>1. Who We Are</h2>
         <p style={s.p}>
-          KickSensei ("we," "us," or "our") operates the KickSensei mobile and web application — a football kicking analytics platform that uses AI to analyze technique, track progress, and support recruiting for athletes and coaches.
+          ProForm AI Lab ("we," "us," or "our") operates the ProForm AI Lab mobile and web application — a football kicking analytics platform that uses AI to analyze technique, track progress, and support recruiting for athletes and coaches.
         </p>
         <p style={s.p}>
-          For privacy inquiries, contact us at: <a href="mailto:support@kicksensei.app" style={s.link}>support@kicksensei.app</a>
+          For privacy inquiries, contact us at: <a href="mailto:support@proformailab.app" style={s.link}>support@proformailab.app</a>
         </p>
       </section>
 
@@ -130,7 +130,7 @@ export default function Privacy() {
           <li style={s.li}><strong>Supabase</strong> — stores your account information, kick data, and profile data in a PostgreSQL database. Data is stored on Supabase-managed infrastructure (AWS). <a href="https://supabase.com/privacy" style={s.link}>Supabase Privacy Policy</a></li>
           <li style={s.li}><strong>Stripe, Inc.</strong> — processes subscription payments. Stripe stores your billing information under PCI-DSS compliance. <a href="https://stripe.com/privacy" style={s.link}>Stripe Privacy Policy</a></li>
           <li style={s.li}><strong>Anthropic, PBC</strong> — receives video frames and kick data via API to generate AI analysis. Anthropic processes this data under their API usage policies and does not use API data to train models. <a href="https://www.anthropic.com/privacy" style={s.link}>Anthropic Privacy Policy</a></li>
-          <li style={s.li}><strong>Vercel, Inc.</strong> — hosts the KickSensei application. Your requests route through Vercel's infrastructure. <a href="https://vercel.com/legal/privacy-policy" style={s.link}>Vercel Privacy Policy</a></li>
+          <li style={s.li}><strong>Vercel, Inc.</strong> — hosts the ProForm AI Lab application. Your requests route through Vercel's infrastructure. <a href="https://vercel.com/legal/privacy-policy" style={s.link}>Vercel Privacy Policy</a></li>
         </ul>
 
         <h3 style={s.h3}>4b. Public Features</h3>
@@ -145,7 +145,7 @@ export default function Privacy() {
 
         <h3 style={s.h3}>4d. Business Transfers</h3>
         <p style={s.p}>
-          If KickSensei is involved in a merger, acquisition, reorganization, or sale of assets, your information may be transferred as part of that transaction. We will notify you of any such change via email or a prominent notice in the Service.
+          If ProForm AI Lab is involved in a merger, acquisition, reorganization, or sale of assets, your information may be transferred as part of that transaction. We will notify you of any such change via email or a prominent notice in the Service.
         </p>
       </section>
 
@@ -208,7 +208,7 @@ export default function Privacy() {
           <li style={s.li}><strong>Opt-out of leaderboard/public profile:</strong> Disable these features in your account settings at any time</li>
         </ul>
         <p style={s.p}>
-          To exercise these rights, use the in-app settings or email <a href="mailto:support@kicksensei.app" style={s.link}>support@kicksensei.app</a>. We will respond within 30 days.
+          To exercise these rights, use the in-app settings or email <a href="mailto:support@proformailab.app" style={s.link}>support@proformailab.app</a>. We will respond within 30 days.
         </p>
       </section>
 
@@ -230,7 +230,7 @@ export default function Privacy() {
           <li style={s.li}>Right to non-discrimination for exercising your rights</li>
         </ul>
         <p style={s.p}>
-          To exercise your California rights, contact us at <a href="mailto:support@kicksensei.app" style={s.link}>support@kicksensei.app</a> with the subject line "California Privacy Rights." We will respond within 45 days, as required by law.
+          To exercise your California rights, contact us at <a href="mailto:support@proformailab.app" style={s.link}>support@proformailab.app</a> with the subject line "California Privacy Rights." We will respond within 45 days, as required by law.
         </p>
         <p style={s.p}>
           You may also designate an authorized agent to submit requests on your behalf. We may require verification before processing the request.
@@ -263,27 +263,27 @@ export default function Privacy() {
           <strong>International transfers:</strong> Your data is processed and stored on servers in the United States (via Supabase/AWS and Vercel). By using the Service, you acknowledge that your data will be transferred to the U.S., which may have different data protection standards than your country of residence. Where required, we rely on Standard Contractual Clauses (SCCs) or other lawful transfer mechanisms.
         </p>
         <p style={s.p}>
-          To exercise your GDPR rights, email <a href="mailto:support@kicksensei.app" style={s.link}>support@kicksensei.app</a>. You also have the right to lodge a complaint with your local data protection authority (e.g., your national DPA in the EU, or the ICO in the UK).
+          To exercise your GDPR rights, email <a href="mailto:support@proformailab.app" style={s.link}>support@proformailab.app</a>. You also have the right to lodge a complaint with your local data protection authority (e.g., your national DPA in the EU, or the ICO in the UK).
         </p>
       </section>
 
       <section style={s.section}>
         <h2 style={s.h2}>11. Children's Privacy (COPPA)</h2>
         <p style={s.p}>
-          KickSensei is not directed to children under 13 and we do not knowingly collect personal information from children under 13. If you are under 13, you may not use the Service.
+          ProForm AI Lab is not directed to children under 13 and we do not knowingly collect personal information from children under 13. If you are under 13, you may not use the Service.
         </p>
         <p style={s.p}>
           For users between 13 and 17, we require parental or guardian consent as described in our Terms of Service. Parents and guardians may contact us to review, correct, or delete information collected from their minor child, and to withdraw consent for further collection.
         </p>
         <p style={s.p}>
-          If we discover that we have collected personal information from a child under 13 without verifiable parental consent, we will delete that information promptly. If you believe we have inadvertently collected such information, please contact us at <a href="mailto:support@kicksensei.app" style={s.link}>support@kicksensei.app</a> immediately.
+          If we discover that we have collected personal information from a child under 13 without verifiable parental consent, we will delete that information promptly. If you believe we have inadvertently collected such information, please contact us at <a href="mailto:support@proformailab.app" style={s.link}>support@proformailab.app</a> immediately.
         </p>
       </section>
 
       <section style={s.section}>
         <h2 style={s.h2}>12. Do Not Track</h2>
         <p style={s.p}>
-          Some browsers send a "Do Not Track" (DNT) signal. Because there is no industry standard for responding to DNT signals, KickSensei does not currently alter its data practices in response to DNT signals. We do not engage in third-party tracking for advertising purposes.
+          Some browsers send a "Do Not Track" (DNT) signal. Because there is no industry standard for responding to DNT signals, ProForm AI Lab does not currently alter its data practices in response to DNT signals. We do not engage in third-party tracking for advertising purposes.
         </p>
       </section>
 
@@ -303,8 +303,8 @@ export default function Privacy() {
           For privacy questions, data requests, or to exercise your rights, contact us:
         </p>
         <ul style={s.ul}>
-          <li style={s.li}>Email: <a href="mailto:support@kicksensei.app" style={s.link}>support@kicksensei.app</a></li>
-          <li style={s.li}>Website: <a href="https://kicksensei.vercel.app" style={s.link}>kicksensei.vercel.app</a></li>
+          <li style={s.li}>Email: <a href="mailto:support@proformailab.app" style={s.link}>support@proformailab.app</a></li>
+          <li style={s.li}>Website: <a href="https://proformailab.app" style={s.link}>proformailab.app</a></li>
         </ul>
         <p style={s.p}>
           We will respond to all verified requests within 30 days (or 45 days for California requests under CCPA).

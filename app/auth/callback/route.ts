@@ -4,7 +4,7 @@ import { createServerSupabase } from '@/lib/supabase-server'
 // OAuth (PKCE) callback. Google -> Supabase -> here with ?code=...
 // We exchange the code for a session, which sets the auth cookies that the
 // browser client (lib/supabase.ts) reads, then send the user on.
-// Works on any origin (localhost:3000, kicksensei.app, preview URLs) as long as
+// Works on any origin (localhost:3000, proformailab.app, preview URLs) as long as
 // `<origin>/auth/callback` is in Supabase > Authentication > URL Configuration.
 export async function GET(request: Request) {
   const url = new URL(request.url)

@@ -1,4 +1,5 @@
 'use client'
+import Glyph from '@/components/ui/Glyph'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
@@ -161,7 +162,7 @@ export default function Home() {
                 border: `1px solid ${streak >= 7 ? 'rgba(251,191,36,0.35)' : 'rgba(251,191,36,0.18)'}`,
                 borderRadius: 'var(--r-full)', padding: '7px 14px',
               }}>
-                <span style={{ fontSize: 16 }}>🔥</span>
+                <Glyph name="flame" size={16} style={{ color: 'var(--gold-bright)' }} />
                 <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--gold-bright)' }}>
                   {streak}-day streak
                 </span>

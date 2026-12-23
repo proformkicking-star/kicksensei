@@ -1,4 +1,5 @@
 'use client'
+import Glyph from '@/components/ui/Glyph'
 import { useEffect, useState, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
@@ -265,7 +266,11 @@ export default function Kicks() {
                     <div style={{ fontSize: 11, color: 'var(--gold)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1.5, marginBottom: 2 }}>{k.kick_type}</div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
                       <div style={{ fontFamily: 'var(--font-num)', fontSize: 30, fontWeight: 800, color: '#fff', lineHeight: 1 }}>{k.distance}<span style={{ fontFamily: 'var(--font-body)', fontSize: 13, fontWeight: 600, marginLeft: 3, color: 'var(--gold)' }}>yd</span></div>
-                      {k.result && <span style={{ fontSize: 13 }}>{k.result === 'made' ? '✅' : '❌'}</span>}
+                      {k.result && (
+                        <span role="img" aria-label={k.result === 'made' ? 'Made' : 'Missed'} style={{ width: 18, height: 18, borderRadius: '50%', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: '#0A0A0F', background: k.result === 'made' ? 'var(--success)' : '#F87171' }}>
+                          <Glyph name={k.result === 'made' ? 'check' : 'x'} size={11} strokeWidth={3.5} />
+                        </span>
+                      )}
                     </div>
                     <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.7)', marginTop: 4 }}>{fmtDate(k.created_at)}</div>
                   </div>

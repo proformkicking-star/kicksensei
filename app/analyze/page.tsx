@@ -1,4 +1,5 @@
 'use client'
+import Glyph from '@/components/ui/Glyph'
 import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
@@ -757,7 +758,7 @@ export default function Analyze() {
     if (snap.status === 'tap') return (
       <div style={box}>
         <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text)' }}>Tap the ball in the video</div>
-        <div style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.5 }}>Tap the ball while it&apos;s still on the tee (this is your Backswing Top frame). KickSensei then finds the frame where your foot hits it.</div>
+        <div style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.5 }}>Tap the ball while it&apos;s still on the tee (this is your Backswing Top frame). ProForm AI Lab then finds the frame where your foot hits it.</div>
         <button onClick={() => setSnap(sn => ({ ...sn, status: 'manual' }))} style={link}>Find it myself instead</button>
       </div>
     )
@@ -946,7 +947,7 @@ export default function Analyze() {
                   <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to bottom, transparent 50%, rgba(0,0,0,0.75) 100%)' }} />
                   <div style={{ position: 'absolute', bottom: 10, left: 12, right: 12, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     {trimDone
-                      ? <span style={{ fontSize: 11, fontWeight: 700, color: '#4ADE80', background: 'rgba(74,222,128,0.15)', border: '1px solid rgba(74,222,128,0.3)', borderRadius: 'var(--r-full)', padding: '3px 10px' }}>✓ Trimmed</span>
+                      ? <span style={{ fontSize: 11, fontWeight: 700, color: '#4ADE80', background: 'rgba(74,222,128,0.15)', border: '1px solid rgba(74,222,128,0.3)', borderRadius: 'var(--r-full)', padding: '3px 10px', display: 'inline-flex', alignItems: 'center', gap: 4 }}><Glyph name="check" size={11} strokeWidth={3} />Trimmed</span>
                       : <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--primary)', background: 'rgba(27,165,168,0.15)', border: '1px solid var(--primary-border)', borderRadius: 'var(--r-full)', padding: '3px 10px' }}>Trim before analysis</span>
                     }
                     <button onClick={() => document.getElementById('vid-upload')?.click()} style={{ fontSize: 11, fontWeight: 700, color: 'rgba(255,255,255,0.8)', background: 'rgba(0,0,0,0.5)', border: '1px solid rgba(255,255,255,0.25)', borderRadius: 'var(--r-full)', padding: '3px 10px', cursor: 'pointer', fontFamily: 'var(--font-body)' }}>Change</button>
@@ -1788,7 +1789,7 @@ export default function Analyze() {
               <button
                 onClick={() => {
                   const scorePart = resultOvr === null ? '' : ` — OVR ${resultOvr} (${getTier(resultOvr)})`
-                  const text = `${kickResult === 'made' ? '✅' : kickResult === 'missed' ? '❌' : ''} ${distance} yd ${kickType}${scorePart} | KickSensei`
+                  const text = `${kickResult === 'made' ? 'Made: ' : kickResult === 'missed' ? 'Missed: ' : ''}${distance} yd ${kickType}${scorePart} | ProForm AI Lab`
                   navigator.clipboard.writeText(text).then(() => { setCopiedShare(true); setTimeout(() => setCopiedShare(false), 2500) }).catch(() => {})
                 }}
                 style={{ width: '100%', padding: '14px', background: 'var(--surface-1)', border: '1px solid var(--border-strong)', borderRadius: 'var(--r-lg)', fontSize: 14, fontWeight: 700, color: copiedShare ? '#4ADE80' : 'var(--text)', cursor: 'pointer', fontFamily: 'var(--font-display)', marginBottom: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, transition: 'color 0.2s, border-color 0.2s', borderColor: copiedShare ? 'rgba(74,222,128,0.4)' : 'var(--border)' }}

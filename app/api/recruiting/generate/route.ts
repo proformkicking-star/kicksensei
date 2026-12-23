@@ -130,7 +130,7 @@ Respond with ONLY this JSON, no markdown:
   "specificGap": "<one concrete sentence: what single metric they need to hit and by how much to reach the next level — use real numbers from the athlete's stats>",
   "outreachChecklist": [
     "Include your current OVR (${stats.ovr}) and best distances in every message",
-    "Link to your KickSensei recruiting profile (shows live stats)",
+    "Link to your ProForm AI Lab recruiting profile (shows live stats)",
     "${stats.bestFG ? `Highlight your ${stats.bestFG}-yard best field goal specifically` : 'Log and share your best field goal distance'}",
     "${stats.bestKO ? `Mention your ${stats.bestKO}-yard kickoff with hang time` : 'Track kickoff distance and hang time'}",
     "Include graduation year and academic information",
@@ -185,8 +185,8 @@ Create a specific, personalized outreach roadmap. Use their real stats in templa
     { "step": 4, "title": "<step title>", "timing": "<when>", "action": "<specific action>" }
   ],
   "emailTemplate": "Subject: ${stats.dominantPosition} Prospect — ${stats.name} — ${stats.state || 'your state'}\\n\\nDear Coach [Name],\\n\\nMy name is ${stats.name}${stats.age ? `, and I am a ${stats.age}-year-old` : ', a'} ${stats.dominantPosition.toLowerCase()} from ${stats.state || 'my state'}. I am reaching out to express my strong interest in your program.\\n\\nCurrent measurables (OVR ${stats.ovr}):\\n${stats.bestFG ? `• Best field goal: ${stats.bestFG} yards\\n` : ''}${stats.bestKO ? `• Best kickoff: ${stats.bestKO} yards${stats.avgKOHang ? ` (avg ${stats.avgKOHang}s hang time)` : ''}\\n` : ''}${stats.bestPunt ? `• Best punt: ${stats.bestPunt} yards${stats.avgPuntHang ? ` (avg ${stats.avgPuntHang}s hang time)` : ''}\\n` : ''}\\nHighlight reel: [link]\\nStats profile: [link]\\n\\nI would love to discuss how I could contribute to your program.\\n\\nThank you,\\n${stats.name}",
-  "twitterTemplate": "Big day of work. ${stats.bestFG ? `${stats.bestFG}-yard FG. ` : ''}${stats.bestKO ? `${stats.bestKO}-yard KO. ` : ''}OVR ${stats.ovr} on @KickSensei. Still grinding every rep. ${stats.state || ''} ${stats.dominantPosition}. Highlight: [link] #KickerLife #Recruiting",
-  "instagramTemplate": "Putting in the work 💪\\n\\n${stats.bestFG ? `📏 Best FG: ${stats.bestFG} yd\\n` : ''}${stats.bestKO ? `🏈 Best KO: ${stats.bestKO} yd${stats.avgKOHang ? ` / ${stats.avgKOHang}s hang` : ''}\\n` : ''}⚡ OVR: ${stats.ovr}\\n\\nEvery rep counts. ${stats.state || ''} ${stats.dominantPosition} prospect.\\n\\nHighlight reel in bio 👆\\n\\n#Recruiting #KickerLife #CollegeFootball #${stats.dominantPosition}",
+  "twitterTemplate": "Big day of work. ${stats.bestFG ? `${stats.bestFG}-yard FG. ` : ''}${stats.bestKO ? `${stats.bestKO}-yard KO. ` : ''}OVR ${stats.ovr} on ProForm AI Lab. Still grinding every rep. ${stats.state || ''} ${stats.dominantPosition}. Highlight: [link] #KickerLife #Recruiting",
+  "instagramTemplate": "Putting in the work.\\n\\n${stats.bestFG ? `Best FG: ${stats.bestFG} yd\\n` : ''}${stats.bestKO ? `Best KO: ${stats.bestKO} yd${stats.avgKOHang ? ` / ${stats.avgKOHang}s hang` : ''}\\n` : ''}OVR: ${stats.ovr}\\n\\nEvery rep counts. ${stats.state || ''} ${stats.dominantPosition} prospect.\\n\\nHighlight reel in bio.\\n\\n#Recruiting #KickerLife #CollegeFootball #${stats.dominantPosition}",
   "recommendedCamps": "<2-3 specific camp/exposure event recommendations based on their level and state>",
   "followUp": "<follow-up timing and strategy — 2-week follow-up cadence recommended>",
   "relationshipTip": "<one concrete weekly tip for building coach relationships: engaging with their social content, attending camps, sending stat updates after sessions, etc.>",

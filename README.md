@@ -1,4 +1,4 @@
-# KickSensei 🏈
+# ProForm AI Lab
 
 AI-powered kicking analysis app.
 

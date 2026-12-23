@@ -10,7 +10,7 @@ html, body {
 }
 
 /* ─── DESIGN TOKENS ───────────────────────
-   ProFormAILab design system, taken from the home screen design.
+   ProForm AI Lab design system, taken from the home screen design.
    Teal = primary actions/accents. Gold = highlights, rings, units, badges.
    Page code should use these variables (and the .pf-* classes below), never raw hex. */
 :root {
@@ -475,17 +475,15 @@ html, body {
 
 /* Faint glowing kicker silhouette behind content on main pages */
 .pf-hero-bg {
-  position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden;
+  position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: clip;
+  /* Width is limited by the column and by the screen height, so no part of him is cut off. */
+  --pf-kicker-w: min(calc(100% - 12px), 430px, calc((100dvh - 180px) * 0.81));
 }
 .pf-hero-bg::before {
-  content: ''; position: absolute; left: 50%; top: var(--pf-art-top, 420px); transform: translateX(-50%);
-  width: 640px; height: 900px;
-  background: url('/art/kicker-silhouette.svg') no-repeat center top / contain;
-  opacity: 0.38;
-}
-.pf-hero-bg::after {
-  content: ''; position: absolute; inset: 0;
-  background: radial-gradient(600px 500px at 50% 600px, rgba(27,165,168,0.06), transparent 70%);
+  content: ''; display: block; position: sticky; top: calc(50dvh - min(232px, 40dvh)); margin: 0 auto;
+  width: var(--pf-kicker-w); aspect-ratio: 709 / 875;
+  background: url('/art/kicker.webp') no-repeat center / contain;
+  opacity: 0.24;
 }
 
 /* ─── INPUTS ─────────────────────────────── */
@@ -871,7 +869,7 @@ select.input option { background: #151D24; color: var(--text); }
   to   { opacity: var(--s-hi,0.7); transform: scale(1.2); }
 }
 @keyframes nebulaDrift {
-  0%, 100% { transform: translate(0,0)       scale(1);    opacity: 0.18; }
+  0%, 100% { transform: translate(0,0)       scale(1);    opacity: 0.24; }
   50%       { transform: translate(10px,-8px) scale(1.06); opacity: 0.26; }
 }
 @keyframes supernovaPulse {

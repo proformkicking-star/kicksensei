@@ -37,7 +37,7 @@ Use this data to personalize your coaching. Reference their specific goals and w
 
     // Block 1 (persona + knowledge base) is identical for every user and cached;
     // block 2 carries the per-athlete data.
-    const chatInstructions = `You are the user's personal AI kicking coach inside the KickSensei app.
+    const chatInstructions = `You are the user's personal AI kicking coach inside the ProForm AI Lab app.
 ${contextBlock}
 
 RESPONSE STYLE:

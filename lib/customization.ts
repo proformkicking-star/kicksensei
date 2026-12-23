@@ -1,3 +1,5 @@
+import type { GlyphName } from '@/components/ui/Glyph'
+
 export const LAUNCH_DATE = new Date('2026-06-03T00:00:00Z')
 
 export type TitleDef = { id: string; label: string; description: string; color: string }
@@ -24,17 +26,17 @@ export const BANNER_DEFS: BannerDef[] = [
   { id: 'transcendent', label: 'TRANSCENDENT',  description: 'Legacy elite achievement'   },
 ]
 
-export const TITLE_EMOJI: Record<string, string> = {
-  'rising-star':   '⭐',
-  'starter':       '🏈',
-  'elite-kicker':  '🔥',
-  'elite-plus':    '💎',
-  'legend':        '🦁',
-  'goat':          '🐐',
-  'top-3':         '🏆',
-  'transcendent':  '👑',
-  'first-adopter': '🚀',
-  'century-club':  '💯',
+export const TITLE_GLYPH: Record<string, GlyphName> = {
+  'rising-star':   'star',
+  'starter':       'football',
+  'elite-kicker':  'flame',
+  'elite-plus':    'gem',
+  'legend':        'shield',
+  'goat':          'medal',
+  'top-3':         'trophy',
+  'transcendent':  'crown',
+  'first-adopter': 'clock',
+  'century-club':  'target',
 }
 
 export function computeEarnedTitleIds({

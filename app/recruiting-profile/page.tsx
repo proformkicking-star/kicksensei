@@ -97,7 +97,7 @@ function generateBio(profile: any, stats: RecruitStats): string {
       ].filter(Boolean).join(' · ')}.`
     : ''
   const trendLine = stats.trend === 'improving' ? ' Currently trending upward.' : stats.trend === 'consistent' ? ' Consistent performer.' : ''
-  return `${age}${pos} ${name} ${state}. OVR ${stats.ovr} (${stats.tier}) on KickSensei AI Analytics. ${distLine}${trendLine} ${stats.kickCount} kicks logged.`
+  return `${age}${pos} ${name} ${state}. OVR ${stats.ovr} (${stats.tier}) on ProForm AI Lab AI Analytics. ${distLine}${trendLine} ${stats.kickCount} kicks logged.`
 }
 
 export default function RecruitingProfile() {
@@ -300,7 +300,7 @@ export default function RecruitingProfile() {
                   <StatRow label="Total Kicks Logged" value={stats.kickCount} />
                 </div>
 
-                {/* KickSensei badge */}
+                {/* ProForm AI Lab badge */}
                 <div style={{ padding: '12px 20px', borderTop: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 6 }}>
                   <Logo href={null} size={16} />
                   <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>· AI Kicking Analytics</span>

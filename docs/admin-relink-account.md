@@ -1,6 +1,6 @@
 # Admin procedure: re-link a user's old data to their Google account
 
-KickSensei only offers "Continue with Google". When a user who signed up with
+ProForm AI Lab only offers "Continue with Google". When a user who signed up with
 email/password signs in with Google **using the same email address**, Supabase
 automatically links Google to their existing user (same user id), so all their
 data shows up. Nothing to do.

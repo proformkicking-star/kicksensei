@@ -71,7 +71,7 @@ export default function BadgeCelebration({
           }}
         >
           <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: 4, color: 'rgba(255,255,255,0.45)', textTransform: 'uppercase', textAlign: 'center' }}>
-            ✦ &nbsp; Achievement Unlocked &nbsp; ✦
+            Achievement Unlocked
           </div>
 
           {/* Animated rainbow badge */}

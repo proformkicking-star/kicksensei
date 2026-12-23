@@ -1,7 +1,8 @@
 'use client'
+import Glyph from '@/components/ui/Glyph'
 import { useState } from 'react'
 import { BADGE_DEFS, CATEGORY_COLORS } from '@/lib/badges'
-import { TITLE_DEFS, BANNER_DEFS, TITLE_EMOJI } from '@/lib/customization'
+import { TITLE_DEFS, BANNER_DEFS, TITLE_GLYPH } from '@/lib/customization'
 import BadgeIcon from './BadgeIcon'
 import Nav from './Nav'
 
@@ -45,9 +46,9 @@ function CheckIcon() {
 function BannerPreview({ id }: { id: string }) {
   const configs: Record<string, { bg: string; label: string; labelColor: string }> = {
     default:       { bg: 'linear-gradient(135deg, #0A0A0A 0%, #161616 100%)',                                                                         label: 'Default Theme',      labelColor: 'rgba(255,255,255,0.18)' },
-    legend:        { bg: 'linear-gradient(135deg, rgba(245,158,11,0.1) 0%, #0A0A0A 60%, rgba(245,158,11,0.06) 100%)',                                 label: '★ Legend Aura',      labelColor: 'rgba(245,158,11,0.65)'  },
-    'elite-aurora':{ bg: 'linear-gradient(135deg, rgba(124,58,237,0.15) 0%, rgba(29,158,117,0.1) 50%, rgba(245,158,11,0.12) 100%)',                   label: '✦ Elite Aurora',     labelColor: 'rgba(245,158,11,0.75)'  },
-    transcendent:  { bg: 'linear-gradient(135deg, rgba(124,58,237,0.28) 0%, #050510 40%, rgba(255,215,0,0.1) 100%)',                                  label: '👑 TRANSCENDENT',    labelColor: 'rgba(255,215,0,0.65)'   },
+    legend:        { bg: 'linear-gradient(135deg, rgba(245,158,11,0.1) 0%, #0A0A0A 60%, rgba(245,158,11,0.06) 100%)',                                 label: 'Legend Aura',      labelColor: 'rgba(245,158,11,0.65)'  },
+    'elite-aurora':{ bg: 'linear-gradient(135deg, rgba(124,58,237,0.15) 0%, rgba(29,158,117,0.1) 50%, rgba(245,158,11,0.12) 100%)',                   label: 'Elite Aurora',     labelColor: 'rgba(245,158,11,0.75)'  },
+    transcendent:  { bg: 'linear-gradient(135deg, rgba(124,58,237,0.28) 0%, #050510 40%, rgba(255,215,0,0.1) 100%)',                                  label: 'TRANSCENDENT',    labelColor: 'rgba(255,215,0,0.65)'   },
   }
   const cfg = configs[id] || configs.default
   return (
@@ -194,7 +195,7 @@ export default function CustomizeProfile({
                       <div style={{ flex: 1 }}>
                         <div style={{ fontSize: 14, fontWeight: 700, color: isEarned ? 'var(--text)' : 'var(--text-tertiary)' }}>{banner.label}</div>
                         <div style={{ fontSize: 11, color: isEarned ? 'var(--text-tertiary)' : '#F87171', marginTop: 2 }}>
-                          {isEarned ? '✓ Unlocked' : `🔒 ${banner.description}`}
+                          {isEarned ? 'Unlocked' : <><Glyph name="lock" size={11} style={{ verticalAlign: -1, marginRight: 4 }} />{banner.description}</>}
                         </div>
                       </div>
                       {isSelected && (
@@ -242,15 +243,15 @@ export default function CustomizeProfile({
                       transition: 'all 0.2s',
                     }}
                   >
-                    <div style={{ width: 38, height: 38, borderRadius: 10, background: `${title.color}18`, border: `1px solid ${title.color}30`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, fontSize: 18 }}>
-                      {TITLE_EMOJI[title.id] || '🏅'}
+                    <div style={{ width: 38, height: 38, borderRadius: 10, background: `${title.color}18`, border: `1px solid ${title.color}30`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, color: title.color }}>
+                      <Glyph name={TITLE_GLYPH[title.id] || 'medal'} size={19} />
                     </div>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontSize: 14, fontWeight: 800, color: isEarned ? title.color : 'var(--text-tertiary)', letterSpacing: title.id === 'transcendent' ? 1 : 0 }}>
                         {title.label}
                       </div>
                       <div style={{ fontSize: 11, color: isEarned ? 'var(--text-tertiary)' : '#F87171', marginTop: 2 }}>
-                        {isEarned ? 'Earned' : `🔒 ${title.description}`}
+                        {isEarned ? 'Earned' : <><Glyph name="lock" size={11} style={{ verticalAlign: -1, marginRight: 4 }} />{title.description}</>}
                       </div>
                     </div>
                     {isSelected ? (

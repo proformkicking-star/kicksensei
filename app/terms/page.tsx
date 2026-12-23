@@ -20,14 +20,14 @@ export default function Terms() {
       <p style={s.date}>Last updated: November 18, 2026</p>
 
       <div style={s.box}>
-        <strong>Summary:</strong> KickSensei is a football kicking analytics platform. By using it you agree to these terms. Key points: you must be 13+, subscriptions auto-renew, AI analysis is not medical or professional coaching advice, and your uploaded content belongs to you. Read the full terms below.
+        <strong>Summary:</strong> ProForm AI Lab is a football kicking analytics platform. By using it you agree to these terms. Key points: you must be 13+, subscriptions auto-renew, AI analysis is not medical or professional coaching advice, and your uploaded content belongs to you. Read the full terms below.
       </div>
       <br />
 
       <section style={s.section}>
         <h2 style={s.h2}>1. Acceptance of Terms</h2>
         <p style={s.p}>
-          These Terms of Service ("Terms") constitute a legally binding agreement between you ("User," "you," or "your") and KickSensei ("Company," "we," "us," or "our") governing your access to and use of the KickSensei application, website, and all related services (collectively, the "Service").
+          These Terms of Service ("Terms") constitute a legally binding agreement between you ("User," "you," or "your") and ProForm AI Lab ("Company," "we," "us," or "our") governing your access to and use of the ProForm AI Lab application, website, and all related services (collectively, the "Service").
         </p>
         <p style={s.p}>
           By creating an account, clicking "I agree," or otherwise accessing or using the Service, you confirm that you have read, understood, and agree to be bound by these Terms and our Privacy Policy. If you do not agree to these Terms in their entirety, you must not access or use the Service.
@@ -46,7 +46,7 @@ export default function Terms() {
           If you are between 13 and 17 years of age (or the applicable age of majority in your jurisdiction), you represent that your parent or legal guardian has reviewed these Terms and the Privacy Policy, consents to your use of the Service, and accepts these Terms on your behalf. Parents and guardians who consent on behalf of a minor accept full responsibility for that minor's use of the Service.
         </p>
         <p style={s.p}>
-          We do not knowingly collect information from children under 13. If we learn that a user is under 13, we will promptly delete their account and data. If you believe a child under 13 has created an account, please contact us immediately at <a href="mailto:support@kicksensei.app" style={s.link}>support@kicksensei.app</a>.
+          We do not knowingly collect information from children under 13. If we learn that a user is under 13, we will promptly delete their account and data. If you believe a child under 13 has created an account, please contact us immediately at <a href="mailto:support@proformailab.app" style={s.link}>support@proformailab.app</a>.
         </p>
         <p style={s.p}>
           The Service is intended for users located in the United States. We make no representation that the Service is appropriate or available in other locations.
@@ -76,7 +76,7 @@ export default function Terms() {
       <section style={s.section}>
         <h2 style={s.h2}>4. Subscription Plans and Billing</h2>
         <p style={s.p}>
-          KickSensei offers the following subscription tiers:
+          ProForm AI Lab offers the following subscription tiers:
         </p>
         <ul style={s.ul}>
           <li style={s.li}><strong>Free:</strong> 5 AI analyses per month, text-only feedback</li>
@@ -111,7 +111,7 @@ export default function Terms() {
           We may, at our sole discretion, issue a refund or credit in cases where: (a) there was a verified billing error on our part; (b) the Service was materially unavailable for an extended period due to our fault; or (c) you are entitled to a refund under applicable consumer protection law.
         </p>
         <p style={s.p}>
-          To request a refund, contact us within 14 days of the charge at <a href="mailto:support@kicksensei.app" style={s.link}>support@kicksensei.app</a> with your account email and the reason for the request. Refund requests are evaluated on a case-by-case basis.
+          To request a refund, contact us within 14 days of the charge at <a href="mailto:support@proformailab.app" style={s.link}>support@proformailab.app</a> with your account email and the reason for the request. Refund requests are evaluated on a case-by-case basis.
         </p>
         <p style={s.p}>
           If you purchased a subscription through the Apple App Store or Google Play Store, refunds are subject to their respective policies and must be requested through those platforms.
@@ -151,7 +151,7 @@ export default function Terms() {
           <strong>Ownership:</strong> You retain full ownership of your User Content. We do not claim ownership of anything you upload.
         </p>
         <p style={s.p}>
-          <strong>License to Us:</strong> By uploading User Content, you grant KickSensei a non-exclusive, royalty-free, worldwide license to store, process, display, and transmit your User Content solely for the purpose of providing and improving the Service to you. This license terminates when you delete the content or your account.
+          <strong>License to Us:</strong> By uploading User Content, you grant ProForm AI Lab a non-exclusive, royalty-free, worldwide license to store, process, display, and transmit your User Content solely for the purpose of providing and improving the Service to you. This license terminates when you delete the content or your account.
         </p>
         <p style={s.p}>
           <strong>Your Representations:</strong> You represent and warrant that: (a) you own or have the necessary rights to upload the User Content; (b) the User Content does not violate any third-party rights; (c) you have obtained any necessary consents from individuals appearing in videos or images (including, for minors, consent from a parent or guardian); and (d) the User Content complies with these Terms and all applicable laws.
@@ -167,13 +167,13 @@ export default function Terms() {
       <section style={s.section}>
         <h2 style={s.h2}>8. AI Analysis — Important Disclaimer</h2>
         <p style={s.p}>
-          KickSensei uses artificial intelligence to analyze kicking technique and provide performance feedback. You acknowledge and agree that:
+          ProForm AI Lab uses artificial intelligence to analyze kicking technique and provide performance feedback. You acknowledge and agree that:
         </p>
         <ul style={s.ul}>
           <li style={s.li}>AI analysis is provided for <strong>informational and training reference purposes only</strong> and does not constitute professional sports coaching, athletic training, or medical advice</li>
           <li style={s.li}>AI-generated feedback may be inaccurate, incomplete, or not applicable to your specific situation</li>
           <li style={s.li}>AI analysis is not a substitute for guidance from qualified coaches, trainers, or medical professionals</li>
-          <li style={s.li}>KickSensei is not liable for any injury, harm, loss of performance, or adverse outcome resulting from reliance on AI-generated analysis or recommendations</li>
+          <li style={s.li}>ProForm AI Lab is not liable for any injury, harm, loss of performance, or adverse outcome resulting from reliance on AI-generated analysis or recommendations</li>
           <li style={s.li}>You are solely responsible for how you use or apply the feedback provided by the Service</li>
           <li style={s.li}>Analysis results may vary based on video quality, lighting, angle, and other factors outside our control</li>
           <li style={s.li}>The AI models used to power analysis may be updated or changed at any time, which may affect result consistency</li>
@@ -186,10 +186,10 @@ export default function Terms() {
       <section style={s.section}>
         <h2 style={s.h2}>9. Recruiting Profile and Leaderboard</h2>
         <p style={s.p}>
-          Pro plan users may generate a recruiting profile and appear on the KickSensei leaderboard. By enabling these features, you consent to your username, performance stats, and recruiting profile being visible to other users or, in the case of public recruiting profiles, to any person with the link.
+          Pro plan users may generate a recruiting profile and appear on the ProForm AI Lab leaderboard. By enabling these features, you consent to your username, performance stats, and recruiting profile being visible to other users or, in the case of public recruiting profiles, to any person with the link.
         </p>
         <p style={s.p}>
-          KickSensei does not guarantee that any recruiting profile will be viewed by college programs, scouts, or coaches, nor does it guarantee any athletic opportunity or outcome. Recruiting profiles are tools for self-promotion only; we make no warranty as to their effectiveness.
+          ProForm AI Lab does not guarantee that any recruiting profile will be viewed by college programs, scouts, or coaches, nor does it guarantee any athletic opportunity or outcome. Recruiting profiles are tools for self-promotion only; we make no warranty as to their effectiveness.
         </p>
         <p style={s.p}>
           You may request removal from the leaderboard or set your recruiting profile to private at any time through your account settings.
@@ -199,7 +199,7 @@ export default function Terms() {
       <section style={s.section}>
         <h2 style={s.h2}>10. Intellectual Property</h2>
         <p style={s.p}>
-          The Service, including its design, software, AI models, algorithms, text, graphics, logos, and all other content created by us, is owned by KickSensei and protected by U.S. and international intellectual property laws.
+          The Service, including its design, software, AI models, algorithms, text, graphics, logos, and all other content created by us, is owned by ProForm AI Lab and protected by U.S. and international intellectual property laws.
         </p>
         <p style={s.p}>
           We grant you a limited, non-exclusive, non-transferable, revocable license to access and use the Service for your personal, non-commercial use, subject to these Terms.
@@ -208,14 +208,14 @@ export default function Terms() {
           You may not copy, reproduce, distribute, create derivative works from, publicly display, or exploit any portion of the Service without our prior written permission.
         </p>
         <p style={s.p}>
-          The KickSensei name, logo, and related marks are trademarks of KickSensei. You may not use our trademarks without our prior written consent.
+          The ProForm AI Lab name, logo, and related marks are trademarks of ProForm AI Lab. You may not use our trademarks without our prior written consent.
         </p>
       </section>
 
       <section style={s.section}>
         <h2 style={s.h2}>11. Third-Party Services and Links</h2>
         <p style={s.p}>
-          The Service integrates with third-party services including Supabase (database and authentication), Stripe (payments), Anthropic (AI analysis), and Vercel (hosting). Your use of these services through KickSensei is subject to their respective terms of service and privacy policies, in addition to these Terms.
+          The Service integrates with third-party services including Supabase (database and authentication), Stripe (payments), Anthropic (AI analysis), and Vercel (hosting). Your use of these services through ProForm AI Lab is subject to their respective terms of service and privacy policies, in addition to these Terms.
         </p>
         <p style={s.p}>
           The Service may contain links to third-party websites. We do not endorse, control, or assume responsibility for the content or practices of any third-party sites. Visiting external links is at your own risk.
@@ -225,7 +225,7 @@ export default function Terms() {
       <section style={s.section}>
         <h2 style={s.h2}>12. Disclaimer of Warranties</h2>
         <p style={s.p}>
-          THE SERVICE IS PROVIDED "AS IS" AND "AS AVAILABLE" WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED. TO THE FULLEST EXTENT PERMITTED BY LAW, KICKSENSEI EXPRESSLY DISCLAIMS ALL WARRANTIES, INCLUDING BUT NOT LIMITED TO IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, TITLE, AND NON-INFRINGEMENT.
+          THE SERVICE IS PROVIDED "AS IS" AND "AS AVAILABLE" WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED. TO THE FULLEST EXTENT PERMITTED BY LAW, PROFORM AI LAB EXPRESSLY DISCLAIMS ALL WARRANTIES, INCLUDING BUT NOT LIMITED TO IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, TITLE, AND NON-INFRINGEMENT.
         </p>
         <p style={s.p}>
           WE DO NOT WARRANT THAT: (A) THE SERVICE WILL BE UNINTERRUPTED, TIMELY, SECURE, OR ERROR-FREE; (B) ANY ERRORS WILL BE CORRECTED; (C) THE RESULTS OBTAINED FROM USE OF THE SERVICE WILL BE ACCURATE OR RELIABLE; OR (D) THE SERVICE WILL MEET YOUR REQUIREMENTS OR EXPECTATIONS.
@@ -238,10 +238,10 @@ export default function Terms() {
       <section style={s.section}>
         <h2 style={s.h2}>13. Limitation of Liability</h2>
         <p style={s.p}>
-          TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, IN NO EVENT SHALL KICKSENSEI, ITS OFFICERS, DIRECTORS, EMPLOYEES, AGENTS, OR LICENSORS BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, PUNITIVE, OR EXEMPLARY DAMAGES, INCLUDING BUT NOT LIMITED TO LOSS OF PROFITS, LOSS OF DATA, LOSS OF GOODWILL, PERSONAL INJURY, OR PROPERTY DAMAGE, ARISING OUT OF OR RELATED TO YOUR USE OF OR INABILITY TO USE THE SERVICE, EVEN IF WE HAVE BEEN ADVISED OF THE POSSIBILITY OF SUCH DAMAGES.
+          TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, IN NO EVENT SHALL PROFORM AI LAB, ITS OFFICERS, DIRECTORS, EMPLOYEES, AGENTS, OR LICENSORS BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, PUNITIVE, OR EXEMPLARY DAMAGES, INCLUDING BUT NOT LIMITED TO LOSS OF PROFITS, LOSS OF DATA, LOSS OF GOODWILL, PERSONAL INJURY, OR PROPERTY DAMAGE, ARISING OUT OF OR RELATED TO YOUR USE OF OR INABILITY TO USE THE SERVICE, EVEN IF WE HAVE BEEN ADVISED OF THE POSSIBILITY OF SUCH DAMAGES.
         </p>
         <p style={s.p}>
-          IN ANY EVENT, KICKSENSEI'S TOTAL CUMULATIVE LIABILITY TO YOU FOR ANY AND ALL CLAIMS ARISING OUT OF OR RELATED TO THESE TERMS OR THE SERVICE SHALL NOT EXCEED THE GREATER OF: (A) THE TOTAL AMOUNT YOU PAID TO KICKSENSEI IN THE TWELVE (12) MONTHS IMMEDIATELY PRECEDING THE CLAIM; OR (B) ONE HUNDRED U.S. DOLLARS ($100.00).
+          IN ANY EVENT, PROFORM AI LAB'S TOTAL CUMULATIVE LIABILITY TO YOU FOR ANY AND ALL CLAIMS ARISING OUT OF OR RELATED TO THESE TERMS OR THE SERVICE SHALL NOT EXCEED THE GREATER OF: (A) THE TOTAL AMOUNT YOU PAID TO PROFORM AI LAB IN THE TWELVE (12) MONTHS IMMEDIATELY PRECEDING THE CLAIM; OR (B) ONE HUNDRED U.S. DOLLARS ($100.00).
         </p>
         <p style={s.p}>
           These limitations apply regardless of the theory of liability (contract, tort, statute, or otherwise) and even if a limited remedy fails of its essential purpose. Some jurisdictions do not allow certain liability limitations, so these may not apply to you in full.
@@ -251,7 +251,7 @@ export default function Terms() {
       <section style={s.section}>
         <h2 style={s.h2}>14. Indemnification</h2>
         <p style={s.p}>
-          You agree to indemnify, defend, and hold harmless KickSensei and its officers, directors, employees, and agents from and against any claims, liabilities, damages, losses, and expenses (including reasonable attorneys' fees) arising out of or in any way related to:
+          You agree to indemnify, defend, and hold harmless ProForm AI Lab and its officers, directors, employees, and agents from and against any claims, liabilities, damages, losses, and expenses (including reasonable attorneys' fees) arising out of or in any way related to:
         </p>
         <ul style={s.ul}>
           <li style={s.li}>Your use of or access to the Service</li>
@@ -304,13 +304,13 @@ export default function Terms() {
       <section style={s.section}>
         <h2 style={s.h2}>18. Dispute Resolution and Arbitration</h2>
         <p style={s.p}>
-          <strong>Informal Resolution First:</strong> Before initiating any formal proceeding, you agree to contact us at <a href="mailto:support@kicksensei.app" style={s.link}>support@kicksensei.app</a> and give us 30 days to attempt informal resolution of any dispute.
+          <strong>Informal Resolution First:</strong> Before initiating any formal proceeding, you agree to contact us at <a href="mailto:support@proformailab.app" style={s.link}>support@proformailab.app</a> and give us 30 days to attempt informal resolution of any dispute.
         </p>
         <p style={s.p}>
           <strong>Binding Arbitration:</strong> If informal resolution fails, any dispute, claim, or controversy arising out of or relating to these Terms or the Service shall be resolved by binding arbitration administered by the American Arbitration Association (AAA) under its Consumer Arbitration Rules, rather than in court. The arbitration shall take place in Florida or remotely.
         </p>
         <p style={s.p}>
-          <strong>Class Action Waiver:</strong> YOU AND KICKSENSEI AGREE THAT EACH MAY BRING CLAIMS AGAINST THE OTHER ONLY IN YOUR OR ITS INDIVIDUAL CAPACITY, AND NOT AS A PLAINTIFF OR CLASS MEMBER IN ANY PURPORTED CLASS OR REPRESENTATIVE PROCEEDING. This waiver applies to both arbitration and court proceedings where arbitration does not apply.
+          <strong>Class Action Waiver:</strong> YOU AND PROFORM AI LAB AGREE THAT EACH MAY BRING CLAIMS AGAINST THE OTHER ONLY IN YOUR OR ITS INDIVIDUAL CAPACITY, AND NOT AS A PLAINTIFF OR CLASS MEMBER IN ANY PURPORTED CLASS OR REPRESENTATIVE PROCEEDING. This waiver applies to both arbitration and court proceedings where arbitration does not apply.
         </p>
         <p style={s.p}>
           <strong>Exceptions:</strong> Either party may seek injunctive or other equitable relief in court to prevent irreparable harm, and small claims court matters remain available. The Federal Arbitration Act governs the interpretation and enforcement of this section.
@@ -320,7 +320,7 @@ export default function Terms() {
       <section style={s.section}>
         <h2 style={s.h2}>19. General Provisions</h2>
         <p style={s.p}>
-          <strong>Entire Agreement:</strong> These Terms, together with our Privacy Policy, constitute the entire agreement between you and KickSensei regarding the Service and supersede all prior agreements, representations, or understandings.
+          <strong>Entire Agreement:</strong> These Terms, together with our Privacy Policy, constitute the entire agreement between you and ProForm AI Lab regarding the Service and supersede all prior agreements, representations, or understandings.
         </p>
         <p style={s.p}>
           <strong>Severability:</strong> If any provision of these Terms is found to be invalid or unenforceable, that provision will be modified to the minimum extent necessary to make it enforceable, and the remaining provisions will continue in full force and effect.
@@ -345,8 +345,8 @@ export default function Terms() {
           If you have questions about these Terms, please contact us:
         </p>
         <ul style={s.ul}>
-          <li style={s.li}>Email: <a href="mailto:support@kicksensei.app" style={s.link}>support@kicksensei.app</a></li>
-          <li style={s.li}>Website: <a href="https://kicksensei.vercel.app" style={s.link}>kicksensei.vercel.app</a></li>
+          <li style={s.li}>Email: <a href="mailto:support@proformailab.app" style={s.link}>support@proformailab.app</a></li>
+          <li style={s.li}>Website: <a href="https://proformailab.app" style={s.link}>proformailab.app</a></li>
         </ul>
       </section>
     </div>

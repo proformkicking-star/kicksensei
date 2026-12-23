@@ -187,7 +187,7 @@ export default function Onboarding() {
   if (step === 7) {
     return (
       <div className="onboarding-wrap">
-      <HeroBackground top={340} />
+      <HeroBackground />
         {showConfetti && <Confetti />}
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '40px 24px', textAlign: 'center', gap: 24 }}>
           <div style={{
@@ -225,7 +225,7 @@ export default function Onboarding() {
 
   return (
     <div className="onboarding-wrap">
-      <HeroBackground top={340} />
+      <HeroBackground />
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', padding: '0 0 40px' }}>
 
         {step > 1 && step < 7 && <StepHeader currentStep={step} />}
@@ -246,7 +246,7 @@ export default function Onboarding() {
               </svg>
             </div>
             <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 32, fontWeight: 900, color: 'var(--text)', letterSpacing: 0.5, marginBottom: 10, lineHeight: 1.1 }}>
-              Welcome to<br /><span style={{ color: 'var(--primary)' }}>KickSensei</span>
+              Welcome to<br /><span style={{ color: 'var(--primary)' }}>ProForm AI Lab</span>
             </h1>
             <p style={{ fontSize: 16, color: 'var(--text-secondary)', lineHeight: 1.6, marginBottom: 28, maxWidth: 280 }}>
               AI-powered kicking analysis. Here's how it works:

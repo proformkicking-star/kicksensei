@@ -61,7 +61,7 @@ export async function POST(req: NextRequest) {
       line_items: [{
         price_data: {
           currency: 'usd',
-          product_data: { name: `KickSensei ${config.name}` },
+          product_data: { name: `ProForm AI Lab ${config.name}` },
           unit_amount: config.amount,
           recurring: { interval: config.interval },
         },

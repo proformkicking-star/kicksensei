@@ -1,4 +1,5 @@
 'use client'
+import Glyph from '@/components/ui/Glyph'
 import { useEffect, useState, useRef } from 'react'
 import { Logo } from '@/components/ui'
 import { useRouter } from 'next/navigation'
@@ -31,7 +32,7 @@ function UserLookup({ token }: { token: string }) {
 
   return (
     <div style={{ maxWidth: 700, width: '100%', margin: '24px 0 8px', fontFamily: 'var(--font-body)' }}>
-      <div style={{ fontSize: 12, color: `${B2}50`, letterSpacing: 3, marginBottom: 10 }}>◈ USER DIAGNOSTICS — LIVE LOOKUP</div>
+      <div style={{ fontSize: 12, color: `${B2}50`, letterSpacing: 3, marginBottom: 10 }}>USER DIAGNOSTICS — LIVE LOOKUP</div>
 
       <div style={{ display: 'flex', gap: 8 }}>
         <input
@@ -60,7 +61,7 @@ function UserLookup({ token }: { token: string }) {
 
       {err && (
         <div style={{ marginTop: 10, padding: '8px 14px', border: `1px solid ${R}40`, background: `${R}08`, color: R, fontSize: 11, letterSpacing: 1 }}>
-          ⚠ {err}
+          <Glyph name="alert" size={12} style={{ verticalAlign: -2, marginRight: 5 }} />{err}
         </div>
       )}
 
@@ -76,16 +77,16 @@ function UserLookup({ token }: { token: string }) {
           {/* Flags — show first, most important */}
           {result.flags?.length > 0 && (
             <div style={{ border: `1px solid ${R}50`, background: `${R}08`, padding: '10px 14px' }}>
-              <div style={{ fontSize: 12, color: R, letterSpacing: 3, marginBottom: 6 }}>◈ FLAGS</div>
+              <div style={{ fontSize: 12, color: R, letterSpacing: 3, marginBottom: 6 }}>FLAGS</div>
               {result.flags.map((f: string, i: number) => (
-                <div key={i} style={{ fontSize: 11, color: R, letterSpacing: 0.5, lineHeight: 1.7 }}>⚠ {f}</div>
+                <div key={i} style={{ fontSize: 11, color: R, letterSpacing: 0.5, lineHeight: 1.7 }}><Glyph name="alert" size={12} style={{ verticalAlign: -2, marginRight: 5 }} />{f}</div>
               ))}
             </div>
           )}
 
           {/* Analyze page simulation */}
           <div style={{ border: `1px solid ${B2}25`, background: `${B2}05`, padding: '10px 14px' }}>
-            <div style={{ fontSize: 12, color: `${B2}60`, letterSpacing: 3, marginBottom: 8 }}>◈ ANALYZE PAGE — WHAT THIS USER SEES RIGHT NOW</div>
+            <div style={{ fontSize: 12, color: `${B2}60`, letterSpacing: 3, marginBottom: 8 }}>ANALYZE PAGE — WHAT THIS USER SEES RIGHT NOW</div>
             <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
               {[
                 { label: 'PLAN', value: result.analyzePageSimulation.plan.toUpperCase(), accent: result.analyzePageSimulation.isPro ? G2 : W },
@@ -104,7 +105,7 @@ function UserLookup({ token }: { token: string }) {
           {/* Auth + Profile */}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
             <div style={{ border: `1px solid ${B2}20`, background: `${B2}04`, padding: '10px 14px' }}>
-              <div style={{ fontSize: 12, color: `${B2}50`, letterSpacing: 3, marginBottom: 6 }}>◈ AUTH USER</div>
+              <div style={{ fontSize: 12, color: `${B2}50`, letterSpacing: 3, marginBottom: 6 }}>AUTH USER</div>
               {[
                 ['ID', result.authUser.id?.slice(0, 16) + '…'],
                 ['EMAIL', result.authUser.email],
@@ -120,7 +121,7 @@ function UserLookup({ token }: { token: string }) {
             </div>
 
             <div style={{ border: `1px solid ${B2}20`, background: `${B2}04`, padding: '10px 14px' }}>
-              <div style={{ fontSize: 12, color: `${B2}50`, letterSpacing: 3, marginBottom: 6 }}>◈ STRIPE</div>
+              <div style={{ fontSize: 12, color: `${B2}50`, letterSpacing: 3, marginBottom: 6 }}>STRIPE</div>
               {result.stripe ? (
                 result.stripe.error ? (
                   <div style={{ fontSize: 12, color: R }}>Stripe error: {result.stripe.error}</div>
@@ -144,7 +145,7 @@ function UserLookup({ token }: { token: string }) {
           {/* Raw profile */}
           <details style={{ border: `1px solid ${B2}15`, background: `${B2}03` }}>
             <summary style={{ padding: '8px 14px', fontSize: 12, color: `${B2}40`, letterSpacing: 2, cursor: 'pointer', listStyle: 'none' }}>
-              ◈ RAW PROFILE ROW
+              RAW PROFILE ROW
             </summary>
             <pre style={{ margin: 0, padding: '10px 14px', fontSize: 12, color: `${B2}70`, overflowX: 'auto', lineHeight: 1.6 }}>
               {JSON.stringify(result.profile, null, 2)}
@@ -329,23 +330,23 @@ export default function AdminDashboard() {
   ] : []
 
   const tickItems = context ? [
-    `◈ TOTAL USERS: ${context.totalUsers}`,
-    `◈ MRR: $${context.mrr}`,
-    `◈ NEW REGISTRATIONS (8H): ${context.newSignupsOvernight}`,
-    `◈ PAYING SUBSCRIBERS: ${context.payingSubscribers}`,
-    `◈ CONVERSION RATE: ${context.conversionRate}%`,
-    `◈ TOTAL ANALYSES: ${context.totalAnalyses}`,
-    `◈ DORMANT USERS: ${context.dormantCount}`,
-    ...(context.topActiveUsers[0] ? [`◈ TOP PERFORMER: ${context.topActiveUsers[0].name.toUpperCase()} — ${context.topActiveUsers[0].kickCount} KICKS`] : []),
-    ...(context.mostPopularKickType ? [`◈ MOST ANALYZED KICK: ${context.mostPopularKickType.toUpperCase()}`] : []),
-    `◈ SYSTEM STATUS: ALL SYSTEMS NOMINAL`,
-    `◈ AI ENGINE: ONLINE`,
+    `TOTAL USERS: ${context.totalUsers}`,
+    `MRR: $${context.mrr}`,
+    `NEW REGISTRATIONS (8H): ${context.newSignupsOvernight}`,
+    `PAYING SUBSCRIBERS: ${context.payingSubscribers}`,
+    `CONVERSION RATE: ${context.conversionRate}%`,
+    `TOTAL ANALYSES: ${context.totalAnalyses}`,
+    `DORMANT USERS: ${context.dormantCount}`,
+    ...(context.topActiveUsers[0] ? [`TOP PERFORMER: ${context.topActiveUsers[0].name.toUpperCase()} — ${context.topActiveUsers[0].kickCount} KICKS`] : []),
+    ...(context.mostPopularKickType ? [`MOST ANALYZED KICK: ${context.mostPopularKickType.toUpperCase()}`] : []),
+    `SYSTEM STATUS: ALL SYSTEMS NOMINAL`,
+    `AI ENGINE: ONLINE`,
   ] : [
-    '◈ KICKSENSEI JARVIS SYSTEM ONLINE',
-    '◈ ALL SYSTEMS NOMINAL',
-    '◈ AWAITING BRIEFING REQUEST',
-    '◈ AI ENGINE ACTIVE',
-    '◈ KICKING ANALYTICS PLATFORM READY',
+    'PROFORM AI LAB JARVIS SYSTEM ONLINE',
+    'ALL SYSTEMS NOMINAL',
+    'AWAITING BRIEFING REQUEST',
+    'AI ENGINE ACTIVE',
+    'KICKING ANALYTICS PLATFORM READY',
   ]
   const tickStr = [...tickItems, ...tickItems].join('         ')
 
@@ -416,7 +417,7 @@ export default function AdminDashboard() {
           }} />
           <div>
             <div style={{ fontSize:12, color:B, letterSpacing:4, fontWeight:700, textShadow:`0 0 8px ${B}60` }}>
-              KICKSENSEI JARVIS SYSTEM
+              PROFORM AI LAB JARVIS SYSTEM
             </div>
             <div style={{ fontSize: 11, color:`${B}40`, letterSpacing:3, marginTop:1 }}>
               ADVANCED KICKING INTELLIGENCE PLATFORM
@@ -442,7 +443,7 @@ export default function AdminDashboard() {
             border:`1px solid ${B}18`, cursor:'pointer',
             letterSpacing:2, padding:'5px 12px', fontFamily: 'var(--font-body)',
           }}>
-            ◂ EXIT
+            EXIT
           </button>
         </div>
       </div>
@@ -465,7 +466,7 @@ export default function AdminDashboard() {
             ? cards.map(c => <HudCard key={c.label} label={c.label} value={c.value} accent={c.accent} />)
             : (
               <div style={{ padding:'12px 20px', border:`1px solid ${B}15`, background:`${B}04`, fontSize: 12, color:`${B}40`, letterSpacing:3 }}>
-                ◈ TAP REACTOR TO INITIALIZE BRIEFING
+                TAP REACTOR TO INITIALIZE BRIEFING
               </div>
             )
           }
@@ -682,7 +683,7 @@ export default function AdminDashboard() {
             color:'rgba(255,80,80,0.9)',
             fontSize:11, letterSpacing:1,
           }}>
-            ⚠ SYSTEM ERROR: {error}
+            <Glyph name="alert" size={12} style={{ verticalAlign: -2, marginRight: 5 }} />SYSTEM ERROR: {error}
           </div>
         )}
 
@@ -752,7 +753,7 @@ export default function AdminDashboard() {
                 onMouseEnter={e => { (e.target as HTMLElement).style.borderColor = B; (e.target as HTMLElement).style.color = '#fff' }}
                 onMouseLeave={e => { (e.target as HTMLElement).style.borderColor = `${B}50`; (e.target as HTMLElement).style.color = B }}
               >
-                <span style={{ fontSize:14 }}>▶</span> CLICK TO HEAR BRIEFING
+                <Glyph name="play" size={12} /> CLICK TO HEAR BRIEFING
               </button>
             )}
           </div>

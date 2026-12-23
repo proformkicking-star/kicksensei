@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { PAID_PLANS } from '@/lib/plans'
 
-const SYSTEM_PROMPT = `You are a college football recruiting expert for kickers and punters, integrated into the KickSensei app.
+const SYSTEM_PROMPT = `You are a college football recruiting expert for kickers and punters, integrated into the ProForm AI Lab app.
 
 Your ONLY topics are:
 - Coach outreach strategy and timing

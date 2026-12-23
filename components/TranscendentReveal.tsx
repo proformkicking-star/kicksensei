@@ -70,7 +70,7 @@ export default function TranscendentReveal({ onDone }: { onDone: () => void }) {
 
       <div style={{ position: 'relative', zIndex: 2, textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 28 }}>
         <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: 5, color: 'rgba(255,255,255,0.4)', textTransform: 'uppercase' }}>
-          ✦ &nbsp; Ultra Secret Unlocked &nbsp; ✦
+          Ultra Secret Unlocked
         </div>
 
         {/* Big badge */}
@@ -90,7 +90,7 @@ export default function TranscendentReveal({ onDone }: { onDone: () => void }) {
             TRANSCENDENT
           </div>
           <div style={{ fontSize: 15, color: 'rgba(255,255,255,0.45)', marginTop: 10, letterSpacing: 0.5 }}>
-            Top 3 · OVR 95+ · The rarest status in KickSensei
+            Top 3 · OVR 95+ · The rarest status in ProForm AI Lab
           </div>
         </div>
 

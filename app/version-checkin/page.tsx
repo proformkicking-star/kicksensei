@@ -1,16 +1,16 @@
 'use client'
 import { useEffect, useState } from 'react'
-import { Logo, HeroBackground } from '@/components/ui'
+import { Logo, HeroBackground, Glyph, type GlyphName } from '@/components/ui'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 
 const CURRENT_APP_VERSION = '2.0'
 
-const WHATS_NEW = [
-  { icon: '⚡', title: 'Bottom navigation', desc: 'Switch between Home, My Kicks, Progress, and Ranks from the nav bar.' },
-  { icon: '✦', title: 'Electric neon design', desc: 'Dark space background with electric blue accents — focused and sharp.' },
-  { icon: '🎯', title: 'AI Coach Chat history', desc: 'Your conversations with Coach are now saved — pick up where you left off.' },
-  { icon: '📊', title: 'Season 2 leaderboard', desc: 'Fresh rankings this season. Everyone starts equal — go earn your rank.' },
+const WHATS_NEW: { icon: GlyphName; title: string; desc: string }[] = [
+  { icon: 'bolt', title: 'Bottom navigation', desc: 'Switch between Home, My Kicks, Progress, and Ranks from the nav bar.' },
+  { icon: 'layers', title: 'Electric neon design', desc: 'Dark space background with electric blue accents — focused and sharp.' },
+  { icon: 'chat', title: 'AI Coach Chat history', desc: 'Your conversations with Coach are now saved — pick up where you left off.' },
+  { icon: 'chart', title: 'Season 2 leaderboard', desc: 'Fresh rankings this season. Everyone starts equal — go earn your rank.' },
 ]
 
 export default function VersionCheckin() {
@@ -38,14 +38,14 @@ export default function VersionCheckin() {
       minHeight: '100vh', background: 'var(--bg)', display: 'flex', flexDirection: 'column',
       maxWidth: 430, margin: '0 auto', padding: '0 0 40px', position: 'relative', isolation: 'isolate',
     }}>
-      <HeroBackground top={320} />
+      <HeroBackground />
       <div style={{ padding: '56px 24px 32px', textAlign: 'center' }}>
         <div style={{ marginBottom: 20 }}><Logo href={null} size={30} /></div>
         <span className="pf-badge" style={{ marginTop: 0, marginBottom: 20, textTransform: 'uppercase', letterSpacing: 2, fontSize: 13 }}>
           Version {CURRENT_APP_VERSION}
         </span>
         <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 34, fontWeight: 900, color: 'var(--text)', lineHeight: 1.05, marginBottom: 12, marginTop: 4 }}>
-          KickSensei<br />just got sharper.
+          ProForm AI Lab<br />just got sharper.
         </h1>
         <p style={{ fontSize: 15, color: 'var(--text-secondary)', lineHeight: 1.6 }}>
           A few things you'll notice right away:
@@ -67,9 +67,9 @@ export default function VersionCheckin() {
               width: 44, height: 44, borderRadius: 12,
               background: 'var(--primary-subtle)', border: '1px solid var(--primary-border)',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
-              fontSize: 20, flexShrink: 0,
+              color: 'var(--primary-alt)', flexShrink: 0,
             }}>
-              {item.icon}
+              <Glyph name={item.icon} size={20} />
             </div>
             <div>
               <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)', marginBottom: 3 }}>{item.title}</div>

@@ -1,6 +1,6 @@
 'use client'
 import { useState, useEffect } from 'react'
-import { Logo, HeroBackground } from '@/components/ui'
+import { Logo, HeroBackground, Glyph } from '@/components/ui'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import { AUTH_METHODS, POST_LOGIN_PATH, oauthRedirectTo } from '@/lib/auth/config'
@@ -44,10 +44,10 @@ export default function Login() {
 
   return (
     <div className="auth-wrap">
-      <HeroBackground top={300} />
+      <HeroBackground />
       <div className="auth-logo"><Logo href={null} size={44} /></div>
       <div className="auth-card">
-        <div className="auth-title">Welcome to KickSensei</div>
+        <div className="auth-title">Welcome to <span style={{ whiteSpace: 'nowrap' }}>ProForm AI Lab</span></div>
         {error && <div className="error-msg">{error}</div>}
         {isPwa && (
           <div style={{ padding: '10px 14px', background: 'rgba(27,165,168,0.06)', border: '1px solid var(--primary-border)', borderRadius: 10, fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
@@ -68,8 +68,8 @@ export default function Login() {
         </p>
         {AUTH_METHODS.emailPassword && <EmailPasswordForm />}
       </div>
-      <a href="/install" style={{ fontSize: 13, color: 'var(--muted)', textDecoration: 'none' }}>
-        📱 Add to your home screen
+      <a href="/install" style={{ fontSize: 13, color: 'var(--muted)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 7 }}>
+        <Glyph name="phone" size={15} /> Add to your home screen
       </a>
     </div>
   )

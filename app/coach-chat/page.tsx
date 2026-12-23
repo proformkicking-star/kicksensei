@@ -1,6 +1,6 @@
 'use client'
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { HeroBackground } from '@/components/ui'
+import { HeroBackground, Glyph, type GlyphName } from '@/components/ui'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import AppShell from '@/components/AppShell'
@@ -27,12 +27,12 @@ const KICKER_STRETCHES = [
   { name: 'Ankle Circles + Calf Raises', instruction: '10 circles each direction, then 2×15 calf raises', duration: '2 sets', area: 'Ankle / Achilles' },
 ]
 
-const RECOVERY_PROTOCOL = [
-  { icon: '🧊', title: 'Ice', detail: 'Hip flexors and quad after heavy sessions — 10-15 min with a towel barrier. Do not ice more than 15 min at a time.' },
-  { icon: '🔥', title: 'Heat', detail: 'Lower back tightness (not acute pain) — 15-20 min heating pad. Helps loosen muscle tension between sessions.' },
-  { icon: '💧', title: 'Hydration', detail: '16-20 oz water within 30 min post-session. Kicking is explosive and short, but hydration still matters for muscle repair.' },
-  { icon: '🍗', title: 'Nutrition', detail: 'Protein within 2 hrs of kicking — chicken, Greek yogurt, or a shake. Supports muscle repair and keeps your body ready for the next session.' },
-  { icon: '😴', title: 'Sleep', detail: '8-9 hrs. Muscle memory consolidation and tissue repair both happen during deep sleep. Non-negotiable for improvement.' },
+const RECOVERY_PROTOCOL: { icon: GlyphName; title: string; detail: string }[] = [
+  { icon: 'snow', title: 'Ice', detail: 'Hip flexors and quad after heavy sessions — 10-15 min with a towel barrier. Do not ice more than 15 min at a time.' },
+  { icon: 'flame', title: 'Heat', detail: 'Lower back tightness (not acute pain) — 15-20 min heating pad. Helps loosen muscle tension between sessions.' },
+  { icon: 'drop', title: 'Hydration', detail: '16-20 oz water within 30 min post-session. Kicking is explosive and short, but hydration still matters for muscle repair.' },
+  { icon: 'utensils', title: 'Nutrition', detail: 'Protein within 2 hrs of kicking — chicken, Greek yogurt, or a shake. Supports muscle repair and keeps your body ready for the next session.' },
+  { icon: 'moon', title: 'Sleep', detail: '8-9 hrs. Muscle memory consolidation and tissue repair both happen during deep sleep. Non-negotiable for improvement.' },
 ]
 
 function getConsecutiveKickDays(kicks: any[]): number {
@@ -175,7 +175,7 @@ export default function CoachChat() {
     if (outcome) {
       return `Welcome. Your goal is to ${outcome.toLowerCase()}. I can map out exactly what that takes and build you a training plan. Where do you want to start?`
     }
-    return `Welcome to KickSensei. I'm your AI kicking coach. Ask me about technique, drills, or training.`
+    return `Welcome to ProForm AI Lab. I'm your AI kicking coach. Ask me about technique, drills, or training.`
   }
 
   useEffect(() => {
@@ -304,7 +304,7 @@ export default function CoachChat() {
 
   return (
     <div className="app" style={{ display: 'flex', flexDirection: 'column' }}>
-      <HeroBackground top={260} />
+      <HeroBackground />
       {/* Sidebar */}
       <ChatSidebar
         conversations={conversations}
@@ -323,7 +323,7 @@ export default function CoachChat() {
           </div>
           <div>
             <div style={{ fontFamily: 'var(--font-display)', fontSize: 24, fontWeight: 900, color: 'var(--text)', lineHeight: 1 }}>AI Coach</div>
-            <div style={{ fontSize: 12, color: 'var(--gold)', fontWeight: 700, letterSpacing: 1.5, textTransform: 'uppercase' }}>KickSensei</div>
+            <div style={{ fontSize: 12, color: 'var(--gold)', fontWeight: 700, letterSpacing: 1.5, textTransform: 'uppercase' }}>ProForm AI Lab</div>
           </div>
         </div>
         <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -342,8 +342,9 @@ export default function CoachChat() {
             background: activeView === v ? 'var(--primary-subtle)' : 'var(--surface-1)',
             color: activeView === v ? 'var(--primary-alt)' : 'var(--text-secondary)',
             fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'var(--font-body)', marginBottom: -1,
+            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7,
           }}>
-            {v === 'chat' ? '💬 Coach Chat' : '🔄 Recovery'}
+            <Glyph name={v === 'chat' ? 'chat' : 'refresh'} size={15} />{v === 'chat' ? 'Coach Chat' : 'Recovery'}
           </button>
         ))}
       </div>
@@ -467,7 +468,7 @@ export default function CoachChat() {
             <div style={{ display: 'flex', flexDirection: 'column' }}>
               {RECOVERY_PROTOCOL.map((r, i) => (
                 <div key={i} style={{ padding: '14px 20px', borderBottom: i < RECOVERY_PROTOCOL.length - 1 ? '1px solid var(--border)' : 'none', display: 'flex', gap: 14, alignItems: 'flex-start' }}>
-                  <div style={{ width: 32, height: 32, borderRadius: 8, background: 'var(--surface-2)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, fontSize: 16 }}>{r.icon}</div>
+                  <div style={{ width: 32, height: 32, borderRadius: 8, background: 'var(--surface-2)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, color: 'var(--primary-alt)' }}><Glyph name={r.icon} size={17} /></div>
                   <div style={{ flex: 1 }}>
                     <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)', marginBottom: 3 }}>{r.title}</div>
                     <div style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.55 }}>{r.detail}</div>
