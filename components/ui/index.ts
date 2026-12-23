@@ -1,0 +1,13 @@
+// ProFormAILab design system. Tokens and classes live in app/globals.css.
+export { default as Logo } from './Logo'
+export { default as HeroBackground } from './HeroBackground'
+export { default as ScoreRing } from './ScoreRing'
+export { default as StatCard } from './StatCard'
+export { default as Badge } from './Badge'
+export { default as ProgressBar } from './ProgressBar'
+export { default as Avatar } from './Avatar'
+export { default as SectionHeading } from './SectionHeading'
+export { default as PrimaryButton } from './PrimaryButton'
+export { default as BottomCTA } from './BottomCTA'
+export { default as Card } from './Card'
+export * from './Icons'

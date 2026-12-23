@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useState, useRef } from 'react'
+import { Logo } from '@/components/ui'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 
@@ -24,13 +25,13 @@ function UserLookup({ token }: { token: string }) {
   }
 
   const R = '#FF4444'
-  const G2 = '#00FF88'
-  const B2 = '#00D4FF'
-  const W = '#FFB800'
+  const G2 = '#4ADE80'
+  const B2 = '#2EC4C6'
+  const W = '#D4A017'
 
   return (
-    <div style={{ maxWidth: 700, width: '100%', margin: '24px 0 8px', fontFamily: 'monospace' }}>
-      <div style={{ fontSize: 8, color: `${B2}50`, letterSpacing: 3, marginBottom: 10 }}>◈ USER DIAGNOSTICS — LIVE LOOKUP</div>
+    <div style={{ maxWidth: 700, width: '100%', margin: '24px 0 8px', fontFamily: 'var(--font-body)' }}>
+      <div style={{ fontSize: 12, color: `${B2}50`, letterSpacing: 3, marginBottom: 10 }}>◈ USER DIAGNOSTICS — LIVE LOOKUP</div>
 
       <div style={{ display: 'flex', gap: 8 }}>
         <input
@@ -41,7 +42,7 @@ function UserLookup({ token }: { token: string }) {
           style={{
             flex: 1, background: `${B2}08`, border: `1px solid ${B2}30`,
             color: '#fff', padding: '8px 14px', fontSize: 12, letterSpacing: 1,
-            fontFamily: 'monospace', outline: 'none',
+            fontFamily: 'var(--font-body)', outline: 'none',
           }}
         />
         <button
@@ -49,8 +50,8 @@ function UserLookup({ token }: { token: string }) {
           disabled={loading}
           style={{
             background: 'transparent', border: `1px solid ${B2}50`, color: B2,
-            padding: '8px 18px', fontSize: 10, letterSpacing: 3, cursor: 'pointer',
-            fontFamily: 'monospace', opacity: loading ? 0.5 : 1,
+            padding: '8px 18px', fontSize: 12, letterSpacing: 3, cursor: 'pointer',
+            fontFamily: 'var(--font-body)', opacity: loading ? 0.5 : 1,
           }}
         >
           {loading ? 'SCANNING...' : 'SCAN'}
@@ -75,7 +76,7 @@ function UserLookup({ token }: { token: string }) {
           {/* Flags — show first, most important */}
           {result.flags?.length > 0 && (
             <div style={{ border: `1px solid ${R}50`, background: `${R}08`, padding: '10px 14px' }}>
-              <div style={{ fontSize: 8, color: R, letterSpacing: 3, marginBottom: 6 }}>◈ FLAGS</div>
+              <div style={{ fontSize: 12, color: R, letterSpacing: 3, marginBottom: 6 }}>◈ FLAGS</div>
               {result.flags.map((f: string, i: number) => (
                 <div key={i} style={{ fontSize: 11, color: R, letterSpacing: 0.5, lineHeight: 1.7 }}>⚠ {f}</div>
               ))}
@@ -84,7 +85,7 @@ function UserLookup({ token }: { token: string }) {
 
           {/* Analyze page simulation */}
           <div style={{ border: `1px solid ${B2}25`, background: `${B2}05`, padding: '10px 14px' }}>
-            <div style={{ fontSize: 8, color: `${B2}60`, letterSpacing: 3, marginBottom: 8 }}>◈ ANALYZE PAGE — WHAT THIS USER SEES RIGHT NOW</div>
+            <div style={{ fontSize: 12, color: `${B2}60`, letterSpacing: 3, marginBottom: 8 }}>◈ ANALYZE PAGE — WHAT THIS USER SEES RIGHT NOW</div>
             <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
               {[
                 { label: 'PLAN', value: result.analyzePageSimulation.plan.toUpperCase(), accent: result.analyzePageSimulation.isPro ? G2 : W },
@@ -93,7 +94,7 @@ function UserLookup({ token }: { token: string }) {
                 { label: 'LIMIT HIT', value: result.analyzePageSimulation.wouldBeBlockedByLimit ? 'YES' : 'NO', accent: result.analyzePageSimulation.wouldBeBlockedByLimit ? R : G2 },
               ].map(({ label, value, accent }) => (
                 <div key={label} style={{ textAlign: 'center', minWidth: 80 }}>
-                  <div style={{ fontSize: 7, color: `${accent}60`, letterSpacing: 2, marginBottom: 3 }}>{label}</div>
+                  <div style={{ fontSize: 11, color: `${accent}60`, letterSpacing: 2, marginBottom: 3 }}>{label}</div>
                   <div style={{ fontSize: 15, fontWeight: 700, color: accent, textShadow: `0 0 8px ${accent}60` }}>{value}</div>
                 </div>
               ))}
@@ -103,7 +104,7 @@ function UserLookup({ token }: { token: string }) {
           {/* Auth + Profile */}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
             <div style={{ border: `1px solid ${B2}20`, background: `${B2}04`, padding: '10px 14px' }}>
-              <div style={{ fontSize: 8, color: `${B2}50`, letterSpacing: 3, marginBottom: 6 }}>◈ AUTH USER</div>
+              <div style={{ fontSize: 12, color: `${B2}50`, letterSpacing: 3, marginBottom: 6 }}>◈ AUTH USER</div>
               {[
                 ['ID', result.authUser.id?.slice(0, 16) + '…'],
                 ['EMAIL', result.authUser.email],
@@ -111,7 +112,7 @@ function UserLookup({ token }: { token: string }) {
                 ['CREATED', result.authUser.createdAt?.slice(0, 10)],
                 ['LAST SIGN IN', result.authUser.lastSignIn?.slice(0, 10) ?? 'NEVER'],
               ].map(([k, v]) => (
-                <div key={k} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, color: `${B2}80`, letterSpacing: 0.5, lineHeight: 1.9 }}>
+                <div key={k} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: `${B2}80`, letterSpacing: 0.5, lineHeight: 1.9 }}>
                   <span style={{ color: `${B2}45` }}>{k}</span>
                   <span style={{ color: '#cde' }}>{v}</span>
                 </div>
@@ -119,33 +120,33 @@ function UserLookup({ token }: { token: string }) {
             </div>
 
             <div style={{ border: `1px solid ${B2}20`, background: `${B2}04`, padding: '10px 14px' }}>
-              <div style={{ fontSize: 8, color: `${B2}50`, letterSpacing: 3, marginBottom: 6 }}>◈ STRIPE</div>
+              <div style={{ fontSize: 12, color: `${B2}50`, letterSpacing: 3, marginBottom: 6 }}>◈ STRIPE</div>
               {result.stripe ? (
                 result.stripe.error ? (
-                  <div style={{ fontSize: 10, color: R }}>Stripe error: {result.stripe.error}</div>
+                  <div style={{ fontSize: 12, color: R }}>Stripe error: {result.stripe.error}</div>
                 ) : [
                   ['CUSTOMER ID', result.stripe.customerId ?? 'NONE'],
                   ['ACTIVE SUB', result.stripe.hasActiveSubscription ? 'YES' : 'NO'],
                   ['SUB ID', result.stripe.subscription?.id ? result.stripe.subscription.id.slice(0, 14) + '…' : 'N/A'],
                   ['PERIOD END', result.stripe.subscription?.currentPeriodEnd ? result.stripe.subscription.currentPeriodEnd.slice(0, 10) : 'N/A'],
                 ].map(([k, v]) => (
-                  <div key={k} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, letterSpacing: 0.5, lineHeight: 1.9 }}>
+                  <div key={k} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, letterSpacing: 0.5, lineHeight: 1.9 }}>
                     <span style={{ color: `${B2}45` }}>{k}</span>
                     <span style={{ color: result.stripe.hasActiveSubscription && k === 'ACTIVE SUB' ? G2 : '#cde' }}>{v}</span>
                   </div>
                 ))
               ) : (
-                <div style={{ fontSize: 10, color: `${B2}40` }}>STRIPE_SECRET_KEY not configured</div>
+                <div style={{ fontSize: 12, color: `${B2}40` }}>STRIPE_SECRET_KEY not configured</div>
               )}
             </div>
           </div>
 
           {/* Raw profile */}
           <details style={{ border: `1px solid ${B2}15`, background: `${B2}03` }}>
-            <summary style={{ padding: '8px 14px', fontSize: 9, color: `${B2}40`, letterSpacing: 2, cursor: 'pointer', listStyle: 'none' }}>
+            <summary style={{ padding: '8px 14px', fontSize: 12, color: `${B2}40`, letterSpacing: 2, cursor: 'pointer', listStyle: 'none' }}>
               ◈ RAW PROFILE ROW
             </summary>
-            <pre style={{ margin: 0, padding: '10px 14px', fontSize: 10, color: `${B2}70`, overflowX: 'auto', lineHeight: 1.6 }}>
+            <pre style={{ margin: 0, padding: '10px 14px', fontSize: 12, color: `${B2}70`, overflowX: 'auto', lineHeight: 1.6 }}>
               {JSON.stringify(result.profile, null, 2)}
             </pre>
           </details>
@@ -157,9 +158,9 @@ function UserLookup({ token }: { token: string }) {
 }
 
 const ADMIN_EMAIL = 'giopadrino.kp@gmail.com'
-const B = '#00D4FF'
-const G = '#00FF88'
-const WARN = '#FFB800'
+const B = '#2EC4C6'
+const G = '#4ADE80'
+const WARN = '#D4A017'
 
 type OrbState = 'idle' | 'loading' | 'speaking' | 'ready'
 
@@ -195,9 +196,9 @@ function HudCard({ label, value, accent = B, sub }: {
       <span style={{ position:'absolute', top:-1, right:-1, width:8, height:8, borderTop:`1.5px solid ${accent}`, borderRight:`1.5px solid ${accent}` }} />
       <span style={{ position:'absolute', bottom:-1, left:-1, width:8, height:8, borderBottom:`1.5px solid ${accent}`, borderLeft:`1.5px solid ${accent}` }} />
       <span style={{ position:'absolute', bottom:-1, right:-1, width:8, height:8, borderBottom:`1.5px solid ${accent}`, borderRight:`1.5px solid ${accent}` }} />
-      <div style={{ fontSize:8, color:`${accent}60`, letterSpacing:2, textTransform:'uppercase', fontFamily:'monospace', marginBottom:4 }}>{label}</div>
-      <div style={{ fontSize:20, fontWeight:700, color:accent, fontFamily:'"Courier New",Courier,monospace', letterSpacing:2, textShadow:`0 0 10px ${accent}80` }}>{value}</div>
-      {sub && <div style={{ fontSize:8, color:`${accent}50`, letterSpacing:1, marginTop:3, fontFamily:'monospace' }}>{sub}</div>}
+      <div style={{ fontSize: 11, color:`${accent}60`, letterSpacing:2, textTransform:'uppercase', fontFamily: 'var(--font-body)', marginBottom:4 }}>{label}</div>
+      <div style={{ fontWeight:800, color:accent, fontFamily:'var(--font-num)', fontSize:30, letterSpacing:0.5, textShadow:`0 0 10px ${accent}80` }}>{value}</div>
+      {sub && <div style={{ fontSize: 11, color:`${accent}50`, letterSpacing:1, marginTop:3, fontFamily: 'var(--font-body)' }}>{sub}</div>}
     </div>
   )
 }
@@ -300,7 +301,7 @@ export default function AdminDashboard() {
   }
 
   if (!authed) return (
-    <div style={{ minHeight:'100vh', background:'#000', display:'flex', alignItems:'center', justifyContent:'center' }}>
+    <div style={{ minHeight:'100vh', background: '#0A0A0F', display:'flex', alignItems:'center', justifyContent:'center' }}>
       <div style={{ width:40, height:40, borderRadius:'50%', border:`2px solid ${B}20`, borderTopColor:B, animation:'spin 0.9s linear infinite' }} />
       <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
     </div>
@@ -349,7 +350,7 @@ export default function AdminDashboard() {
   const tickStr = [...tickItems, ...tickItems].join('         ')
 
   // Hex grid SVG data URL
-  const hexSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="86" height="100"><polygon points="43,1 85,22 85,78 43,99 1,78 1,22" fill="none" stroke="rgba(0,212,255,0.06)" stroke-width="1"/></svg>`
+  const hexSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="86" height="100"><polygon points="43,1 85,22 85,78 43,99 1,78 1,22" fill="none" stroke="rgba(27,165,168,0.06)" stroke-width="1"/></svg>`
   const hexBg = `url("data:image/svg+xml,${encodeURIComponent(hexSvg)}")`
 
   // Visualizer bar angles (16 bars around reactor, radius ~155px from center)
@@ -358,8 +359,8 @@ export default function AdminDashboard() {
 
   return (
     <div style={{
-      position:'fixed', inset:0, background:'#000000',
-      fontFamily:'"Courier New",Courier,monospace',
+      position:'fixed', inset:0, background: '#0A0A0F',
+      fontFamily:'var(--font-body)',
       display:'flex', flexDirection:'column',
       overflow:'hidden', color:'#fff',
     }}>
@@ -402,11 +403,12 @@ export default function AdminDashboard() {
         display:'flex', alignItems:'center', justifyContent:'space-between',
         padding:'0 32px',
         borderBottom:`1px solid ${B}18`,
-        background:`rgba(0,212,255,0.015)`,
+        background:`rgba(27,165,168,0.015)`,
         backdropFilter:'blur(4px)',
       }}>
         {/* Left */}
         <div style={{ display:'flex', alignItems:'center', gap:12 }}>
+          <Logo size={24} />
           <div style={{
             width:8, height:8, borderRadius:'50%',
             background:G, boxShadow:`0 0 6px ${G}, 0 0 12px ${G}70`,
@@ -416,7 +418,7 @@ export default function AdminDashboard() {
             <div style={{ fontSize:12, color:B, letterSpacing:4, fontWeight:700, textShadow:`0 0 8px ${B}60` }}>
               KICKSENSEI JARVIS SYSTEM
             </div>
-            <div style={{ fontSize:7, color:`${B}40`, letterSpacing:3, marginTop:1 }}>
+            <div style={{ fontSize: 11, color:`${B}40`, letterSpacing:3, marginTop:1 }}>
               ADVANCED KICKING INTELLIGENCE PLATFORM
             </div>
           </div>
@@ -425,20 +427,20 @@ export default function AdminDashboard() {
         {/* Center: clock */}
         <div style={{ position:'absolute', left:'50%', transform:'translateX(-50%)', textAlign:'center' }}>
           <div style={{ fontSize:22, color:B, letterSpacing:6, fontWeight:700, textShadow:`0 0 12px ${B}` }}>{time}</div>
-          <div style={{ fontSize:7, color:`${B}40`, letterSpacing:3, marginTop:1 }}>SYSTEM CLOCK — UTC LOCAL</div>
+          <div style={{ fontSize: 11, color:`${B}40`, letterSpacing:3, marginTop:1 }}>SYSTEM CLOCK — UTC LOCAL</div>
         </div>
 
         {/* Right */}
         <div style={{ display:'flex', alignItems:'center', gap:18 }}>
           <div style={{ display:'flex', alignItems:'center', gap:7 }}>
             <div style={{ width:6, height:6, borderRadius:'50%', background:G, boxShadow:`0 0 5px ${G}`, animation:'blink 2s ease-in-out infinite' }} />
-            <span style={{ fontSize:9, color:G, letterSpacing:3 }}>ONLINE</span>
+            <span style={{ fontSize: 11, color:G, letterSpacing:3 }}>ONLINE</span>
           </div>
           <div style={{ width:1, height:20, background:`${B}20` }} />
           <button onClick={() => router.push('/profile')} style={{
-            fontSize:9, color:`${B}40`, background:'none',
+            fontSize: 11, color:`${B}40`, background:'none',
             border:`1px solid ${B}18`, cursor:'pointer',
-            letterSpacing:2, padding:'5px 12px', fontFamily:'monospace',
+            letterSpacing:2, padding:'5px 12px', fontFamily: 'var(--font-body)',
           }}>
             ◂ EXIT
           </button>
@@ -462,7 +464,7 @@ export default function AdminDashboard() {
           {cards.length > 0
             ? cards.map(c => <HudCard key={c.label} label={c.label} value={c.value} accent={c.accent} />)
             : (
-              <div style={{ padding:'12px 20px', border:`1px solid ${B}15`, background:`${B}04`, fontSize:10, color:`${B}40`, letterSpacing:3 }}>
+              <div style={{ padding:'12px 20px', border:`1px solid ${B}15`, background:`${B}04`, fontSize: 12, color:`${B}40`, letterSpacing:3 }}>
                 ◈ TAP REACTOR TO INITIALIZE BRIEFING
               </div>
             )
@@ -476,7 +478,7 @@ export default function AdminDashboard() {
               <div key={plan} style={{
                 padding:'3px 12px',
                 border:`1px solid ${G}22`, background:`${G}06`,
-                fontSize:9, color:G, letterSpacing:2, fontFamily:'monospace',
+                fontSize: 11, color:G, letterSpacing:2, fontFamily: 'var(--font-body)',
               }}>
                 {plan.toUpperCase()}: {count}
               </div>
@@ -650,7 +652,7 @@ export default function AdminDashboard() {
 
           {/* Reactor label */}
           <div style={{
-            marginTop:18, fontSize:10, letterSpacing:4,
+            marginTop:18, fontSize: 12, letterSpacing:4,
             color: isSpeaking ? G : isLoading ? B : `${B}40`,
             display:'flex', alignItems:'center', gap:10,
             transition:'color 0.3s',
@@ -698,7 +700,7 @@ export default function AdminDashboard() {
               borderBottom:`1px solid ${B}15`,
             }}>
               <div style={{ width:4, height:4, borderRadius:'50%', background:G, boxShadow:`0 0 5px ${G}`, animation:'blink 1.5s infinite' }} />
-              <span style={{ fontSize:8, color:`${B}50`, letterSpacing:3 }}>J.A.R.V.I.S — MORNING BRIEFING — CLASSIFIED</span>
+              <span style={{ fontSize: 11, color:`${B}50`, letterSpacing:3 }}>J.A.R.V.I.S — MORNING BRIEFING — CLASSIFIED</span>
               <div style={{ flex:1, height:'1px', background:`linear-gradient(to right, ${B}20, transparent)` }} />
             </div>
 
@@ -716,7 +718,7 @@ export default function AdminDashboard() {
                   const isHighlighted = currentCharIdx >= wordStart && currentCharIdx < wordStart + token.length
                   return (
                     <span key={i} style={{
-                      background: isHighlighted ? `rgba(0,212,255,0.28)` : 'transparent',
+                      background: isHighlighted ? `rgba(27,165,168,0.28)` : 'transparent',
                       color: isHighlighted ? '#fff' : 'rgba(220,240,255,0.85)',
                       borderRadius: 2,
                       transition: 'background 0.05s',
@@ -742,8 +744,8 @@ export default function AdminDashboard() {
                   background:'transparent',
                   border:`1px solid ${B}50`,
                   color:B, cursor:'pointer',
-                  fontSize:10, letterSpacing:3,
-                  fontFamily:'monospace',
+                  fontSize: 12, letterSpacing:3,
+                  fontFamily: 'var(--font-body)',
                   display:'flex', alignItems:'center', gap:10,
                   transition:'border-color 0.2s, color 0.2s',
                 }}
@@ -766,7 +768,7 @@ export default function AdminDashboard() {
         position:'relative', zIndex:10,
         height:34, flexShrink:0,
         borderTop:`1px solid ${B}15`,
-        background:`rgba(0,212,255,0.015)`,
+        background:`rgba(27,165,168,0.015)`,
         overflow:'hidden', display:'flex', alignItems:'center',
       }}>
         {/* Ticker fade edges */}
@@ -775,8 +777,8 @@ export default function AdminDashboard() {
         <span style={{
           display:'inline-block',
           whiteSpace:'nowrap',
-          fontSize:10, letterSpacing:2, color:`${B}60`,
-          fontFamily:'monospace',
+          fontSize: 12, letterSpacing:2, color:`${B}60`,
+          fontFamily: 'var(--font-body)',
           animation:'ticker 50s linear infinite',
         }}>
           {tickStr}
@@ -791,7 +793,7 @@ export default function AdminDashboard() {
         @keyframes ring-out { 0% { transform:scale(1); opacity:0.7; } 100% { transform:scale(2.8); opacity:0; } }
         @keyframes core-speak { 0%,100% { transform:scale(0.88); } 50% { transform:scale(1.18); } }
         @keyframes core-idle { 0%,100% { transform:scale(1); opacity:0.9; } 50% { transform:scale(1.06); opacity:1; } }
-        @keyframes hud-glow { 0%,100% { box-shadow:0 0 10px rgba(0,212,255,0.1); } 50% { box-shadow:0 0 18px rgba(0,212,255,0.22); } }
+        @keyframes hud-glow { 0%,100% { box-shadow:0 0 10px rgba(27,165,168,0.1); } 50% { box-shadow:0 0 18px rgba(27,165,168,0.22); } }
         @keyframes wav { from { height:3px; } to { height:14px; } }
         @keyframes viz-bar { from { height:6px; opacity:0.4; } to { height:30px; opacity:1; } }
         @keyframes cursor-blink { 0%,49% { opacity:1; } 50%,100% { opacity:0; } }

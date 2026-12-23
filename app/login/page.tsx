@@ -1,5 +1,6 @@
 'use client'
 import { useState, useEffect } from 'react'
+import { Logo, HeroBackground } from '@/components/ui'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import { AUTH_METHODS, POST_LOGIN_PATH, oauthRedirectTo } from '@/lib/auth/config'
@@ -43,12 +44,13 @@ export default function Login() {
 
   return (
     <div className="auth-wrap">
-      <div className="auth-logo">Kick<span>Sensei</span></div>
+      <HeroBackground top={300} />
+      <div className="auth-logo"><Logo href={null} size={44} /></div>
       <div className="auth-card">
         <div className="auth-title">Welcome to KickSensei</div>
         {error && <div className="error-msg">{error}</div>}
         {isPwa && (
-          <div style={{ padding: '10px 14px', background: 'rgba(61,220,255,0.06)', border: '1px solid var(--primary-border)', borderRadius: 10, fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+          <div style={{ padding: '10px 14px', background: 'rgba(27,165,168,0.06)', border: '1px solid var(--primary-border)', borderRadius: 10, fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
             <strong style={{ color: 'var(--primary)' }}>Tip:</strong> If you already created an account in Safari, sign in there instead of here to avoid creating a duplicate account.
           </div>
         )}

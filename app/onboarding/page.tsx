@@ -1,5 +1,6 @@
 'use client'
 import { useState, useEffect } from 'react'
+import { HeroBackground } from '@/components/ui'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 
@@ -186,6 +187,7 @@ export default function Onboarding() {
   if (step === 7) {
     return (
       <div className="onboarding-wrap">
+      <HeroBackground top={340} />
         {showConfetti && <Confetti />}
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '40px 24px', textAlign: 'center', gap: 24 }}>
           <div style={{
@@ -199,7 +201,7 @@ export default function Onboarding() {
             </svg>
           </div>
           <div>
-            <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 28, fontWeight: 700, color: 'var(--text)', letterSpacing: 0.3, marginBottom: 10, lineHeight: 1.2 }}>
+            <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 32, fontWeight: 900, color: 'var(--text)', marginBottom: 10, lineHeight: 1.2 }}>
               Your AI Coach is ready
             </h1>
             {goalImprove === 'Getting recruited' ? (
@@ -223,6 +225,7 @@ export default function Onboarding() {
 
   return (
     <div className="onboarding-wrap">
+      <HeroBackground top={340} />
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', padding: '0 0 40px' }}>
 
         {step > 1 && step < 7 && <StepHeader currentStep={step} />}
@@ -242,10 +245,10 @@ export default function Onboarding() {
                 <line x1="50" y1="46" x2="50" y2="76" stroke="var(--primary)" strokeWidth="5" strokeLinecap="round"/>
               </svg>
             </div>
-            <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 32, fontWeight: 700, color: 'var(--text)', letterSpacing: 0.5, marginBottom: 10, lineHeight: 1.1 }}>
+            <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 32, fontWeight: 900, color: 'var(--text)', letterSpacing: 0.5, marginBottom: 10, lineHeight: 1.1 }}>
               Welcome to<br /><span style={{ color: 'var(--primary)' }}>KickSensei</span>
             </h1>
-            <p style={{ fontSize: 14, color: 'var(--sage)', lineHeight: 1.6, marginBottom: 28, maxWidth: 260 }}>
+            <p style={{ fontSize: 16, color: 'var(--text-secondary)', lineHeight: 1.6, marginBottom: 28, maxWidth: 280 }}>
               AI-powered kicking analysis. Here's how it works:
             </p>
 
@@ -283,7 +286,7 @@ export default function Onboarding() {
                   desc: 'Personalized drills to fix your specific weak spots'
                 },
               ].map(item => (
-                <div key={item.step} style={{ display: 'flex', gap: 14, alignItems: 'flex-start', background: 'var(--surface-1)', border: '1px solid var(--border)', borderRadius: 12, padding: '12px 14px' }}>
+                <div key={item.step} style={{ display: 'flex', gap: 14, alignItems: 'flex-start', background: 'var(--surface-1)', border: '1px solid var(--border-strong)', borderRadius: 12, padding: '12px 14px' }}>
                   <div style={{ width: 36, height: 36, borderRadius: 10, background: 'var(--primary-subtle)', border: '1px solid var(--primary-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, color: 'var(--primary)' }}>
                     {item.icon}
                   </div>
@@ -305,22 +308,22 @@ export default function Onboarding() {
         {step === 2 && (
           <div style={{ flex: 1, display: 'flex', flexDirection: 'column', padding: '20px 0 0' }}>
             <div style={{ padding: '0 20px 24px' }}>
-              <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 26, fontWeight: 700, color: 'var(--text)', letterSpacing: 0.5, marginBottom: 6 }}>Your profile</h2>
+              <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 32, fontWeight: 900, color: 'var(--text)', lineHeight: 1.05, marginBottom: 6 }}>Your profile</h2>
               <p style={{ fontSize: 14, color: 'var(--sage)' }}>Tell us about yourself</p>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14, padding: '0 20px' }}>
               <div>
-                <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: 'var(--sage)', textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 7 }}>Full name</label>
+                <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5, marginBottom: 7 }}>Full name</label>
                 <input className="input" placeholder="Your full name" value={fullName} onChange={e => { setFullName(e.target.value); setErrors(p => ({ ...p, name: '' })) }} autoFocus />
                 {errors.name && <div style={{ fontSize: 12, color: '#F87171', marginTop: 4 }}>{errors.name}</div>}
               </div>
               <div>
-                <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: 'var(--sage)', textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 7 }}>Age</label>
+                <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5, marginBottom: 7 }}>Age</label>
                 <input className="input" type="number" placeholder="Your age" value={age} onChange={e => { setAge(e.target.value); setErrors(p => ({ ...p, age: '' })) }} min={10} max={99} />
                 {errors.age && <div style={{ fontSize: 12, color: '#F87171', marginTop: 4 }}>{errors.age}</div>}
               </div>
               <div>
-                <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: 'var(--sage)', textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 7 }}>State</label>
+                <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5, marginBottom: 7 }}>State</label>
                 <select className="input" value={state} onChange={e => { setState(e.target.value); setErrors(p => ({ ...p, state: '' })) }}>
                   <option value="">Select your state</option>
                   {US_STATES.map(s => <option key={s} value={s}>{s}</option>)}
@@ -328,7 +331,7 @@ export default function Onboarding() {
                 {errors.state && <div style={{ fontSize: 12, color: '#F87171', marginTop: 4 }}>{errors.state}</div>}
               </div>
               <div>
-                <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: 'var(--sage)', textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 7 }}>Country</label>
+                <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5, marginBottom: 7 }}>Country</label>
                 <select className="input" value={country} onChange={e => setCountry(e.target.value)}>
                   <option value="United States">United States</option>
                   <option value="Canada">Canada</option>
@@ -346,7 +349,7 @@ export default function Onboarding() {
         {step === 3 && (
           <div style={{ flex: 1, display: 'flex', flexDirection: 'column', padding: '20px 0 0' }}>
             <div style={{ padding: '0 20px 32px' }}>
-              <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 26, fontWeight: 700, color: 'var(--text)', letterSpacing: 0.5, marginBottom: 6 }}>Choose your vibe</h2>
+              <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 32, fontWeight: 900, color: 'var(--text)', lineHeight: 1.05, marginBottom: 6 }}>Choose your vibe</h2>
               <p style={{ fontSize: 14, color: 'var(--sage)' }}>Pick an accent color for your app</p>
             </div>
             <div style={{ display: 'flex', justifyContent: 'center', gap: 20, padding: '0 20px 40px' }}>
@@ -376,7 +379,7 @@ export default function Onboarding() {
               <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--primary)', textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 10 }}>
                 Build your training plan
               </div>
-              <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 24, fontWeight: 700, color: 'var(--text)', letterSpacing: 0.5, lineHeight: 1.2, marginBottom: 6 }}>
+              <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 32, fontWeight: 900, color: 'var(--text)', lineHeight: 1.2, marginBottom: 6 }}>
                 What do you want to improve most?
               </h2>
               <p style={{ fontSize: 13, color: 'var(--sage)' }}>Your answer personalizes your AI coach and training plan.</p>
@@ -407,7 +410,7 @@ export default function Onboarding() {
               <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--primary)', textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 10 }}>
                 Build your training plan
               </div>
-              <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 24, fontWeight: 700, color: 'var(--text)', letterSpacing: 0.5, lineHeight: 1.2, marginBottom: 6 }}>
+              <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 32, fontWeight: 900, color: 'var(--text)', lineHeight: 1.2, marginBottom: 6 }}>
                 What's holding you back right now?
               </h2>
             </div>
@@ -437,7 +440,7 @@ export default function Onboarding() {
               <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--primary)', textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 10 }}>
                 Build your training plan
               </div>
-              <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 24, fontWeight: 700, color: 'var(--text)', letterSpacing: 0.5, lineHeight: 1.2, marginBottom: 6 }}>
+              <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 32, fontWeight: 900, color: 'var(--text)', lineHeight: 1.2, marginBottom: 6 }}>
                 What's your goal?
               </h2>
             </div>

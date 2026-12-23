@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useState, useRef } from 'react'
+import { ScoreRing, Badge, Logo } from '@/components/ui'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import { calcOVR, getTier, avgScore } from '@/lib/kicker'
@@ -26,9 +27,9 @@ interface RecruitStats {
 
 function StatRow({ label, value }: { label: string; value: string | number | null }) {
   return (
-    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 0', borderBottom: '1px solid var(--border)' }}>
-      <span style={{ fontSize: 13, color: 'var(--sage)' }}>{label}</span>
-      <span style={{ fontSize: 14, fontWeight: 700, color: value ? 'var(--text)' : 'var(--text-tertiary)', fontFamily: value !== null && typeof value === 'number' ? 'var(--font-mono)' : undefined }}>
+    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 0', borderBottom: '1px solid var(--border-strong)' }}>
+      <span style={{ fontSize: 16, color: 'var(--text)' }}>{label}</span>
+      <span style={{ fontFamily: 'var(--font-num)', fontSize: 24, fontWeight: 800, lineHeight: 1, color: value ? '#FFFFFF' : 'var(--text-tertiary)' }}>
         {value !== null && value !== undefined ? value : '—'}
       </span>
     </div>
@@ -223,14 +224,14 @@ export default function RecruitingProfile() {
               </svg>
             </div>
             <div>
-              <div style={{ fontFamily: 'var(--font-display)', fontSize: 24, fontWeight: 700, color: 'var(--text)', marginBottom: 8 }}>Recruiting Profile</div>
+              <div style={{ fontFamily: 'var(--font-display)', fontSize: 32, fontWeight: 900, color: 'var(--text)', lineHeight: 1.05, marginBottom: 8 }}>Recruiting Profile</div>
               <div style={{ fontSize: 14, color: 'var(--sage)', lineHeight: 1.65 }}>
                 Your shareable recruiting card and weekly highlight reel — available on the Pro plan.
               </div>
             </div>
-            <div style={{ width: '100%', background: 'var(--surface-1)', border: '1px solid rgba(212,175,55,0.2)', borderRadius: 'var(--r-lg)', padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div style={{ width: '100%', background: 'var(--surface-1)', border: '1px solid var(--gold-border)', borderRadius: 'var(--r-lg)', padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 10 }}>
               {['Shareable recruiting card with public URL', 'AI-generated recruiting bio', 'Weekly Highlight Reel builder', 'Shareable reel link for coaches'].map(f => (
-                <div key={f} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, color: 'var(--text)' }}>
+                <div key={f} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 15, color: 'var(--text)' }}>
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
                   {f}
                 </div>
@@ -255,25 +256,25 @@ export default function RecruitingProfile() {
 
           {/* Header */}
           <div style={{ padding: '24px 20px 20px' }}>
-            <div style={{ fontFamily: 'var(--font-display)', fontSize: 28, fontWeight: 700, color: 'var(--text)', letterSpacing: 0.3 }}>Recruiting Profile</div>
+            <div style={{ fontFamily: 'var(--font-display)', fontSize: 32, fontWeight: 900, color: 'var(--text)', lineHeight: 1.05 }}>Recruiting Profile</div>
           </div>
 
           {/* ── RECRUITING CARD ── */}
           {stats && (
             <div style={{ padding: '0 20px 32px' }}>
-              <div style={{ background: 'var(--surface-1)', border: '1px solid rgba(212,175,55,0.3)', borderRadius: 20, overflow: 'hidden', marginBottom: 16 }}>
+              <div style={{ background: 'rgba(15,21,27,0.9)', border: '1.5px solid var(--gold-border)', borderRadius: 'var(--r-xl)', overflow: 'hidden', marginBottom: 16, boxShadow: '0 0 30px rgba(212,160,23,0.08)' }}>
                 {/* Card header */}
-                <div style={{ background: 'linear-gradient(135deg, rgba(212,175,55,0.15) 0%, rgba(212,175,55,0.04) 100%)', borderBottom: '1px solid rgba(212,175,55,0.2)', padding: '20px 20px 16px' }}>
+                <div style={{ background: 'linear-gradient(135deg, rgba(212,160,23,0.10) 0%, rgba(212,160,23,0.02) 100%)', borderBottom: '1px solid var(--gold-border)', padding: '20px 20px 16px' }}>
                   <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 4 }}>
                     <div>
-                      <div style={{ fontFamily: 'var(--font-display)', fontSize: 22, fontWeight: 800, color: 'var(--text)', letterSpacing: 0.3 }}>{profile?.name || 'Kicker'}</div>
-                      <div style={{ fontSize: 12, color: 'var(--sage)', marginTop: 2 }}>
+                      <div style={{ fontFamily: 'var(--font-display)', fontSize: 32, fontWeight: 900, color: 'var(--text)', lineHeight: 1.05 }}>{profile?.name || 'Kicker'}</div>
+                      <div style={{ fontSize: 15, color: 'var(--text-secondary)', marginTop: 6 }}>
                         {stats.position}{profile?.age ? ` · Age ${profile.age}` : ''}{profile?.state ? ` · ${profile.state}` : ''}
                       </div>
                     </div>
-                    <div style={{ textAlign: 'right' }}>
-                      <div style={{ fontFamily: 'var(--font-mono)', fontSize: 42, fontWeight: 900, color: 'var(--gold)', lineHeight: 1 }}>{stats.ovr}</div>
-                      <div style={{ fontSize: 9, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 1 }}>OVR · {stats.tier}</div>
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+                      <ScoreRing value={stats.ovr} size={88} />
+                      <Badge style={{ marginTop: 0, fontSize: 13 }}>{stats.tier}</Badge>
                     </div>
                   </div>
                   <div style={{ marginTop: 10 }}><TrendBadge trend={stats.trend} /></div>
@@ -281,13 +282,13 @@ export default function RecruitingProfile() {
 
                 {/* AI Bio */}
                 <div style={{ padding: '14px 20px', borderBottom: '1px solid var(--border)', background: 'var(--surface-2)' }}>
-                  <div style={{ fontSize: 9, fontWeight: 700, color: 'var(--sage)', textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 6 }}>Recruiting Bio</div>
-                  <p style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.6, margin: 0 }}>{generateBio(profile, stats)}</p>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5, marginBottom: 6 }}>Recruiting Bio</div>
+                  <p style={{ fontSize: 15, color: 'var(--text-secondary)', lineHeight: 1.6, margin: 0 }}>{generateBio(profile, stats)}</p>
                 </div>
 
                 {/* Stats */}
                 <div style={{ padding: '16px 20px' }}>
-                  <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--sage)', textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 10 }}>Measurables</div>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5, marginBottom: 10 }}>Measurables</div>
                   {stats.bestFG !== null && <StatRow label="Best Field Goal" value={`${stats.bestFG} yd`} />}
                   {stats.bestKO !== null && (
                     <><StatRow label="Best Kickoff" value={`${stats.bestKO} yd`} />{stats.avgKOHang !== null && <StatRow label="Avg KO Hang Time" value={`${stats.avgKOHang}s`} />}</>
@@ -301,8 +302,8 @@ export default function RecruitingProfile() {
 
                 {/* KickSensei badge */}
                 <div style={{ padding: '12px 20px', borderTop: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <span style={{ fontFamily: 'var(--font-display)', fontSize: 12, fontWeight: 700, color: 'var(--sage)' }}>Kick<span style={{ color: 'var(--primary)' }}>Sensei</span></span>
-                  <span style={{ fontSize: 11, color: 'var(--text-tertiary)' }}>· AI Kicking Analytics</span>
+                  <Logo href={null} size={16} />
+                  <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>· AI Kicking Analytics</span>
                 </div>
               </div>
 
@@ -315,26 +316,26 @@ export default function RecruitingProfile() {
                     <><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>Copy Recruiting Link</>
                   )}
                 </button>
-                <div style={{ fontSize: 11, color: 'var(--text-tertiary)', textAlign: 'center', wordBreak: 'break-all' }}>{recruitingUrl}</div>
+                <div style={{ fontSize: 13, color: 'var(--text-secondary)', textAlign: 'center', wordBreak: 'break-all' }}>{recruitingUrl}</div>
               </div>
             </div>
           )}
 
           {/* ── WEEKLY HIGHLIGHT REEL ── */}
           <div style={{ padding: '0 20px' }}>
-            <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 6 }}>Weekly Reel</div>
+            <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 3, marginBottom: 6 }}>Weekly Reel</div>
 
             {/* Week label */}
             <div style={{ marginBottom: 16, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text)' }}>{formatWeekLabel(weekStart)}</div>
+              <div style={{ fontFamily: 'var(--font-display)', fontSize: 24, fontWeight: 900, color: 'var(--text)' }}>{formatWeekLabel(weekStart)}</div>
               {finalized && (
                 <span style={{ fontSize: 11, fontWeight: 700, color: '#4ADE80', background: 'rgba(74,222,128,0.1)', border: '1px solid rgba(74,222,128,0.3)', borderRadius: 'var(--r-full)', padding: '4px 10px' }}>Finalized</span>
               )}
             </div>
 
             {activeReelKicks.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: '40px 0', background: 'var(--surface-1)', border: '1px solid var(--border)', borderRadius: 'var(--r-lg)', marginBottom: 16 }}>
-                <div style={{ width: 48, height: 48, borderRadius: 12, background: 'var(--surface-2)', border: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px' }}>
+              <div style={{ textAlign: 'center', padding: '40px 0', background: 'var(--surface-1)', border: '1px solid var(--border-strong)', borderRadius: 'var(--r-lg)', marginBottom: 16 }}>
+                <div style={{ width: 48, height: 48, borderRadius: 12, background: 'var(--surface-2)', border: '1px solid var(--border-strong)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px' }}>
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--text-tertiary)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
                 </div>
                 {getWeekKicks(allKicks, weekStart).length > 0 ? (
@@ -353,7 +354,7 @@ export default function RecruitingProfile() {
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                 {/* Video player */}
-                <div style={{ background: '#000', borderRadius: 'var(--r-lg)', overflow: 'hidden', border: '1px solid var(--border)' }}>
+                <div style={{ background: '#000', borderRadius: 'var(--r-lg)', overflow: 'hidden', border: '1px solid var(--border-strong)' }}>
                   {activeReelKicks[currentClipIndex]?.video_url ? (
                     <video ref={reelVideoRef} key={activeReelKicks[currentClipIndex]?.id} src={activeReelKicks[currentClipIndex]?.video_url} controls autoPlay playsInline onEnded={() => setCurrentClipIndex(i => Math.min(i + 1, activeReelKicks.length - 1))} style={{ width: '100%', display: 'block', maxHeight: '56vw', objectFit: 'contain' }} />
                   ) : (
@@ -364,22 +365,22 @@ export default function RecruitingProfile() {
                       <span style={{ fontFamily: 'var(--font-display)', fontSize: 13, fontWeight: 700, color: 'var(--text)' }}>{activeReelKicks[currentClipIndex]?.kick_type}</span>
                       <span style={{ fontSize: 12, color: 'var(--text-tertiary)', marginLeft: 8 }}>{activeReelKicks[currentClipIndex]?.distance} yd · Score {activeReelKicks[currentClipIndex]?.score ?? '—'}</span>
                     </div>
-                    <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--sage)' }}>{currentClipIndex + 1} / {activeReelKicks.length}</span>
+                    <span style={{ fontFamily: 'var(--font-mono)', fontSize: 13, color: 'var(--text-secondary)' }}>{currentClipIndex + 1} / {activeReelKicks.length}</span>
                   </div>
                 </div>
 
                 {/* Clip list */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--sage)', textTransform: 'uppercase', letterSpacing: 0.8 }}>Auto-Selected · {activeReelKicks.length} clips · tap to remove</div>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5 }}>Auto-Selected · {activeReelKicks.length} clips · tap to remove</div>
                   {activeReelKicks.map((clip, i) => (
                     <div key={clip.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px', background: i === currentClipIndex ? 'var(--primary-subtle)' : 'var(--surface-1)', border: `1px solid ${i === currentClipIndex ? 'var(--primary-border)' : 'var(--border)'}`, borderRadius: 'var(--r-md)' }}>
                       <button onClick={() => { setCurrentClipIndex(i); setTimeout(() => reelVideoRef.current?.play(), 50) }} style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 1, background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left', fontFamily: 'var(--font-body)', padding: 0 }}>
-                        <div style={{ width: 24, height: 24, borderRadius: '50%', background: i === currentClipIndex ? 'var(--primary)' : 'var(--surface-2)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                        <div style={{ width: 24, height: 24, borderRadius: '50%', background: i === currentClipIndex ? 'var(--primary-strong)' : 'var(--surface-2)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                           {i === currentClipIndex ? <svg width="8" height="8" viewBox="0 0 10 10" fill="#fff"><polygon points="3,1 9,5 3,9"/></svg> : <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, fontWeight: 700, color: 'var(--sage)' }}>{i + 1}</span>}
                         </div>
                         <div style={{ flex: 1 }}>
-                          <div style={{ fontSize: 13, fontWeight: 700, color: i === currentClipIndex ? 'var(--primary)' : 'var(--text)' }}>{clip.kick_type}</div>
-                          <div style={{ fontSize: 11, color: 'var(--text-tertiary)' }}>{clip.distance} yd · {clip.score ?? '—'}/100</div>
+                          <div style={{ fontSize: 15, fontWeight: 700, color: i === currentClipIndex ? 'var(--primary-alt)' : 'var(--text)' }}>{clip.kick_type}</div>
+                          <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{clip.distance} yd · {clip.score ?? '—'}/100</div>
                         </div>
                       </button>
                       {!finalized && (
@@ -407,17 +408,17 @@ export default function RecruitingProfile() {
             {/* Previous weeks */}
             {savedReels.filter((r: any) => r.finalized).length > 0 && (
               <div style={{ marginTop: 28 }}>
-                <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)', marginBottom: 12 }}>Previous Weeks</div>
+                <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 3, marginBottom: 12 }}>Previous Weeks</div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                   {savedReels.filter((r: any) => r.finalized && r.kick_ids?.length > 0).map((reel: any) => {
                     const ws = new Date(reel.week_start + 'T00:00:00')
                     const reelKicks = allKicks.filter(k => (reel.kick_ids as string[]).includes(k.id))
                     return (
-                      <div key={reel.id} style={{ background: 'var(--surface-1)', border: '1px solid var(--border)', borderRadius: 'var(--r-md)', padding: '14px 16px' }}>
+                      <div key={reel.id} style={{ background: 'var(--surface-1)', border: '1px solid var(--border-strong)', borderRadius: 'var(--r-md)', padding: '14px 16px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                           <div>
                             <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)' }}>{formatWeekLabel(ws)}</div>
-                            <div style={{ fontSize: 11, color: 'var(--text-tertiary)', marginTop: 2 }}>{reelKicks.length} clips</div>
+                            <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 2 }}>{reelKicks.length} clips</div>
                           </div>
                           <span style={{ fontSize: 10, fontWeight: 700, color: '#4ADE80', background: 'rgba(74,222,128,0.1)', border: '1px solid rgba(74,222,128,0.25)', borderRadius: 'var(--r-full)', padding: '3px 8px' }}>Saved</span>
                         </div>

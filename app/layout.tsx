@@ -1,5 +1,15 @@
 import './globals.css'
 import type { Metadata, Viewport } from 'next'
+import { Barlow, Barlow_Condensed } from 'next/font/google'
+
+// Design system fonts (see globals.css tokens):
+// --font-body: Barlow for labels and body text.
+// --font-display: Barlow Condensed loaded ONLY in italic, so every title/name set in the
+//   display font renders as the bold condensed italic from the home screen design.
+// --font-num: Barlow Condensed upright for big numbers.
+const body = Barlow({ subsets: ['latin'], weight: ['400', '500', '600', '700'], variable: '--ff-body', display: 'swap' })
+const display = Barlow_Condensed({ subsets: ['latin'], weight: ['700', '800', '900'], style: ['italic'], variable: '--ff-display', display: 'swap' })
+const num = Barlow_Condensed({ subsets: ['latin'], weight: ['600', '700', '800'], variable: '--ff-num', display: 'swap' })
 
 export const viewport: Viewport = {
   themeColor: '#0A0A0F',
@@ -24,11 +34,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${body.variable} ${display.variable} ${num.variable}`}>
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
         <script dangerouslySetInnerHTML={{ __html: `
           try {
             var s = localStorage.getItem('ks-scheme');
@@ -43,7 +50,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           }
         `}} />
       </head>
-      <body>{children}</body>
+      <body>
+        {children}
+      </body>
     </html>
   )
 }

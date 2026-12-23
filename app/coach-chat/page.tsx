@@ -1,5 +1,6 @@
 'use client'
 import { useState, useEffect, useRef, useCallback } from 'react'
+import { HeroBackground } from '@/components/ui'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import AppShell from '@/components/AppShell'
@@ -270,18 +271,18 @@ export default function CoachChat() {
       <div className="app">
         <AppShell plan={plan || 'free'}>
           <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '0 32px 80px', gap: 20, textAlign: 'center' }}>
-            <div style={{ width: 72, height: 72, borderRadius: '50%', background: 'rgba(61,220,255,0.06)', border: '1px solid rgba(61,220,255,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <div style={{ width: 72, height: 72, borderRadius: '50%', background: 'rgba(27,165,168,0.06)', border: '1px solid rgba(27,165,168,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
               </svg>
             </div>
             <div>
-              <div style={{ fontFamily: 'var(--font-display)', fontSize: 24, fontWeight: 700, color: 'var(--text)', marginBottom: 8 }}>AI Kicking Coach</div>
-              <div style={{ fontSize: 14, color: 'var(--sage)', lineHeight: 1.6 }}>Get personalized coaching advice, drills, and training plans — available 24/7.</div>
+              <div style={{ fontFamily: 'var(--font-display)', fontSize: 32, fontWeight: 900, color: 'var(--text)', lineHeight: 1.05, marginBottom: 8 }}>AI Kicking Coach</div>
+              <div style={{ fontSize: 15, color: 'var(--text-secondary)', lineHeight: 1.6 }}>Get personalized coaching advice, drills, and training plans — available 24/7.</div>
             </div>
-            <div style={{ width: '100%', background: 'var(--surface-1)', border: '1px solid var(--border)', borderRadius: 'var(--r-lg)', padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div style={{ width: '100%', background: 'var(--surface-1)', border: '1px solid var(--border-strong)', borderRadius: 'var(--r-lg)', padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 10 }}>
               {['Personalized drill recommendations', 'Weekly training plans', 'Technique breakdowns', 'Warmup & stretch routines', 'Recovery & injury prevention'].map(f => (
-                <div key={f} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, color: 'var(--text)' }}>
+                <div key={f} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 15, color: 'var(--text)' }}>
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
                   {f}
                 </div>
@@ -303,6 +304,7 @@ export default function CoachChat() {
 
   return (
     <div className="app" style={{ display: 'flex', flexDirection: 'column' }}>
+      <HeroBackground top={260} />
       {/* Sidebar */}
       <ChatSidebar
         conversations={conversations}
@@ -316,16 +318,16 @@ export default function CoachChat() {
       {/* Top bar */}
       <div className="top-bar" style={{ paddingLeft: 56 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <div style={{ width: 32, height: 32, borderRadius: '50%', background: 'rgba(61,220,255,0.08)', border: '1px solid rgba(61,220,255,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <div className="pf-icon-tile" style={{ width: 36, height: 36 }}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
           </div>
           <div>
-            <div style={{ fontFamily: 'var(--font-display)', fontSize: 16, fontWeight: 700, color: 'var(--text)', lineHeight: 1.2 }}>AI Coach</div>
-            <div style={{ fontSize: 11, color: 'var(--primary)', fontWeight: 600 }}>KickSensei</div>
+            <div style={{ fontFamily: 'var(--font-display)', fontSize: 24, fontWeight: 900, color: 'var(--text)', lineHeight: 1 }}>AI Coach</div>
+            <div style={{ fontSize: 12, color: 'var(--gold)', fontWeight: 700, letterSpacing: 1.5, textTransform: 'uppercase' }}>KickSensei</div>
           </div>
         </div>
         <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 8 }}>
-          <button onClick={() => router.back()} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--sage)', padding: 4, display: 'flex' }}>
+          <button className="icon-btn" onClick={() => router.back()} aria-label="Close" style={{ color: 'var(--text-secondary)' }}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
           </button>
         </div>
@@ -338,8 +340,8 @@ export default function CoachChat() {
             flex: 1, padding: '9px 8px', borderRadius: 'var(--r-md)',
             border: activeView === v ? '1.5px solid var(--primary)' : '1px solid var(--border)',
             background: activeView === v ? 'var(--primary-subtle)' : 'var(--surface-1)',
-            color: activeView === v ? 'var(--primary)' : 'var(--sage)',
-            fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'var(--font-body)', marginBottom: -1,
+            color: activeView === v ? 'var(--primary-alt)' : 'var(--text-secondary)',
+            fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'var(--font-body)', marginBottom: -1,
           }}>
             {v === 'chat' ? '💬 Coach Chat' : '🔄 Recovery'}
           </button>
@@ -352,16 +354,16 @@ export default function CoachChat() {
           <div style={{ flex: 1, overflowY: 'auto', padding: '16px 16px 8px', display: 'flex', flexDirection: 'column', gap: 12 }}>
             {messages.length === 0 && (
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16, padding: '24px 0 8px' }}>
-                <div style={{ width: 56, height: 56, borderRadius: '50%', background: 'rgba(61,220,255,0.06)', border: '1px solid rgba(61,220,255,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <div style={{ width: 56, height: 56, borderRadius: '50%', background: 'rgba(27,165,168,0.06)', border: '1px solid rgba(27,165,168,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
                 </div>
                 <div style={{ textAlign: 'center' }}>
-                  <div style={{ fontFamily: 'var(--font-display)', fontSize: 18, fontWeight: 700, color: 'var(--text)', marginBottom: 4 }}>Your AI Kicking Coach</div>
-                  <div style={{ fontSize: 13, color: 'var(--sage)', lineHeight: 1.5 }}>{userContext?.kickCount ? `I've reviewed your ${userContext.kickCount} kicks. Ask me anything.` : 'Ask me about technique, drills, or training.'}</div>
+                  <div style={{ fontFamily: 'var(--font-display)', fontSize: 30, fontWeight: 900, color: 'var(--text)', marginBottom: 6, lineHeight: 1.05 }}>Your AI Kicking Coach</div>
+                  <div style={{ fontSize: 15, color: 'var(--text-secondary)', lineHeight: 1.5 }}>{userContext?.kickCount ? `I've reviewed your ${userContext.kickCount} kicks. Ask me anything.` : 'Ask me about technique, drills, or training.'}</div>
                 </div>
                 <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 8, marginTop: 4 }}>
                   {STARTERS.map(s => (
-                    <button key={s} onClick={() => send(s)} style={{ width: '100%', padding: '11px 14px', background: 'var(--surface-1)', border: '1px solid var(--border)', borderRadius: 'var(--r-md)', fontSize: 13, color: 'var(--text)', cursor: 'pointer', textAlign: 'left', fontWeight: 500, fontFamily: 'var(--font-body)' }}>
+                    <button key={s} onClick={() => send(s)} style={{ width: '100%', padding: '11px 14px', background: 'var(--surface-1)', border: '1px solid var(--border-strong)', borderRadius: 'var(--r-lg)', fontSize: 15, color: 'var(--text)', cursor: 'pointer', textAlign: 'left', fontWeight: 500, fontFamily: 'var(--font-body)' }}>
                       {s}
                     </button>
                   ))}
@@ -372,16 +374,16 @@ export default function CoachChat() {
             {messages.map((m, i) => (
               <div key={i} style={{ display: 'flex', justifyContent: m.role === 'user' ? 'flex-end' : 'flex-start', gap: 8 }}>
                 {m.role === 'assistant' && (
-                  <div style={{ width: 28, height: 28, borderRadius: '50%', background: 'rgba(61,220,255,0.06)', border: '1px solid rgba(61,220,255,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginTop: 2 }}>
+                  <div style={{ width: 28, height: 28, borderRadius: '50%', background: 'rgba(27,165,168,0.06)', border: '1px solid rgba(27,165,168,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginTop: 2 }}>
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
                   </div>
                 )}
                 <div style={{
                   maxWidth: '78%', padding: '10px 14px',
                   borderRadius: m.role === 'user' ? '18px 18px 4px 18px' : '18px 18px 18px 4px',
-                  background: m.role === 'user' ? 'var(--primary)' : 'var(--surface-1)',
-                  border: m.role === 'user' ? 'none' : '1px solid var(--border)',
-                  fontSize: 14, lineHeight: 1.55, color: m.role === 'user' ? '#fff' : 'var(--text)',
+                  background: m.role === 'user' ? 'var(--primary-strong)' : 'var(--surface-1)',
+                  border: m.role === 'user' ? 'none' : '1px solid var(--border-strong)',
+                  fontSize: 16, lineHeight: 1.55, color: m.role === 'user' ? '#fff' : 'var(--text)',
                   whiteSpace: 'pre-wrap', wordBreak: 'break-word',
                 }}>
                   {m.content}
@@ -391,10 +393,10 @@ export default function CoachChat() {
 
             {sending && (
               <div style={{ display: 'flex', justifyContent: 'flex-start', gap: 8 }}>
-                <div style={{ width: 28, height: 28, borderRadius: '50%', background: 'rgba(61,220,255,0.06)', border: '1px solid rgba(61,220,255,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                <div style={{ width: 28, height: 28, borderRadius: '50%', background: 'rgba(27,165,168,0.06)', border: '1px solid rgba(27,165,168,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
                 </div>
-                <div style={{ padding: '12px 16px', background: 'var(--surface-1)', border: '1px solid var(--border)', borderRadius: '18px 18px 18px 4px', display: 'flex', gap: 5, alignItems: 'center' }}>
+                <div style={{ padding: '12px 16px', background: 'var(--surface-1)', border: '1px solid var(--border-strong)', borderRadius: '18px 18px 18px 4px', display: 'flex', gap: 5, alignItems: 'center' }}>
                   {[0, 1, 2].map(i => (
                     <div key={i} style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--sage)', animation: `bounce 1.2s ease-in-out ${i * 0.2}s infinite` }} />
                   ))}
@@ -406,7 +408,7 @@ export default function CoachChat() {
 
           {/* Input */}
           <div style={{ padding: '8px 12px 20px', borderTop: '1px solid var(--border)', background: 'var(--bg)' }}>
-            <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', background: 'var(--surface-1)', border: '1px solid var(--border)', borderRadius: 22, padding: '6px 6px 6px 14px' }}>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', background: 'var(--surface-1)', border: '1px solid var(--border-strong)', borderRadius: 22, padding: '6px 6px 6px 14px' }}>
               <textarea
                 ref={inputRef}
                 value={input}
@@ -414,12 +416,12 @@ export default function CoachChat() {
                 onKeyDown={handleKey}
                 placeholder="Ask your coach..."
                 rows={1}
-                style={{ flex: 1, background: 'none', border: 'none', outline: 'none', color: 'var(--text)', fontSize: 14, lineHeight: 1.5, resize: 'none', padding: '4px 0', fontFamily: 'var(--font-body)', maxHeight: 120 }}
+                style={{ flex: 1, background: 'none', border: 'none', outline: 'none', color: 'var(--text)', fontSize: 16, lineHeight: 1.5, resize: 'none', padding: '4px 0', fontFamily: 'var(--font-body)', maxHeight: 120 }}
               />
               <button
                 onClick={() => send()}
                 disabled={!input.trim() || sending}
-                style={{ width: 34, height: 34, borderRadius: '50%', background: input.trim() && !sending ? 'var(--primary)' : 'var(--surface-2)', border: 'none', cursor: input.trim() && !sending ? 'pointer' : 'default', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, transition: 'background 0.15s' }}
+                style={{ width: 38, height: 38, borderRadius: '50%', background: input.trim() && !sending ? 'var(--primary-strong)' : 'var(--surface-2)', border: 'none', cursor: input.trim() && !sending ? 'pointer' : 'default', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, transition: 'background 0.15s' }}
               >
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
               </button>
@@ -432,14 +434,14 @@ export default function CoachChat() {
       {activeView === 'recovery' && (
         <div style={{ flex: 1, overflowY: 'auto', padding: '16px 16px 80px', display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div style={{ background: restAdvisorContent.bg, border: `1px solid ${restAdvisorContent.border}`, borderRadius: 'var(--r-lg)', padding: '18px 20px' }}>
-            <div style={{ fontSize: 10, fontWeight: 700, color: restAdvisorContent.color, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 6 }}>Rest Advisor</div>
+            <div style={{ fontSize: 12, fontWeight: 700, color: restAdvisorContent.color, textTransform: 'uppercase', letterSpacing: 2, marginBottom: 6 }}>Rest Advisor</div>
             <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--text)', marginBottom: 6 }}>{restAdvisorContent.headline}</div>
-            <p style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.65, margin: 0 }}>{restAdvisorContent.detail}</p>
+            <p style={{ fontSize: 15, color: 'var(--text-secondary)', lineHeight: 1.65, margin: 0 }}>{restAdvisorContent.detail}</p>
           </div>
 
-          <div style={{ background: 'var(--surface-1)', border: '1px solid var(--border)', borderRadius: 'var(--r-lg)', overflow: 'hidden' }}>
+          <div style={{ background: 'var(--surface-1)', border: '1px solid var(--border-strong)', borderRadius: 'var(--r-lg)', overflow: 'hidden' }}>
             <div style={{ padding: '16px 20px 12px', borderBottom: '1px solid var(--border)' }}>
-              <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--sage)', textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 2 }}>Injury Prevention</div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5, marginBottom: 2 }}>Injury Prevention</div>
               <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)' }}>Kicker Stretch Routine</div>
               <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 2 }}>Do before and after every kicking session</div>
             </div>
@@ -457,9 +459,9 @@ export default function CoachChat() {
             </div>
           </div>
 
-          <div style={{ background: 'var(--surface-1)', border: '1px solid var(--border)', borderRadius: 'var(--r-lg)', overflow: 'hidden' }}>
+          <div style={{ background: 'var(--surface-1)', border: '1px solid var(--border-strong)', borderRadius: 'var(--r-lg)', overflow: 'hidden' }}>
             <div style={{ padding: '16px 20px 12px', borderBottom: '1px solid var(--border)' }}>
-              <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--sage)', textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 2 }}>Post-Session</div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5, marginBottom: 2 }}>Post-Session</div>
               <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)' }}>Recovery Protocol</div>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column' }}>
@@ -475,7 +477,7 @@ export default function CoachChat() {
             </div>
           </div>
 
-          <button onClick={() => setActiveView('chat')} style={{ background: 'var(--surface-1)', border: '1px solid var(--border)', borderRadius: 'var(--r-md)', padding: '13px', fontSize: 13, fontWeight: 700, color: 'var(--primary)', cursor: 'pointer', fontFamily: 'var(--font-body)' }}>
+          <button onClick={() => setActiveView('chat')} style={{ background: 'var(--surface-1)', border: '1px solid var(--border-strong)', borderRadius: 'var(--r-md)', padding: '13px', fontSize: 13, fontWeight: 700, color: 'var(--primary)', cursor: 'pointer', fontFamily: 'var(--font-body)' }}>
             Ask coach about your recovery →
           </button>
         </div>

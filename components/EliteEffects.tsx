@@ -55,7 +55,7 @@ export function LegendParticles() {
 export function LegendTag() {
   return (
     <div style={{
-      fontSize: 9, fontWeight: 900, letterSpacing: 2.5, textTransform: 'uppercase', marginTop: 5,
+      fontSize: 10, fontWeight: 900, letterSpacing: 2.5, textTransform: 'uppercase', marginTop: 5,
       background: 'linear-gradient(90deg, #92400e 0%, #F59E0B 30%, #FDE68A 50%, #F59E0B 70%, #92400e 100%)',
       backgroundSize: '300% auto',
       WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',

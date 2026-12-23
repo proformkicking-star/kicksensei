@@ -185,8 +185,8 @@ export default function Kicks() {
         {/* ── HEADER ── */}
         <div style={{ padding: '24px 20px 0', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
-            <h1 style={{ fontSize: 26, fontWeight: 900, color: 'var(--text)', letterSpacing: -0.5, marginBottom: 2 }}>My Kicks</h1>
-            <p style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>{kicks.length} kick{kicks.length !== 1 ? 's' : ''} saved{!isPro && kicks.length > 5 ? ' · 5 shown' : ''}</p>
+            <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 34, fontWeight: 900, color: 'var(--text)', lineHeight: 1.05, marginBottom: 4 }}>My Kicks</h1>
+            <p style={{ fontSize: 15, color: 'var(--text-secondary)' }}>{kicks.length} kick{kicks.length !== 1 ? 's' : ''} saved{!isPro && kicks.length > 5 ? ' · 5 shown' : ''}</p>
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
             {kicks.length >= 2 && (
@@ -214,7 +214,7 @@ export default function Kicks() {
         <div className="scroll-body" style={{ padding: '16px 20px 100px' }}>
           {kicks.length === 0 && (
             <div style={{ paddingTop: 60, textAlign: 'center' }}>
-              <div style={{ width: 72, height: 72, borderRadius: 20, background: 'var(--surface-2)', border: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px' }}>
+              <div style={{ width: 72, height: 72, borderRadius: 20, background: 'var(--surface-2)', border: '1px solid var(--border-strong)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px' }}>
                 <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--text-tertiary)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
               </div>
               <div style={{ fontSize: 17, fontWeight: 700, color: 'var(--text)', marginBottom: 8 }}>No kicks yet</div>
@@ -235,7 +235,7 @@ export default function Kicks() {
                 <button
                   key={k.id}
                   onClick={() => openKick(k)}
-                  style={{ position: 'relative', aspectRatio: '4/5', borderRadius: 14, overflow: 'hidden', border: `2px solid ${isSelected ? 'var(--primary)' : 'transparent'}`, padding: 0, background: '#0c0c0c', cursor: 'pointer', display: 'block', width: '100%' }}
+                  style={{ position: 'relative', aspectRatio: '4/5', borderRadius: 'var(--r-lg)', overflow: 'hidden', border: `2px solid ${isSelected ? 'var(--gold)' : 'var(--border-strong)'}`, padding: 0, background: '#0c0c0c', cursor: 'pointer', display: 'block', width: '100%' }}
                 >
                   {firstThumb
                     ? <img src={firstThumb} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
@@ -249,25 +249,25 @@ export default function Kicks() {
 
                   {/* OVR */}
                   <div style={{ position: 'absolute', top: 8, right: 8, background: 'rgba(0,0,0,0.6)', borderRadius: 8, padding: '4px 8px', backdropFilter: 'blur(4px)' }}>
-                    <span style={{ fontSize: 16, fontWeight: 900, color: ovrColor, lineHeight: 1 }}>{ovr ?? '—'}</span>
+                    <span style={{ fontFamily: 'var(--font-num)', fontSize: 22, fontWeight: 800, color: ovrColor, lineHeight: 1 }}>{ovr ?? '—'}</span>
                   </div>
 
                   {/* Frame count badge */}
                   {frames.length > 0 && (
                     <div style={{ position: 'absolute', top: 8, left: 8, background: 'rgba(0,0,0,0.55)', borderRadius: 6, padding: '3px 7px', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', gap: 3 }}>
                       <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.65)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
-                      <span style={{ fontSize: 9, fontWeight: 700, color: 'rgba(255,255,255,0.65)' }}>{frames.length}</span>
+                      <span style={{ fontSize: 10, fontWeight: 700, color: 'rgba(255,255,255,0.65)' }}>{frames.length}</span>
                     </div>
                   )}
 
                   {/* Info */}
                   <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '10px 11px 12px' }}>
-                    <div style={{ fontSize: 9, color: 'rgba(255,255,255,0.5)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 1 }}>{k.kick_type}</div>
+                    <div style={{ fontSize: 11, color: 'var(--gold)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1.5, marginBottom: 2 }}>{k.kick_type}</div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-                      <div style={{ fontSize: 21, fontWeight: 900, color: '#fff', letterSpacing: -0.5, lineHeight: 1 }}>{k.distance}<span style={{ fontSize: 10, fontWeight: 600, marginLeft: 2 }}>yd</span></div>
+                      <div style={{ fontFamily: 'var(--font-num)', fontSize: 30, fontWeight: 800, color: '#fff', lineHeight: 1 }}>{k.distance}<span style={{ fontFamily: 'var(--font-body)', fontSize: 13, fontWeight: 600, marginLeft: 3, color: 'var(--gold)' }}>yd</span></div>
                       {k.result && <span style={{ fontSize: 13 }}>{k.result === 'made' ? '✅' : '❌'}</span>}
                     </div>
-                    <div style={{ fontSize: 9, color: 'rgba(255,255,255,0.35)', marginTop: 4 }}>{fmtDate(k.created_at)}</div>
+                    <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.7)', marginTop: 4 }}>{fmtDate(k.created_at)}</div>
                   </div>
 
                   {/* Compare check */}
@@ -290,7 +290,7 @@ export default function Kicks() {
           )}
 
           {hiddenCount > 0 && (
-            <div style={{ border: '1px dashed var(--border-strong)', borderRadius: 16, padding: '24px 20px', textAlign: 'center', marginTop: 10 }}>
+            <div style={{ border: '1px dashed var(--border-strong)', borderRadius: 'var(--r-lg)', padding: '24px 20px', textAlign: 'center', marginTop: 10 }}>
               <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)', marginBottom: 6 }}>{hiddenCount} more kick{hiddenCount !== 1 ? 's' : ''} locked</div>
               <div style={{ fontSize: 13, color: 'var(--text-tertiary)', marginBottom: 20, lineHeight: 1.5 }}>Upgrade to Pro to unlock your full kick history.</div>
               <button onClick={() => router.push('/pricing')} className="btn-primary" style={{ fontSize: 14, padding: '12px 28px', maxWidth: 220 }}>Unlock Full History</button>
@@ -303,12 +303,12 @@ export default function Kicks() {
           <div style={{ position: 'fixed', inset: 0, zIndex: 1001, background: 'var(--bg)', overflowY: 'auto' }}>
             {/* Sticky header */}
             <div style={{ position: 'sticky', top: 0, zIndex: 10, background: 'var(--bg)', borderBottom: '1px solid var(--border)', padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 12 }}>
-              <button onClick={() => setSelectedKick(null)} style={{ width: 36, height: 36, borderRadius: '50%', background: 'var(--surface-2)', border: '1px solid var(--border)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+              <button onClick={() => setSelectedKick(null)} style={{ width: 36, height: 36, borderRadius: '50%', background: 'var(--surface-2)', border: '1px solid var(--border-strong)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
               </button>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)', lineHeight: 1.1 }}>{selectedKick.kick_type} · {selectedKick.distance} yd</div>
-                <div style={{ fontSize: 11, color: 'var(--text-tertiary)' }}>{fmtDate(selectedKick.created_at)}</div>
+                <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{fmtDate(selectedKick.created_at)}</div>
               </div>
               <button
                 onClick={() => deleteKick(selectedKick.id)}
@@ -329,7 +329,7 @@ export default function Kicks() {
             {/* Frame slideshow */}
             {detailFrames.length > 0 && (
               <div style={{ marginBottom: 4 }}>
-                <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--sage)', textTransform: 'uppercase', letterSpacing: 1.2, padding: '20px 20px 10px' }}>Frame Analysis</div>
+                <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5, padding: '20px 20px 10px' }}>Frame Analysis</div>
                 <div
                   style={{ position: 'relative', background: '#000', overflow: 'hidden' }}
                   onTouchStart={e => { detailTouchStart.current = e.touches[0].clientX }}
@@ -383,19 +383,19 @@ export default function Kicks() {
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                         {f.what_looks_correct && (
                           <div>
-                            <div style={{ fontSize: 9, fontWeight: 700, color: '#4ADE80', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 5 }}>Looks Correct</div>
-                            <p style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.65, margin: 0 }}>{f.what_looks_correct}</p>
+                            <div style={{ fontSize: 12, fontWeight: 700, color: '#4ADE80', textTransform: 'uppercase', letterSpacing: 2, marginBottom: 5 }}>Looks Correct</div>
+                            <p style={{ fontSize: 15, color: 'var(--text-secondary)', lineHeight: 1.65, margin: 0 }}>{f.what_looks_correct}</p>
                           </div>
                         )}
                         {f.what_needs_work && (
                           <div>
-                            <div style={{ fontSize: 9, fontWeight: 700, color: '#FBBF24', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 5 }}>Needs Work</div>
-                            <p style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.65, margin: 0 }}>{f.what_needs_work}</p>
+                            <div style={{ fontSize: 12, fontWeight: 700, color: '#FBBF24', textTransform: 'uppercase', letterSpacing: 2, marginBottom: 5 }}>Needs Work</div>
+                            <p style={{ fontSize: 15, color: 'var(--text-secondary)', lineHeight: 1.65, margin: 0 }}>{f.what_needs_work}</p>
                           </div>
                         )}
                         {f.actionable_fix && (
-                          <div style={{ background: 'rgba(61,220,255,0.06)', border: '1px solid var(--primary-border)', borderRadius: 'var(--r-md)', padding: '12px 14px' }}>
-                            <div style={{ fontSize: 9, fontWeight: 700, color: 'var(--primary)', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 5 }}>Fix</div>
+                          <div style={{ background: 'rgba(27,165,168,0.06)', border: '1px solid var(--primary-border)', borderRadius: 'var(--r-md)', padding: '12px 14px' }}>
+                            <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--primary)', textTransform: 'uppercase', letterSpacing: 2, marginBottom: 5 }}>Fix</div>
                             <p style={{ fontSize: 13, color: '#fff', lineHeight: 1.65, margin: 0 }}>{f.actionable_fix}</p>
                           </div>
                         )}
@@ -408,13 +408,13 @@ export default function Kicks() {
             )}
 
             {/* Score header */}
-            <div style={{ background: 'linear-gradient(160deg, rgba(61,220,255,0.07) 0%, var(--bg) 65%)', padding: '28px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ padding: '28px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               {typeof (selectedKick.analysis?.ovr ?? selectedKick.score) === 'number'
                 ? <GoalpostOVR ovr={selectedKick.analysis?.ovr ?? selectedKick.score} tier={getTier(selectedKick.analysis?.ovr ?? selectedKick.score)} size="lg" />
                 : <div style={{ fontSize: 13, color: 'var(--text-tertiary)', maxWidth: 180, lineHeight: 1.5 }}>Unscored: no video. Doesn&apos;t count toward OVR.</div>}
               <div style={{ textAlign: 'right' }}>
-                <div style={{ fontFamily: 'var(--font-mono)', fontSize: 32, fontWeight: 700, color: 'var(--text)', letterSpacing: -0.5 }}>{selectedKick.distance} yd</div>
-                <div style={{ fontSize: 10, color: 'var(--sage)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.8, marginTop: 4 }}>{selectedKick.kick_type}</div>
+                <div style={{ fontFamily: 'var(--font-num)', fontSize: 32, fontWeight: 800, color: 'var(--text)', letterSpacing: -0.5 }}>{selectedKick.distance} yd</div>
+                <div style={{ fontSize: 13, color: 'var(--text-secondary)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 2, marginTop: 4 }}>{selectedKick.kick_type}</div>
               </div>
             </div>
 
@@ -431,16 +431,16 @@ export default function Kicks() {
                   { label: 'FLW', value: selectedKick.analysis.followAttr },
                   { label: 'CON', value: selectedKick.analysis.contactAttr },
                 ].map(({ label, value }) => (
-                  <div key={label} style={{ flex: 1, background: 'var(--surface-1)', border: '1px solid var(--border)', borderRadius: 10, padding: '10px 2px', textAlign: 'center' }}>
-                    <div style={{ fontSize: 17, fontWeight: 900, color: ac(value ?? 0), lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>{value ?? '—'}</div>
-                    <div style={{ fontSize: 8, color: 'var(--text-secondary)', letterSpacing: 0.5, textTransform: 'uppercase', marginTop: 3 }}>{label}</div>
+                  <div key={label} style={{ flex: 1, background: 'var(--surface-1)', border: '1px solid var(--border-strong)', borderRadius: 10, padding: '10px 2px', textAlign: 'center' }}>
+                    <div style={{ fontFamily: 'var(--font-num)', fontSize: 24, fontWeight: 800, color: ac(value ?? 0), lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>{value ?? '—'}</div>
+                    <div style={{ fontSize: 10, color: 'var(--text-secondary)', letterSpacing: 0.5, textTransform: 'uppercase', marginTop: 3 }}>{label}</div>
                   </div>
                 ))}
               </div>
             )}
 
             {/* Technique breakdown */}
-            <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--sage)', textTransform: 'uppercase', letterSpacing: 1.2, padding: '4px 20px 12px' }}>Technique Breakdown</div>
+            <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5, padding: '4px 20px 12px' }}>Technique Breakdown</div>
             {isBreakdownAnalysis(selectedKick.analysis) ? (
               <div style={{ padding: '0 20px' }}><AttributeCards analysis={selectedKick.analysis} revealed={detailRevealedCount} /></div>
             ) : (
@@ -458,7 +458,7 @@ export default function Kicks() {
                         <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--text)' }}>{label}</span>
                         <span className={`badge ${badgeClass(area?.rating ?? '')}`}>{area?.rating ?? '—'}</span>
                       </div>
-                      {area?.feedback && <p style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.65, margin: 0 }}>{area.feedback}</p>}
+                      {area?.feedback && <p style={{ fontSize: 15, color: 'var(--text-secondary)', lineHeight: 1.65, margin: 0 }}>{area.feedback}</p>}
                     </div>
                   </div>
                 )
@@ -469,24 +469,24 @@ export default function Kicks() {
             {/* AI Feedback */}
             {selectedKick.analysis?.topFix && (
               <>
-                <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--sage)', textTransform: 'uppercase', letterSpacing: 1.2, padding: '20px 20px 12px' }}>AI Feedback</div>
+                <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5, padding: '20px 20px 12px' }}>AI Feedback</div>
                 <div style={{ margin: '0 20px', borderRadius: 'var(--r-lg)', border: '1px solid rgba(239,68,68,0.2)', background: 'rgba(239,68,68,0.04)', padding: '20px', marginBottom: 12 }}>
-                  <div style={{ fontSize: 10, color: '#F87171', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 8 }}>{selectedKick.analysis.topFix}{isBreakdownAnalysis(selectedKick.analysis) && !selectedKick.analysis.topFixKey ? '' : ' — fix this first'}</div>
-                  <p style={{ fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.7, margin: 0 }}>{selectedKick.analysis.topFixDetail}</p>
+                  <div style={{ fontSize: 12, color: '#F87171', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 2, marginBottom: 8 }}>{selectedKick.analysis.topFix}{isBreakdownAnalysis(selectedKick.analysis) && !selectedKick.analysis.topFixKey ? '' : ' — fix this first'}</div>
+                  <p style={{ fontSize: 15, color: 'var(--text-secondary)', lineHeight: 1.7, margin: 0 }}>{selectedKick.analysis.topFixDetail}</p>
                 </div>
               </>
             )}
             {selectedKick.analysis?.strength && (
               <div style={{ margin: '0 20px', borderRadius: 'var(--r-lg)', border: '1px solid var(--primary-border)', background: 'var(--primary-subtle)', padding: '20px', marginBottom: 20 }}>
-                <div style={{ fontSize: 10, color: 'var(--primary)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 8 }}>{selectedKick.analysis.strength} — your strength</div>
-                <p style={{ fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.7, margin: 0 }}>{selectedKick.analysis.strengthDetail}</p>
+                <div style={{ fontSize: 12, color: 'var(--primary)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 2, marginBottom: 8 }}>{selectedKick.analysis.strength} — your strength</div>
+                <p style={{ fontSize: 15, color: 'var(--text-secondary)', lineHeight: 1.7, margin: 0 }}>{selectedKick.analysis.strengthDetail}</p>
               </div>
             )}
 
             {/* Coach note */}
             {notes[selectedKick.id] && (
               <div style={{ margin: '0 20px 20px', borderRadius: 'var(--r-lg)', border: '1px solid var(--primary-border)', background: 'var(--primary-subtle)', padding: '16px 20px' }}>
-                <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--primary)', textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 8 }}>Coach Note</div>
+                <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--primary)', textTransform: 'uppercase', letterSpacing: 2, marginBottom: 8 }}>Coach Note</div>
                 <p style={{ fontSize: 14, color: 'var(--text)', lineHeight: 1.65, margin: 0 }}>{notes[selectedKick.id]}</p>
               </div>
             )}
@@ -505,7 +505,7 @@ export default function Kicks() {
               <div style={{ padding: '20px 16px 60px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
                   <div style={{ fontSize: 17, fontWeight: 800, color: 'var(--text)' }}>Kick Comparison</div>
-                  <button onClick={() => setShowCompare(false)} style={{ background: 'var(--surface-2)', border: '1px solid var(--border)', borderRadius: 8, width: 32, height: 32, fontSize: 18, color: 'var(--text-secondary)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>×</button>
+                  <button onClick={() => setShowCompare(false)} style={{ background: 'var(--surface-2)', border: '1px solid var(--border-strong)', borderRadius: 8, width: 32, height: 32, fontSize: 18, color: 'var(--text-secondary)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>×</button>
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 20 }}>
                   {[k1, k2].map((k: any, i: number) => (
@@ -539,11 +539,11 @@ export default function Kicks() {
                   if (!d1 && !d2) return null
                   return (
                     <div key={key} style={{ marginBottom: 14 }}>
-                      <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 6 }}>{label}</div>
+                      <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5, marginBottom: 6 }}>{label}</div>
                       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
                         {[d1, d2].map((d: any, i: number) => (
-                          <div key={i} style={{ background: 'var(--surface-1)', border: '1px solid var(--border)', borderRadius: 10, padding: '10px 12px' }}>
-                            {d ? <>{d.rating ? <RatingPill rating={d.rating} label={d.label} /> : <span style={{ fontSize: 10, color: 'var(--text-tertiary)' }}>Not scored</span>}<p style={{ fontSize: 11, color: 'var(--text-secondary)', lineHeight: 1.5, margin: '6px 0 0' }}>{d.feedback}</p></> : <span style={{ fontSize: 11, color: 'var(--text-tertiary)' }}>No data</span>}
+                          <div key={i} style={{ background: 'var(--surface-1)', border: '1px solid var(--border-strong)', borderRadius: 10, padding: '10px 12px' }}>
+                            {d ? <>{d.rating ? <RatingPill rating={d.rating} label={d.label} /> : <span style={{ fontSize: 10, color: 'var(--text-tertiary)' }}>Not scored</span>}<p style={{ fontSize: 11, color: 'var(--text-secondary)', lineHeight: 1.5, margin: '6px 0 0' }}>{d.feedback}</p></> : <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>No data</span>}
                           </div>
                         ))}
                       </div>

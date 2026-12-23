@@ -15,9 +15,9 @@ export function AttributeChips({ analysis, revealed = 99 }: { analysis: Breakdow
   return (
     <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, 1fr)`, gap: 6 }}>
       {items.map((it, i) => (
-        <div key={it.key} title={it.name} style={{ background: 'var(--surface-1)', border: '1px solid var(--border)', borderRadius: 10, padding: '10px 2px', textAlign: 'center', opacity: i < revealed ? 1 : 0, transform: i < revealed ? 'none' : 'translateY(8px)', transition: 'opacity 0.3s ease, transform 0.3s ease' }}>
-          <div style={{ fontSize: 17, fontWeight: 900, color: it.score === null ? 'var(--text-tertiary)' : ac(it.score), lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>{it.score ?? '—'}</div>
-          <div style={{ fontSize: 8, color: 'var(--text-secondary)', letterSpacing: 0.5, textTransform: 'uppercase', marginTop: 3 }}>{it.short}</div>
+        <div key={it.key} title={it.name} style={{ background: 'var(--surface-1)', border: '1px solid var(--border-strong)', borderRadius: 12, padding: '12px 2px', textAlign: 'center', opacity: i < revealed ? 1 : 0, transform: i < revealed ? 'none' : 'translateY(8px)', transition: 'opacity 0.3s ease, transform 0.3s ease' }}>
+          <div style={{ fontFamily: 'var(--font-num)', fontSize: 26, fontWeight: 800, color: it.score === null ? 'var(--text-tertiary)' : ac(it.score), lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>{it.score ?? '—'}</div>
+          <div style={{ fontSize: 11, color: 'var(--text-secondary)', letterSpacing: 1.2, textTransform: 'uppercase', marginTop: 4 }}>{it.short}</div>
         </div>
       ))}
     </div>
@@ -27,8 +27,8 @@ export function AttributeChips({ analysis, revealed = 99 }: { analysis: Breakdow
 function Field({ label, children, color }: { label: string; children: ReactNode; color?: string }) {
   return (
     <div style={{ marginTop: 8 }}>
-      <div style={{ fontSize: 10, fontWeight: 700, color: color ?? 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 2 }}>{label}</div>
-      <p style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.6, margin: 0 }}>{children}</p>
+      <div style={{ fontSize: 12, fontWeight: 700, color: color ?? 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: 2, marginBottom: 2 }}>{label}</div>
+      <p style={{ fontSize: 15, color: 'var(--text-secondary)', lineHeight: 1.6, margin: 0 }}>{children}</p>
     </div>
   )
 }
@@ -55,13 +55,13 @@ export function AttributeCards({ analysis, revealed = 99, action }: {
           <div key={a.key} style={{ borderRadius: 'var(--r-lg)', border: `1px solid ${borderColor}`, borderLeft: (isFix || isWork) ? `3px solid ${isFix ? '#F87171' : '#FBBF24'}` : `1px solid ${borderColor}`, background: bgColor, overflow: 'hidden', transform: shown ? 'translateY(0)' : 'translateY(20px)', opacity: shown ? 1 : 0, transition: 'opacity 0.35s ease, transform 0.4s cubic-bezier(0.34,1.56,0.64,1)' }}>
             <div style={{ padding: '16px 20px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
-                <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--text)' }}>
-                  <span style={{ color: 'var(--text-tertiary)', fontWeight: 600, marginRight: 6 }}>{i + 1}.</span>{a.name}
-                  {topKey === a.key && <span style={{ marginLeft: 8, fontSize: 9, fontWeight: 800, color: '#F87171', textTransform: 'uppercase', letterSpacing: 0.6 }}>Top fix</span>}
+                <span style={{ fontSize: 16, fontWeight: 700, color: 'var(--text)' }}>
+                  <span style={{ color: 'var(--gold)', fontWeight: 600, marginRight: 6 }}>{i + 1}.</span>{a.name}
+                  {topKey === a.key && <span style={{ marginLeft: 8, fontSize: 12, fontWeight: 800, color: '#F87171', textTransform: 'uppercase', letterSpacing: 2 }}>Top fix</span>}
                 </span>
                 {a.gradable
                   ? <span className={`badge ${badgeClass(a.tone)}`} style={{ whiteSpace: 'nowrap' }}>{a.label}</span>
-                  : <span className="badge" style={{ whiteSpace: 'nowrap', color: 'var(--text-tertiary)', border: '1px solid var(--border)' }}>{a.label}</span>}
+                  : <span className="badge" style={{ whiteSpace: 'nowrap', color: 'var(--text-tertiary)', border: '1px solid var(--border-strong)' }}>{a.label}</span>}
               </div>
               {!a.gradable ? (
                 <>
@@ -72,9 +72,9 @@ export function AttributeCards({ analysis, revealed = 99, action }: {
                 <>
                   <Field label="What we saw">{a.seen}</Field>
                   {a.measure && <p style={{ fontSize: 12, color: 'var(--text)', fontWeight: 600, lineHeight: 1.5, margin: '6px 0 0' }}>{a.measure}</p>}
-                  {a.note && <p style={{ fontSize: 11, color: 'var(--text-tertiary)', lineHeight: 1.5, margin: '6px 0 0', fontStyle: 'italic' }}>{a.note}</p>}
+                  {a.note && <p style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.5, margin: '6px 0 0', fontStyle: 'italic' }}>{a.note}</p>}
                   {a.fault && <Field label="Fault" color={isFix ? '#F87171' : '#FBBF24'}>{a.fault}</Field>}
-                  {a.fix && <Field label={a.fixLabel} color="var(--primary)">{a.fix}</Field>}
+                  {a.fix && <Field label={a.fixLabel} color="var(--primary-alt)">{a.fix}</Field>}
                 </>
               )}
             </div>
@@ -91,9 +91,9 @@ export function UnlockTips({ analysis }: { analysis: BreakdownAnalysis }) {
   const tips = analysis.unlockTips ?? []
   if (!tips.length) return null
   return (
-    <div style={{ borderRadius: 'var(--r-lg)', border: '1px solid var(--border)', background: 'var(--surface-1)', padding: '14px 18px' }}>
-      <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--sage)', textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 6 }}>Unlock more feedback</div>
-      {tips.map(t => <p key={t} style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.6, margin: '4px 0 0' }}>{t}</p>)}
+    <div style={{ borderRadius: 'var(--r-lg)', border: '1px solid var(--border-strong)', background: 'var(--surface-1)', padding: '14px 18px' }}>
+      <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5, marginBottom: 6 }}>Unlock more feedback</div>
+      {tips.map(t => <p key={t} style={{ fontSize: 15, color: 'var(--text-secondary)', lineHeight: 1.6, margin: '4px 0 0' }}>{t}</p>)}
     </div>
   )
 }

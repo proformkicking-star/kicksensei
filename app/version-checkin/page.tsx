@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useState } from 'react'
+import { Logo, HeroBackground } from '@/components/ui'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 
@@ -35,19 +36,15 @@ export default function VersionCheckin() {
   return (
     <div style={{
       minHeight: '100vh', background: 'var(--bg)', display: 'flex', flexDirection: 'column',
-      maxWidth: 430, margin: '0 auto', padding: '0 0 40px',
+      maxWidth: 430, margin: '0 auto', padding: '0 0 40px', position: 'relative', isolation: 'isolate',
     }}>
+      <HeroBackground top={320} />
       <div style={{ padding: '56px 24px 32px', textAlign: 'center' }}>
-        <div style={{
-          display: 'inline-flex', alignItems: 'center', gap: 8,
-          background: 'var(--primary-subtle)', border: '1px solid var(--primary-border)',
-          borderRadius: 'var(--r-full)', padding: '4px 14px', marginBottom: 20,
-        }}>
-          <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--primary)', letterSpacing: 0.6, textTransform: 'uppercase' }}>
-            Version {CURRENT_APP_VERSION}
-          </span>
-        </div>
-        <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 34, fontWeight: 700, color: 'var(--text)', lineHeight: 1.15, marginBottom: 12 }}>
+        <div style={{ marginBottom: 20 }}><Logo href={null} size={30} /></div>
+        <span className="pf-badge" style={{ marginTop: 0, marginBottom: 20, textTransform: 'uppercase', letterSpacing: 2, fontSize: 13 }}>
+          Version {CURRENT_APP_VERSION}
+        </span>
+        <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 34, fontWeight: 900, color: 'var(--text)', lineHeight: 1.05, marginBottom: 12, marginTop: 4 }}>
           KickSensei<br />just got sharper.
         </h1>
         <p style={{ fontSize: 15, color: 'var(--text-secondary)', lineHeight: 1.6 }}>
@@ -60,7 +57,7 @@ export default function VersionCheckin() {
           <div
             key={i}
             style={{
-              background: 'var(--surface-1)', border: '1px solid var(--border)',
+              background: 'var(--surface-1)', border: '1px solid var(--border-strong)',
               borderRadius: 'var(--r-lg)', padding: '20px',
               display: 'flex', gap: 16, alignItems: 'flex-start',
               animation: `pageIn 0.3s ease ${i * 0.08}s both`,
@@ -76,7 +73,7 @@ export default function VersionCheckin() {
             </div>
             <div>
               <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)', marginBottom: 3 }}>{item.title}</div>
-              <div style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.5 }}>{item.desc}</div>
+              <div style={{ fontSize: 15, color: 'var(--text-secondary)', lineHeight: 1.5 }}>{item.desc}</div>
             </div>
           </div>
         ))}
@@ -87,7 +84,7 @@ export default function VersionCheckin() {
           className="btn-primary"
           onClick={handleComplete}
           disabled={saving}
-          style={{ fontFamily: 'var(--font-display)', fontSize: 16, letterSpacing: 0.5 }}
+          style={{  }}
         >
           {saving ? 'Loading...' : "Take me to the app →"}
         </button>

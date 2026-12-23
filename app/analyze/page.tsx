@@ -732,7 +732,7 @@ export default function Analyze() {
   /** "Downloading body tracking 45%" while the pose model loads (once per phone). */
   function poseLoadBar() {
     if (!isPro || !poseLoad || !clipView) return null
-    const box: React.CSSProperties = { fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.5, padding: '8px 12px', background: 'var(--surface-1)', border: '1px solid var(--border)', borderRadius: 'var(--r-md)', textAlign: 'left' }
+    const box: React.CSSProperties = { fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.5, padding: '8px 12px', background: 'var(--surface-1)', border: '1px solid var(--border-strong)', borderRadius: 'var(--r-md)', textAlign: 'left' }
     if (poseLoad.status === 'downloading') {
       const pct = Math.min(100, Math.round((100 * poseLoad.loaded) / (poseLoad.total || 1)))
       return (
@@ -753,7 +753,7 @@ export default function Analyze() {
   function contactPanel() {
     const box: React.CSSProperties = { padding: '14px', background: 'var(--surface-1)', border: '1px solid var(--primary-border)', borderRadius: 'var(--r-md)', display: 'flex', flexDirection: 'column', gap: 10 }
     const link: React.CSSProperties = { background: 'none', border: 'none', color: 'var(--sage)', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'var(--font-body)', padding: 0, alignSelf: 'flex-start', textDecoration: 'underline' }
-    const nudge: React.CSSProperties = { padding: '10px 4px', background: 'var(--surface-2)', border: '1px solid var(--border)', borderRadius: 'var(--r-md)', fontSize: 12, fontWeight: 700, color: 'var(--text)', cursor: 'pointer', fontFamily: 'var(--font-mono)' }
+    const nudge: React.CSSProperties = { padding: '10px 4px', background: 'var(--surface-2)', border: '1px solid var(--border-strong)', borderRadius: 'var(--r-md)', fontSize: 12, fontWeight: 700, color: 'var(--text)', cursor: 'pointer', fontFamily: 'var(--font-mono)' }
     if (snap.status === 'tap') return (
       <div style={box}>
         <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text)' }}>Tap the ball in the video</div>
@@ -903,26 +903,26 @@ export default function Analyze() {
               width: 26px;
               height: 26px;
               border-radius: 50%;
-              background: #3DDCFF;
+              background: #1BA5A8;
               cursor: pointer;
-              box-shadow: 0 0 14px rgba(61,220,255,0.55);
+              box-shadow: 0 0 14px rgba(27,165,168,0.55);
               border: 3px solid rgba(255,255,255,0.25);
             }
             .ks-range::-moz-range-thumb {
               width: 26px;
               height: 26px;
               border-radius: 50%;
-              background: #3DDCFF;
+              background: #1BA5A8;
               cursor: pointer;
-              box-shadow: 0 0 14px rgba(61,220,255,0.55);
+              box-shadow: 0 0 14px rgba(27,165,168,0.55);
               border: 3px solid rgba(255,255,255,0.25);
             }
           `}</style>
 
           {/* Header */}
           <div style={{ padding: '20px 20px 6px' }}>
-            <div style={{ fontFamily: 'var(--font-display)', fontSize: 26, fontWeight: 700, color: 'var(--text)', letterSpacing: -0.3, marginBottom: 2 }}>Analyze a kick</div>
-            <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>AI coaching feedback from your film</div>
+            <div style={{ fontFamily: 'var(--font-display)', fontSize: 32, fontWeight: 900, color: 'var(--text)', lineHeight: 1.05, marginBottom: 2 }}>Analyze a kick</div>
+            <div style={{ fontSize: 15, color: 'var(--text-secondary)', marginTop: 4 }}>AI coaching feedback from your film</div>
           </div>
 
           {/* Second clip: what's already done */}
@@ -931,7 +931,7 @@ export default function Analyze() {
               <div style={{ flex: 1, fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
                 <b style={{ color: '#4ADE80' }}>{VIEW_LABEL[firstClip.view]} clip ready</b> ({firstClip.captures.filter(c => c && !c.skipped).length} frames). Now add your {clipView ? VIEW_LABEL[clipView].toLowerCase() : 'second'} clip.
               </div>
-              <button type="button" onClick={cancelSecondClip} style={{ background: 'none', border: '1px solid var(--border)', borderRadius: 'var(--r-full)', padding: '6px 10px', fontSize: 11, fontWeight: 700, color: 'var(--text-secondary)', cursor: 'pointer', fontFamily: 'var(--font-body)' }}>Skip</button>
+              <button type="button" onClick={cancelSecondClip} style={{ background: 'none', border: '1px solid var(--border-strong)', borderRadius: 'var(--r-full)', padding: '6px 10px', fontSize: 11, fontWeight: 700, color: 'var(--text-secondary)', cursor: 'pointer', fontFamily: 'var(--font-body)' }}>Skip</button>
             </div>
           )}
 
@@ -947,7 +947,7 @@ export default function Analyze() {
                   <div style={{ position: 'absolute', bottom: 10, left: 12, right: 12, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     {trimDone
                       ? <span style={{ fontSize: 11, fontWeight: 700, color: '#4ADE80', background: 'rgba(74,222,128,0.15)', border: '1px solid rgba(74,222,128,0.3)', borderRadius: 'var(--r-full)', padding: '3px 10px' }}>✓ Trimmed</span>
-                      : <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--primary)', background: 'rgba(61,220,255,0.15)', border: '1px solid var(--primary-border)', borderRadius: 'var(--r-full)', padding: '3px 10px' }}>Trim before analysis</span>
+                      : <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--primary)', background: 'rgba(27,165,168,0.15)', border: '1px solid var(--primary-border)', borderRadius: 'var(--r-full)', padding: '3px 10px' }}>Trim before analysis</span>
                     }
                     <button onClick={() => document.getElementById('vid-upload')?.click()} style={{ fontSize: 11, fontWeight: 700, color: 'rgba(255,255,255,0.8)', background: 'rgba(0,0,0,0.5)', border: '1px solid rgba(255,255,255,0.25)', borderRadius: 'var(--r-full)', padding: '3px 10px', cursor: 'pointer', fontFamily: 'var(--font-body)' }}>Change</button>
                   </div>
@@ -958,12 +958,12 @@ export default function Analyze() {
                   <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--primary)' }}>{fileName}</div>
                 </div>
               ) : (
-                <div style={{ position: 'relative', borderRadius: 16, background: 'var(--surface-1)', border: '1px solid rgba(61,220,255,0.2)', overflow: 'hidden', aspectRatio: '16/9', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <div style={{ position: 'relative', borderRadius: 16, background: 'var(--surface-1)', border: '1px solid rgba(27,165,168,0.2)', overflow: 'hidden', aspectRatio: '16/9', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   {/* Scan line */}
-                  <div style={{ position: 'absolute', left: 0, right: 0, height: 2, background: 'linear-gradient(90deg, transparent, #3DDCFF, transparent)', top: 0, animation: 'scanLine 2.4s ease-in-out infinite', pointerEvents: 'none', zIndex: 1 }} />
+                  <div style={{ position: 'absolute', left: 0, right: 0, height: 2, background: 'linear-gradient(90deg, transparent, #1BA5A8, transparent)', top: 0, animation: 'scanLine 2.4s ease-in-out infinite', pointerEvents: 'none', zIndex: 1 }} />
                   {/* Corner brackets */}
                   {(['top','bottom'] as const).flatMap(v => (['left','right'] as const).map(h => (
-                    <div key={`${v}${h}`} style={{ position: 'absolute', [v]: 14, [h]: 14, width: 20, height: 20, borderTop: v === 'top' ? '2px solid rgba(61,220,255,0.55)' : 'none', borderBottom: v === 'bottom' ? '2px solid rgba(61,220,255,0.55)' : 'none', borderLeft: h === 'left' ? '2px solid rgba(61,220,255,0.55)' : 'none', borderRight: h === 'right' ? '2px solid rgba(61,220,255,0.55)' : 'none' }} />
+                    <div key={`${v}${h}`} style={{ position: 'absolute', [v]: 14, [h]: 14, width: 20, height: 20, borderTop: v === 'top' ? '2px solid rgba(27,165,168,0.55)' : 'none', borderBottom: v === 'bottom' ? '2px solid rgba(27,165,168,0.55)' : 'none', borderLeft: h === 'left' ? '2px solid rgba(27,165,168,0.55)' : 'none', borderRight: h === 'right' ? '2px solid rgba(27,165,168,0.55)' : 'none' }} />
                   )))}
                   {/* Record / Upload */}
                   <div style={{ display: 'flex', gap: 14, zIndex: 2 }}>
@@ -971,9 +971,9 @@ export default function Analyze() {
                       <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#F87171" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
                       <span style={{ fontSize: 10, fontWeight: 800, color: '#F87171', letterSpacing: 0.5, fontFamily: 'var(--font-display)' }}>RECORD</span>
                     </button>
-                    <button onClick={() => document.getElementById('vid-upload')?.click()} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: '16px 22px', background: 'rgba(61,220,255,0.06)', border: '1px solid rgba(61,220,255,0.25)', borderRadius: 14, cursor: 'pointer', minWidth: 90 }}>
-                      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#3DDCFF" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                      <span style={{ fontSize: 10, fontWeight: 800, color: '#3DDCFF', letterSpacing: 0.5, fontFamily: 'var(--font-display)' }}>UPLOAD</span>
+                    <button onClick={() => document.getElementById('vid-upload')?.click()} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: '16px 22px', background: 'rgba(27,165,168,0.06)', border: '1px solid rgba(27,165,168,0.25)', borderRadius: 14, cursor: 'pointer', minWidth: 90 }}>
+                      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1BA5A8" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                      <span style={{ fontSize: 10, fontWeight: 800, color: '#1BA5A8', letterSpacing: 0.5, fontFamily: 'var(--font-display)' }}>UPLOAD</span>
                     </button>
                   </div>
                 </div>
@@ -981,11 +981,11 @@ export default function Analyze() {
               <input id="vid-upload" type="file" accept="video/*" style={{ display: 'none' }} onChange={e => { const f = e.target.files?.[0]; if (f) handleVideoSelect(f); (e.target as HTMLInputElement).value = '' }} />
             </div>
           ) : (
-            <div style={{ margin: '12px 20px', background: 'var(--surface-1)', border: '1px solid var(--border)', borderRadius: 12, padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 12 }}>
+            <div style={{ margin: '12px 20px', background: 'var(--surface-1)', border: '1px solid var(--border-strong)', borderRadius: 12, padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 12 }}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--sage)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
               <div style={{ flex: 1 }}>
                 <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text)' }}>Text-based analysis</div>
-                <div style={{ fontSize: 11, color: 'var(--sage)', marginTop: 1 }}>Upgrade for real video frame analysis</div>
+                <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 1 }}>Upgrade for real video frame analysis</div>
               </div>
               <button onClick={() => router.push('/pricing')} style={{ fontSize: 11, fontWeight: 700, color: 'var(--primary)', background: 'none', border: '1px solid var(--primary-border)', borderRadius: 8, padding: '5px 10px', cursor: 'pointer', fontFamily: 'var(--font-body)', flexShrink: 0 }}>Upgrade</button>
             </div>
@@ -994,7 +994,7 @@ export default function Analyze() {
           {/* Made / Missed */}
           <div style={{ padding: '16px 20px 4px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-              <div style={{ fontSize: 11, fontWeight: 800, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: 1.2 }}>Result</div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5 }}>Result</div>
               {!kickResult && <span style={{ fontSize: 10, color: '#F87171', fontWeight: 700, background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: 'var(--r-full)', padding: '2px 8px' }}>Required</span>}
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
@@ -1035,7 +1035,7 @@ export default function Analyze() {
 
           {/* Kick Type */}
           <div style={{ padding: '16px 20px 4px' }}>
-            <div style={{ fontSize: 11, fontWeight: 800, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: 1.2, marginBottom: 10 }}>Kick Type</div>
+            <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5, marginBottom: 10 }}>Kick Type</div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
               {([
                 { type: 'Field goal', label: 'FIELD\nGOAL', icon: (c: string) => <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="1.8" strokeLinecap="round"><line x1="12" y1="22" x2="12" y2="10"/><line x1="6" y1="10" x2="18" y2="10"/><line x1="6" y1="10" x2="6" y2="2"/><line x1="18" y1="10" x2="18" y2="2"/></svg> },
@@ -1043,24 +1043,24 @@ export default function Analyze() {
                 { type: 'Punt',       label: 'PUNT',        icon: (c: string) => <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 20 Q12 3 20 7"/><polyline points="16 4 20 7 17 11"/></svg> },
               ]).map(({ type, icon, label }) => {
                 const isSelected = kickType === type
-                const iconColor = isSelected ? '#3DDCFF' : 'var(--text-secondary)'
+                const iconColor = isSelected ? '#1BA5A8' : 'var(--text-secondary)'
                 return (
                   <button
                     key={type}
                     onClick={() => { setKickType(type); setDistance(type === 'Kickoff' ? 55 : type === 'Punt' ? 45 : 40) }}
                     style={{
                       padding: '16px 8px',
-                      background: isSelected ? 'rgba(61,220,255,0.1)' : 'var(--surface-1)',
-                      border: `2px solid ${isSelected ? '#3DDCFF' : 'var(--border)'}`,
+                      background: isSelected ? 'rgba(27,165,168,0.1)' : 'var(--surface-1)',
+                      border: `2px solid ${isSelected ? '#1BA5A8' : 'var(--border)'}`,
                       borderRadius: 14,
                       cursor: 'pointer',
                       display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6,
                       transition: 'border-color 0.15s, background 0.15s',
-                      boxShadow: isSelected ? '0 0 18px rgba(61,220,255,0.18)' : 'none',
+                      boxShadow: isSelected ? '0 0 18px rgba(27,165,168,0.18)' : 'none',
                     }}
                   >
                     {icon(iconColor)}
-                    <span style={{ fontSize: 9, fontWeight: 800, color: iconColor, textTransform: 'uppercase', letterSpacing: 0.8, fontFamily: 'var(--font-display)', textAlign: 'center', lineHeight: 1.3, whiteSpace: 'pre-line' }}>{label}</span>
+                    <span style={{ fontSize: 12, fontWeight: 800, color: iconColor, textTransform: 'uppercase', letterSpacing: 2, fontFamily: 'var(--font-display)', textAlign: 'center', lineHeight: 1.3, whiteSpace: 'pre-line' }}>{label}</span>
                   </button>
                 )
               })}
@@ -1070,7 +1070,7 @@ export default function Analyze() {
           {/* Distance */}
           <div style={{ padding: '16px 20px 4px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 12 }}>
-              <div style={{ fontSize: 11, fontWeight: 800, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: 1.2 }}>{kickType === 'Punt' ? 'Gross Distance' : 'Distance'}</div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5 }}>{kickType === 'Punt' ? 'Gross Distance' : 'Distance'}</div>
               <div style={{ fontFamily: 'var(--font-mono)', fontSize: 40, fontWeight: 900, color: '#fff', letterSpacing: -1.5, lineHeight: 1 }}>{distance}<span style={{ fontSize: 18, fontWeight: 600, color: 'var(--text-secondary)', marginLeft: 3 }}>yd</span></div>
             </div>
             <input
@@ -1081,7 +1081,7 @@ export default function Analyze() {
               value={distance}
               onChange={e => setDistance(Number(e.target.value))}
               className="ks-range"
-              style={{ backgroundImage: `linear-gradient(to right, #3DDCFF 0%, #3DDCFF ${((distance - 10) / (maxDistance - 10)) * 100}%, #1C1C26 ${((distance - 10) / (maxDistance - 10)) * 100}%, #1C1C26 100%)` }}
+              style={{ backgroundImage: `linear-gradient(to right, #1BA5A8 0%, #1BA5A8 ${((distance - 10) / (maxDistance - 10)) * 100}%, #1C1C26 ${((distance - 10) / (maxDistance - 10)) * 100}%, #1C1C26 100%)` }}
             />
           </div>
 
@@ -1089,7 +1089,7 @@ export default function Analyze() {
           <div style={{ overflow: 'hidden', maxHeight: showHangTime ? '120px' : '0px', opacity: showHangTime ? 1 : 0, transition: 'max-height 0.35s cubic-bezier(0.4,0,0.2,1), opacity 0.25s ease' }}>
             <div style={{ padding: '16px 20px 4px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 12 }}>
-                <div style={{ fontSize: 11, fontWeight: 800, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: 1.2 }}>Hang Time</div>
+                <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5 }}>Hang Time</div>
                 <div style={{ fontFamily: 'var(--font-mono)', fontSize: 40, fontWeight: 900, color: '#fff', letterSpacing: -1.5, lineHeight: 1 }}>{hangTime.toFixed(1)}<span style={{ fontSize: 18, fontWeight: 600, color: 'var(--text-secondary)', marginLeft: 3 }}>s</span></div>
               </div>
               <input
@@ -1100,7 +1100,7 @@ export default function Analyze() {
                 value={hangTime}
                 onChange={e => setHangTime(Number(e.target.value))}
                 className="ks-range"
-                style={{ backgroundImage: `linear-gradient(to right, #3DDCFF 0%, #3DDCFF ${((hangTime - 2) / 4) * 100}%, #1C1C26 ${((hangTime - 2) / 4) * 100}%, #1C1C26 100%)` }}
+                style={{ backgroundImage: `linear-gradient(to right, #1BA5A8 0%, #1BA5A8 ${((hangTime - 2) / 4) * 100}%, #1C1C26 ${((hangTime - 2) / 4) * 100}%, #1C1C26 100%)` }}
               />
             </div>
           </div>
@@ -1115,7 +1115,7 @@ export default function Analyze() {
           {needsAngles && (
             <div style={{ padding: '16px 20px 4px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-                <div style={{ fontSize: 11, fontWeight: 800, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: 1.2 }}>{firstClip ? 'Second clip filmed from' : 'Filmed from'}</div>
+                <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5 }}>{firstClip ? 'Second clip filmed from' : 'Filmed from'}</div>
                 {clipView === null && <span style={{ fontSize: 10, color: '#F87171', fontWeight: 700, background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: 'var(--r-full)', padding: '2px 8px' }}>Required</span>}
               </div>
               <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginBottom: 10, lineHeight: 1.5 }}>
@@ -1127,7 +1127,7 @@ export default function Analyze() {
                   const taken = firstClip?.view === v
                   return (
                     <button key={v} type="button" aria-pressed={on} disabled={taken} onClick={() => setClipView(v)}
-                      style={{ padding: '12px 4px', borderRadius: 12, border: `2px solid ${on ? '#3DDCFF' : 'var(--border)'}`, background: on ? 'rgba(61,220,255,0.1)' : 'var(--surface-1)', color: on ? '#3DDCFF' : 'var(--text-secondary)', fontSize: 13, fontWeight: 700, cursor: taken ? 'not-allowed' : 'pointer', opacity: taken ? 0.4 : 1, fontFamily: 'var(--font-body)' }}>
+                      style={{ padding: '12px 4px', borderRadius: 12, border: `2px solid ${on ? '#1BA5A8' : 'var(--border)'}`, background: on ? 'rgba(27,165,168,0.1)' : 'var(--surface-1)', color: on ? '#1BA5A8' : 'var(--text-secondary)', fontSize: 13, fontWeight: 700, cursor: taken ? 'not-allowed' : 'pointer', opacity: taken ? 0.4 : 1, fontFamily: 'var(--font-body)' }}>
                       {VIEW_LABEL[v]}{taken ? ' (clip 1)' : ''}
                     </button>
                   )
@@ -1139,14 +1139,14 @@ export default function Analyze() {
           {/* Tee height (sets the plant foot depth target) */}
           {kickType !== 'Punt' && (
             <div style={{ padding: '16px 20px 4px' }}>
-              <div style={{ fontSize: 11, fontWeight: 800, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: 1.2 }}>Tee height</div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5 }}>Tee height</div>
               <div style={{ fontSize: 12, color: 'var(--text-tertiary)', margin: '4px 0 10px', lineHeight: 1.5 }}>Your plant foot depth target moves back 1 inch for every inch of tee.</div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
                 {[0, 1, 2, 3].map(h => {
                   const on = teeHeight === h
                   return (
                     <button key={h} type="button" aria-pressed={on} onClick={() => setTeeHeight(h)}
-                      style={{ padding: '12px 4px', borderRadius: 12, border: `2px solid ${on ? '#3DDCFF' : 'var(--border)'}`, background: on ? 'rgba(61,220,255,0.1)' : 'var(--surface-1)', color: on ? '#3DDCFF' : 'var(--text-secondary)', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'var(--font-body)' }}>
+                      style={{ padding: '12px 4px', borderRadius: 12, border: `2px solid ${on ? '#1BA5A8' : 'var(--border)'}`, background: on ? 'rgba(27,165,168,0.1)' : 'var(--surface-1)', color: on ? '#1BA5A8' : 'var(--text-secondary)', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'var(--font-body)' }}>
                       {h === 0 ? 'No tee' : `${h} in`}
                     </button>
                   )
@@ -1176,18 +1176,18 @@ export default function Analyze() {
                 minHeight: 64,
                 padding: '18px',
                 background: canSubmit
-                  ? 'linear-gradient(135deg, rgba(61,220,255,0.18) 0%, rgba(61,220,255,0.06) 50%, rgba(61,220,255,0.16) 100%)'
+                  ? 'linear-gradient(135deg, rgba(27,165,168,0.18) 0%, rgba(27,165,168,0.06) 50%, rgba(27,165,168,0.16) 100%)'
                   : 'var(--surface-1)',
-                border: `2px solid ${canSubmit ? '#3DDCFF' : 'var(--border)'}`,
+                border: `2px solid ${canSubmit ? '#1BA5A8' : 'var(--border)'}`,
                 borderRadius: 18,
                 cursor: canSubmit ? 'pointer' : 'not-allowed',
                 fontFamily: 'var(--font-display)',
                 fontSize: 18,
                 fontWeight: 800,
-                color: canSubmit ? '#3DDCFF' : 'var(--text-tertiary)',
+                color: canSubmit ? '#1BA5A8' : 'var(--text-tertiary)',
                 letterSpacing: 1,
                 display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
-                boxShadow: canSubmit ? '0 0 28px rgba(61,220,255,0.18), inset 0 1px 0 rgba(255,255,255,0.08)' : 'none',
+                boxShadow: canSubmit ? '0 0 28px rgba(27,165,168,0.18), inset 0 1px 0 rgba(255,255,255,0.08)' : 'none',
                 transition: 'border-color 0.25s, color 0.25s, background 0.25s, box-shadow 0.25s',
               }}
             >
@@ -1236,7 +1236,7 @@ export default function Analyze() {
           </div>
           <div style={{ flex: 1, padding: '24px 20px', display: 'flex', flexDirection: 'column', gap: 20 }}>
             <div>
-              <div style={{ fontFamily: 'var(--font-display)', fontSize: 22, fontWeight: 700, color: 'var(--text)', marginBottom: 4 }}>Trim your clip</div>
+              <div style={{ fontFamily: 'var(--font-display)', fontSize: 32, fontWeight: 900, color: 'var(--text)', lineHeight: 1.05, marginBottom: 4 }}>Trim your clip</div>
               <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>Select the portion of video that shows the kick.</div>
             </div>
             {videoDuration > 0 ? (
@@ -1315,14 +1315,14 @@ export default function Analyze() {
           <div style={{ flex: 1, padding: '20px', display: 'flex', flexDirection: 'column', gap: 16, overflowY: 'auto' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
               <div>
-                <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--sage)', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 3 }}>Step {activePhase + 1} of {N_PHASES}</div>
-                <div style={{ fontFamily: 'var(--font-display)', fontSize: 22, fontWeight: 700, color: 'var(--text)' }}>{PHASES[activePhase]}{clipView ? <span style={{ fontSize: 13, color: 'var(--sage)', fontWeight: 600, marginLeft: 8 }}>{VIEW_LABEL[clipView]} clip</span> : null}</div>
+                <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5, marginBottom: 3 }}>Step {activePhase + 1} of {N_PHASES}</div>
+                <div style={{ fontFamily: 'var(--font-display)', fontSize: 32, fontWeight: 900, color: 'var(--text)', lineHeight: 1.05 }}>{PHASES[activePhase]}{clipView ? <span style={{ fontSize: 13, color: 'var(--sage)', fontWeight: 600, marginLeft: 8 }}>{VIEW_LABEL[clipView]} clip</span> : null}</div>
               </div>
               {phaseCaptures.some(c => c !== null) && (
                 <button onClick={() => setStep('review')} style={{ fontSize: 12, fontWeight: 700, color: 'var(--primary)', background: 'var(--primary-subtle)', border: '1px solid var(--primary-border)', borderRadius: 'var(--r-full)', padding: '6px 14px', cursor: 'pointer', fontFamily: 'var(--font-body)', flexShrink: 0, marginTop: 2 }}>Review →</button>
               )}
             </div>
-            <div style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.55 }}>{PHASE_DESCRIPTIONS[PHASES[activePhase]]}</div>
+            <div style={{ fontSize: 15, color: 'var(--text-secondary)', lineHeight: 1.55 }}>{PHASE_DESCRIPTIONS[PHASES[activePhase]]}</div>
             <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
               {PHASES.map((_, i) => {
                 const cap = phaseCaptures[i]
@@ -1338,7 +1338,7 @@ export default function Analyze() {
             <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
                 <span style={{ fontFamily: 'var(--font-mono)', fontSize: 13, fontWeight: 700, color: 'var(--primary)' }}>{fmtTs(frameTimeDisplay)}</span>
-                <span style={{ fontSize: 11, color: 'var(--text-tertiary)' }}>clip: {fmtTs(trimStart)} → {fmtTs(trimEnd > trimStart ? trimEnd : videoDuration || 0)}</span>
+                <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>clip: {fmtTs(trimStart)} → {fmtTs(trimEnd > trimStart ? trimEnd : videoDuration || 0)}</span>
               </div>
               <input type="range" min={trimStart} max={trimEnd > trimStart ? trimEnd : (videoDuration || 10)} step={0.033} value={frameTimeDisplay}
                 onChange={e => { const t = Number(e.target.value); if (frameVideoRef.current) frameVideoRef.current.currentTime = t; setFrameTimeDisplay(t) }}
@@ -1346,19 +1346,19 @@ export default function Analyze() {
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: 6 }}>
               {[{ label: '← 0.1s', delta: -0.1 }, { label: '← 1f', delta: -0.033 }, { label: '1f →', delta: 0.033 }, { label: '0.1s →', delta: 0.1 }].map(({ label, delta }) => (
-                <button key={label} onClick={() => stepFrameInSelector(delta)} style={{ padding: '10px 4px', background: 'var(--surface-2)', border: '1px solid var(--border)', borderRadius: 'var(--r-md)', fontSize: 11, fontWeight: 700, color: 'var(--text)', cursor: 'pointer', fontFamily: 'var(--font-mono)' }}>{label}</button>
+                <button key={label} onClick={() => stepFrameInSelector(delta)} style={{ padding: '10px 4px', background: 'var(--surface-2)', border: '1px solid var(--border-strong)', borderRadius: 'var(--r-md)', fontSize: 11, fontWeight: 700, color: 'var(--text)', cursor: 'pointer', fontFamily: 'var(--font-mono)' }}>{label}</button>
               ))}
             </div>
             </>)}
             <div style={{ marginTop: 'auto', display: 'flex', gap: 8 }}>
               {activePhase > 0 && (
-                <button onClick={redoPhase} style={{ padding: '12px 14px', background: 'none', border: '1px solid var(--border)', borderRadius: 'var(--r-md)', fontSize: 13, fontWeight: 700, color: 'var(--text-secondary)', cursor: 'pointer', fontFamily: 'var(--font-body)', flexShrink: 0 }}>← Back</button>
+                <button onClick={redoPhase} style={{ padding: '12px 14px', background: 'none', border: '1px solid var(--border-strong)', borderRadius: 'var(--r-md)', fontSize: 13, fontWeight: 700, color: 'var(--text-secondary)', cursor: 'pointer', fontFamily: 'var(--font-body)', flexShrink: 0 }}>← Back</button>
               )}
-              <button onClick={skipPhase} style={{ padding: '12px 14px', background: 'none', border: '1px solid var(--border)', borderRadius: 'var(--r-md)', fontSize: 13, fontWeight: 700, color: 'var(--text-secondary)', cursor: 'pointer', fontFamily: 'var(--font-body)', flexShrink: 0 }}>Skip</button>
+              <button onClick={skipPhase} style={{ padding: '12px 14px', background: 'none', border: '1px solid var(--border-strong)', borderRadius: 'var(--r-md)', fontSize: 13, fontWeight: 700, color: 'var(--text-secondary)', cursor: 'pointer', fontFamily: 'var(--font-body)', flexShrink: 0 }}>Skip</button>
               {activePhase === CONTACT_IDX && snap.status === 'confirm' ? (
-                <button onClick={() => confirmContact(false)} disabled={checkingPose} style={{ flex: 1, padding: '12px 14px', background: 'var(--primary)', border: 'none', borderRadius: 'var(--r-md)', fontSize: 14, fontWeight: 700, color: '#000', cursor: checkingPose ? 'wait' : 'pointer', fontFamily: 'var(--font-display)', letterSpacing: 0.3, opacity: checkingPose ? 0.6 : 1 }}>{checkingPose ? 'Checking your position…' : "Yes, that's contact →"}</button>
+                <button onClick={() => confirmContact(false)} disabled={checkingPose} style={{ flex: 1, padding: '12px 14px', background: 'linear-gradient(180deg, #137F82 0%, #0F7174 100%)', border: '1px solid rgba(46,196,198,0.55)', borderRadius: 'var(--r-lg)', boxShadow: '0 3px 0 #0B5153', fontSize: 16, fontWeight: 700, color: '#FFFFFF', cursor: checkingPose ? 'wait' : 'pointer', fontFamily: 'var(--font-body)', opacity: checkingPose ? 0.6 : 1 }}>{checkingPose ? 'Checking your position…' : "Yes, that's contact →"}</button>
               ) : activePhase === CONTACT_IDX && snap.status !== 'manual' ? null : (
-                <button onClick={capturePhaseFrame} style={{ flex: 1, padding: '12px 14px', background: 'var(--primary)', border: 'none', borderRadius: 'var(--r-md)', fontSize: 14, fontWeight: 700, color: '#000', cursor: 'pointer', fontFamily: 'var(--font-display)', letterSpacing: 0.3 }}>Confirm this frame →</button>
+                <button onClick={capturePhaseFrame} style={{ flex: 1, padding: '12px 14px', background: 'linear-gradient(180deg, #137F82 0%, #0F7174 100%)', border: '1px solid rgba(46,196,198,0.55)', borderRadius: 'var(--r-lg)', boxShadow: '0 3px 0 #0B5153', fontSize: 16, fontWeight: 700, color: '#FFFFFF', cursor: 'pointer', fontFamily: 'var(--font-body)' }}>Confirm this frame →</button>
               )}
             </div>
           </div>
@@ -1369,42 +1369,42 @@ export default function Analyze() {
       {step === 'review' && (
         <div className="scroll-body" style={{ padding: '24px 20px 100px' }}>
           <div style={{ marginBottom: 24 }}>
-            <div style={{ fontFamily: 'var(--font-display)', fontSize: 24, fontWeight: 700, color: 'var(--text)', marginBottom: 6 }}>Review Your Frames</div>
-            <div style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.5 }}>Tap any frame to redo it. When you're satisfied, get your AI analysis.</div>
+            <div style={{ fontFamily: 'var(--font-display)', fontSize: 32, fontWeight: 900, color: 'var(--text)', lineHeight: 1.05, marginBottom: 6 }}>Review Your Frames</div>
+            <div style={{ fontSize: 15, color: 'var(--text-secondary)', lineHeight: 1.5 }}>Tap any frame to redo it. When you're satisfied, get your AI analysis.</div>
           </div>
           {firstClip && (
             <div style={{ marginBottom: 16 }}>
-              <div style={{ fontSize: 11, fontWeight: 800, color: 'var(--sage)', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>{VIEW_LABEL[firstClip.view]} clip</div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5, marginBottom: 8 }}>{VIEW_LABEL[firstClip.view]} clip</div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 4 }}>
                 {firstClip.captures.map((c, i) => (
-                  <div key={i} title={PHASES[i]} style={{ aspectRatio: '1', borderRadius: 6, overflow: 'hidden', background: 'var(--surface-1)', border: '1px solid var(--border)' }}>
+                  <div key={i} title={PHASES[i]} style={{ aspectRatio: '1', borderRadius: 6, overflow: 'hidden', background: 'var(--surface-1)', border: '1px solid var(--border-strong)' }}>
                     {c && !c.skipped && <img src={c.thumbnailDataUrl} alt={PHASES[i]} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />}
                   </div>
                 ))}
               </div>
             </div>
           )}
-          {clipView && <div style={{ fontSize: 11, fontWeight: 800, color: 'var(--sage)', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>{VIEW_LABEL[clipView]} clip</div>}
+          {clipView && <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5, marginBottom: 8 }}>{VIEW_LABEL[clipView]} clip</div>}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, marginBottom: 20 }}>
             {PHASES.map((phase, i) => {
               const cap = phaseCaptures[i]
               if (!cap) return (
                 <div key={i} style={{ aspectRatio: '16/9', background: 'var(--surface-1)', border: '1px dashed var(--border)', borderRadius: 'var(--r-md)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3, padding: 8 }}>
-                  <div style={{ fontSize: 8, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: 0.5, fontWeight: 700, textAlign: 'center' }}>{phase}</div>
-                  <div style={{ fontSize: 8, color: 'var(--text-tertiary)' }}>not set</div>
+                  <div style={{ fontSize: 12, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: 2, fontWeight: 700, textAlign: 'center' }}>{phase}</div>
+                  <div style={{ fontSize: 10, color: 'var(--text-tertiary)' }}>not set</div>
                 </div>
               )
               if (cap.skipped) return (
-                <button key={i} onClick={() => redoPhaseAt(i)} style={{ aspectRatio: '16/9', background: 'var(--surface-1)', border: '1px solid var(--border)', borderRadius: 'var(--r-md)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3, padding: 8, cursor: 'pointer' }}>
-                  <div style={{ fontSize: 8, color: 'var(--sage)', textTransform: 'uppercase', letterSpacing: 0.5, fontWeight: 700, textAlign: 'center' }}>{phase}</div>
-                  <div style={{ fontSize: 8, color: 'var(--text-tertiary)' }}>skipped · redo</div>
+                <button key={i} onClick={() => redoPhaseAt(i)} style={{ aspectRatio: '16/9', background: 'var(--surface-1)', border: '1px solid var(--border-strong)', borderRadius: 'var(--r-md)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3, padding: 8, cursor: 'pointer' }}>
+                  <div style={{ fontSize: 13, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: 2, fontWeight: 700, textAlign: 'center' }}>{phase}</div>
+                  <div style={{ fontSize: 10, color: 'var(--text-tertiary)' }}>skipped · redo</div>
                 </button>
               )
               return (
                 <button key={i} onClick={() => redoPhaseAt(i)} style={{ position: 'relative', aspectRatio: '16/9', border: '2px solid var(--primary-border)', borderRadius: 'var(--r-md)', overflow: 'hidden', cursor: 'pointer', background: '#000', padding: 0, display: 'block' }}>
                   <img src={cap.thumbnailDataUrl} alt={phase} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                   <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, background: 'linear-gradient(transparent, rgba(0,0,0,0.9))', padding: '14px 5px 4px' }}>
-                    <div style={{ fontSize: 8, fontWeight: 700, color: '#fff', textTransform: 'uppercase', letterSpacing: 0.5 }}>{phase}</div>
+                    <div style={{ fontSize: 12, fontWeight: 700, color: '#fff', textTransform: 'uppercase', letterSpacing: 2 }}>{phase}</div>
                   </div>
                   <div style={{ position: 'absolute', top: 4, right: 4, width: 18, height: 18, borderRadius: '50%', background: 'rgba(0,0,0,0.55)', border: '1px solid rgba(255,255,255,0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                     {cap.analyzing
@@ -1442,7 +1442,7 @@ export default function Analyze() {
           {(() => {
             const confirmed = phaseCaptures.filter(c => c && !c.skipped).length
             const skipped = phaseCaptures.filter(c => c && c.skipped).length
-            return <div style={{ fontSize: 12, color: 'var(--sage)', marginBottom: 24 }}>{confirmed} frame{confirmed !== 1 ? 's' : ''} ready{skipped > 0 ? ` · ${skipped} skipped` : ''}</div>
+            return <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 24 }}>{confirmed} frame{confirmed !== 1 ? 's' : ''} ready{skipped > 0 ? ` · ${skipped} skipped` : ''}</div>
           })()}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {analyzeError && (
@@ -1491,7 +1491,7 @@ export default function Analyze() {
           </div>
 
           <div style={{ textAlign: 'center' }}>
-            <div style={{ fontFamily: 'var(--font-display)', fontSize: 22, fontWeight: 700, color: 'var(--text)', marginBottom: 6 }}>Analyzing your kick</div>
+            <div style={{ fontFamily: 'var(--font-display)', fontSize: 32, fontWeight: 900, color: 'var(--text)', lineHeight: 1.05, marginBottom: 6 }}>Analyzing your kick</div>
             {poseLoadBar()}
             <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
               {slideshowFrames.length > 0
@@ -1510,8 +1510,8 @@ export default function Analyze() {
             {STEPS.map((s, i) => {
               const isDone = loadStep > i; const isActive = loadStep === i
               return (
-                <div key={s.label} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '14px 18px', background: isDone ? 'rgba(61,220,255,0.04)' : 'var(--surface-1)', border: `1px solid ${isDone ? 'rgba(61,220,255,0.2)' : isActive ? 'var(--primary-border)' : 'var(--border)'}`, borderRadius: 'var(--r-lg)', opacity: i > loadStep + 1 ? 0.3 : 1, transform: isActive ? 'scale(1.01)' : 'scale(1)', transition: 'all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1)' }}>
-                  <div style={{ width: 32, height: 32, borderRadius: '50%', background: isDone ? 'rgba(61,220,255,0.15)' : isActive ? 'rgba(61,220,255,0.08)' : 'var(--surface-2)', border: `1px solid ${isDone || isActive ? 'var(--primary-border)' : 'var(--border)'}`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                <div key={s.label} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '14px 18px', background: isDone ? 'rgba(27,165,168,0.04)' : 'var(--surface-1)', border: `1px solid ${isDone ? 'rgba(27,165,168,0.2)' : isActive ? 'var(--primary-border)' : 'var(--border)'}`, borderRadius: 'var(--r-lg)', opacity: i > loadStep + 1 ? 0.3 : 1, transform: isActive ? 'scale(1.01)' : 'scale(1)', transition: 'all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1)' }}>
+                  <div style={{ width: 32, height: 32, borderRadius: '50%', background: isDone ? 'rgba(27,165,168,0.15)' : isActive ? 'rgba(27,165,168,0.08)' : 'var(--surface-2)', border: `1px solid ${isDone || isActive ? 'var(--primary-border)' : 'var(--border)'}`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                     {isDone
                       ? <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
                       : <span style={{ color: 'var(--primary)', display: 'flex' }}>{STEP_ICONS[i]}</span>}
@@ -1550,9 +1550,9 @@ export default function Analyze() {
           {/* Phase 1: Tier badge */}
           <div style={{ padding: '28px 20px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', opacity: revealPhase >= 1 ? 1 : 0, transform: revealPhase >= 1 ? 'none' : 'translateY(-8px)', transition: 'opacity 0.4s ease, transform 0.4s ease', animation: revealPhase === 1 ? 'badgeIn 0.6s cubic-bezier(0.34,1.56,0.64,1) forwards' : 'none' }}>
             <div>
-              <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--sage)', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 4 }}>{kickType} · {distance} yd{showHangTime ? ` · ${hangTime.toFixed(1)}s` : ''}</div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5, marginBottom: 4 }}>{kickType} · {distance} yd{showHangTime ? ` · ${hangTime.toFixed(1)}s` : ''}</div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <div style={{ fontFamily: 'var(--font-display)', fontSize: 20, fontWeight: 800, color: 'var(--text)' }}>{resultOvr === null ? 'Unscored' : getTier(resultOvr)}</div>
+                <div style={{ fontFamily: 'var(--font-display)', fontSize: 32, fontWeight: 900, color: 'var(--text)', lineHeight: 1.05 }}>{resultOvr === null ? 'Unscored' : getTier(resultOvr)}</div>
                 {kickResult && (
                   kickResult === 'made'
                     ? <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4ADE80" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="8 12 11 15 16 9"/></svg>
@@ -1576,7 +1576,7 @@ export default function Analyze() {
                 {resultOvr ?? '—'}
               </div>
               <div style={{ paddingBottom: 10 }}>
-                <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: 0.5 }}>OVR</div>
+                <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5 }}>OVR</div>
               </div>
             </div>
             {resultV2?.noVideo && (
@@ -1599,16 +1599,16 @@ export default function Analyze() {
               { label: 'FLW', value: result.followAttr },
               { label: 'CON', value: result.contactAttr },
             ].map(({ label, value }, i) => (
-              <div key={label} style={{ flex: 1, background: 'var(--surface-1)', border: '1px solid var(--border)', borderRadius: 10, padding: '10px 2px', textAlign: 'center', opacity: i < revealedCount ? 1 : 0, transform: i < revealedCount ? 'none' : 'translateY(8px)', transition: 'opacity 0.3s ease, transform 0.3s ease' }}>
-                <div style={{ fontSize: 17, fontWeight: 900, color: ac(value ?? 0), lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>{value ?? '—'}</div>
-                <div style={{ fontSize: 8, color: 'var(--text-secondary)', letterSpacing: 0.5, textTransform: 'uppercase', marginTop: 3 }}>{label}</div>
+              <div key={label} style={{ flex: 1, background: 'var(--surface-1)', border: '1px solid var(--border-strong)', borderRadius: 10, padding: '10px 2px', textAlign: 'center', opacity: i < revealedCount ? 1 : 0, transform: i < revealedCount ? 'none' : 'translateY(8px)', transition: 'opacity 0.3s ease, transform 0.3s ease' }}>
+                <div style={{ fontFamily: 'var(--font-num)', fontSize: 24, fontWeight: 800, color: ac(value ?? 0), lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>{value ?? '—'}</div>
+                <div style={{ fontSize: 10, color: 'var(--text-secondary)', letterSpacing: 0.5, textTransform: 'uppercase', marginTop: 3 }}>{label}</div>
               </div>
             ))}
           </div>
           )}
 
           {/* Phase 4: Technique breakdown */}
-          <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--sage)', textTransform: 'uppercase', letterSpacing: 1.2, padding: '20px 20px 12px', opacity: revealPhase >= 4 ? 1 : 0, transition: 'opacity 0.3s ease' }}>Technique Breakdown</div>
+          <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5, padding: '20px 20px 12px', opacity: revealPhase >= 4 ? 1 : 0, transition: 'opacity 0.3s ease' }}>Technique Breakdown</div>
           {resultV2 ? (
             <div style={{ padding: '0 20px' }}>
               <AttributeCards analysis={resultV2} revealed={techRevealed} action={(a, i) => (a.tone === 'bad' || a.tone === 'warn') ? (
@@ -1643,7 +1643,7 @@ export default function Analyze() {
                       <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--text)' }}>{label}</span>
                       <span className={`badge ${badgeClass(area?.rating ?? '')}`}>{area?.rating ?? '—'}</span>
                     </div>
-                    {area?.feedback && <p style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.65, margin: 0 }}>{area.feedback}</p>}
+                    {area?.feedback && <p style={{ fontSize: 15, color: 'var(--text-secondary)', lineHeight: 1.65, margin: 0 }}>{area.feedback}</p>}
                   </div>
                   {(isFixThis || isNeedsWork) && (
                     <>
@@ -1658,7 +1658,7 @@ export default function Analyze() {
                       {!isPro && expandedUpgrade === i && (
                         <div style={{ padding: '14px 20px 16px', borderTop: `1px solid ${borderColor}`, background: 'var(--surface-2)' }}>
                           <div style={{ fontSize: 13, color: 'var(--text)', fontWeight: 600, marginBottom: 8 }}>Get a personalized fix from your AI coach</div>
-                          <div style={{ fontSize: 12, color: 'var(--sage)', marginBottom: 12, lineHeight: 1.5 }}>Your AI Coach can give you specific drills and technique corrections for this area.</div>
+                          <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 12, lineHeight: 1.5 }}>Your AI Coach can give you specific drills and technique corrections for this area.</div>
                           <button onClick={() => router.push('/pricing')} className="btn-primary" style={{ fontSize: 13, padding: '10px 16px', width: 'auto' }}>Upgrade to Pro →</button>
                         </div>
                       )}
@@ -1672,22 +1672,22 @@ export default function Analyze() {
 
           {/* Phase 5: AI Feedback + Frame slideshow */}
           <div style={{ opacity: revealPhase >= 5 ? 1 : 0, transform: revealPhase >= 5 ? 'none' : 'translateY(16px)', transition: 'opacity 0.4s ease, transform 0.4s ease' }}>
-            <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--sage)', textTransform: 'uppercase', letterSpacing: 1.2, padding: '20px 20px 12px' }}>AI Feedback</div>
+            <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5, padding: '20px 20px 12px' }}>AI Feedback</div>
             <div style={{ margin: '0 20px', borderRadius: 'var(--r-lg)', border: '1px solid rgba(239,68,68,0.2)', background: 'rgba(239,68,68,0.04)', padding: '20px', marginBottom: 12 }}>
-              <div style={{ fontSize: 10, color: '#F87171', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 8 }}>{result.topFix}{resultV2?.noVideo ? '' : resultV2 && !resultV2.topFixKey ? '' : ' — fix this first'}</div>
-              <p style={{ fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.7, margin: 0 }}>{result.topFixDetail}</p>
+              <div style={{ fontSize: 12, color: '#F87171', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 2, marginBottom: 8 }}>{result.topFix}{resultV2?.noVideo ? '' : resultV2 && !resultV2.topFixKey ? '' : ' — fix this first'}</div>
+              <p style={{ fontSize: 15, color: 'var(--text-secondary)', lineHeight: 1.7, margin: 0 }}>{result.topFixDetail}</p>
             </div>
             {result.strength && (
             <div style={{ margin: '0 20px', borderRadius: 'var(--r-lg)', border: '1px solid var(--primary-border)', background: 'var(--primary-subtle)', padding: '20px', marginBottom: 20 }}>
-              <div style={{ fontSize: 10, color: 'var(--primary)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 8 }}>{result.strength} — your strength</div>
-              <p style={{ fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.7, margin: 0 }}>{result.strengthDetail}</p>
+              <div style={{ fontSize: 12, color: 'var(--primary)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 2, marginBottom: 8 }}>{result.strength} — your strength</div>
+              <p style={{ fontSize: 15, color: 'var(--text-secondary)', lineHeight: 1.7, margin: 0 }}>{result.strengthDetail}</p>
             </div>
             )}
 
             {/* Frame slideshow */}
             {slideshowFrames.length > 0 && slideshowFrames.some(c => c.analysis) && (
               <div style={{ marginBottom: 4 }}>
-                <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--sage)', textTransform: 'uppercase', letterSpacing: 1.2, padding: '0 20px 10px' }}>Frame Analysis</div>
+                <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5, padding: '0 20px 10px' }}>Frame Analysis</div>
                 <div style={{ position: 'relative', background: '#000', overflow: 'hidden' }}
                   onTouchStart={e => { touchStartX.current = e.touches[0].clientX }}
                   onTouchEnd={e => {
@@ -1735,19 +1735,19 @@ export default function Analyze() {
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                         {pa.whatLooksCorrect && (
                         <div>
-                          <div style={{ fontSize: 9, fontWeight: 700, color: '#4ADE80', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 5 }}>Looks Correct</div>
-                          <p style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.65, margin: 0 }}>{pa.whatLooksCorrect}</p>
+                          <div style={{ fontSize: 12, fontWeight: 700, color: '#4ADE80', textTransform: 'uppercase', letterSpacing: 2, marginBottom: 5 }}>Looks Correct</div>
+                          <p style={{ fontSize: 15, color: 'var(--text-secondary)', lineHeight: 1.65, margin: 0 }}>{pa.whatLooksCorrect}</p>
                         </div>
                         )}
                         {pa.whatNeedsWork && (
                         <div>
-                          <div style={{ fontSize: 9, fontWeight: 700, color: '#FBBF24', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 5 }}>Needs Work</div>
-                          <p style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.65, margin: 0 }}>{pa.whatNeedsWork}</p>
+                          <div style={{ fontSize: 12, fontWeight: 700, color: '#FBBF24', textTransform: 'uppercase', letterSpacing: 2, marginBottom: 5 }}>Needs Work</div>
+                          <p style={{ fontSize: 15, color: 'var(--text-secondary)', lineHeight: 1.65, margin: 0 }}>{pa.whatNeedsWork}</p>
                         </div>
                         )}
                         {pa.actionableFix && (
-                        <div style={{ background: 'rgba(61,220,255,0.06)', border: '1px solid var(--primary-border)', borderRadius: 'var(--r-md)', padding: '12px 14px' }}>
-                          <div style={{ fontSize: 9, fontWeight: 700, color: 'var(--primary)', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 5 }}>Fix</div>
+                        <div style={{ background: 'rgba(27,165,168,0.06)', border: '1px solid var(--primary-border)', borderRadius: 'var(--r-md)', padding: '12px 14px' }}>
+                          <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--primary)', textTransform: 'uppercase', letterSpacing: 2, marginBottom: 5 }}>Fix</div>
                           <p style={{ fontSize: 13, color: '#fff', lineHeight: 1.65, margin: 0 }}>{pa.actionableFix}</p>
                         </div>
                         )}
@@ -1762,12 +1762,12 @@ export default function Analyze() {
             {/* Video player */}
             {videoObjectUrl && (
               <div style={{ padding: '0 20px 20px' }}>
-                <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--sage)', textTransform: 'uppercase', letterSpacing: 1.2, marginBottom: 10 }}>Your Kick</div>
+                <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5, marginBottom: 10 }}>Your Kick</div>
                 {firstClip && (
                   <>
-                    <div style={{ fontSize: 11, color: 'var(--text-tertiary)', marginBottom: 6 }}>{VIEW_LABEL[firstClip.view]} clip</div>
+                    <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 6 }}>{VIEW_LABEL[firstClip.view]} clip</div>
                     <video src={firstClip.objectUrl} controls playsInline style={{ width: '100%', borderRadius: 'var(--r-lg)', display: 'block', background: '#000', marginBottom: 12 }} />
-                    {clipView && <div style={{ fontSize: 11, color: 'var(--text-tertiary)', marginBottom: 6 }}>{VIEW_LABEL[clipView]} clip</div>}
+                    {clipView && <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 6 }}>{VIEW_LABEL[clipView]} clip</div>}
                   </>
                 )}
                 <video ref={resultVideoRef} src={videoObjectUrl} controls playsInline style={{ width: '100%', borderRadius: 'var(--r-lg)', display: 'block', background: '#000' }} />
@@ -1791,7 +1791,7 @@ export default function Analyze() {
                   const text = `${kickResult === 'made' ? '✅' : kickResult === 'missed' ? '❌' : ''} ${distance} yd ${kickType}${scorePart} | KickSensei`
                   navigator.clipboard.writeText(text).then(() => { setCopiedShare(true); setTimeout(() => setCopiedShare(false), 2500) }).catch(() => {})
                 }}
-                style={{ width: '100%', padding: '14px', background: 'var(--surface-1)', border: '1px solid var(--border)', borderRadius: 'var(--r-lg)', fontSize: 14, fontWeight: 700, color: copiedShare ? '#4ADE80' : 'var(--text)', cursor: 'pointer', fontFamily: 'var(--font-display)', marginBottom: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, transition: 'color 0.2s, border-color 0.2s', borderColor: copiedShare ? 'rgba(74,222,128,0.4)' : 'var(--border)' }}
+                style={{ width: '100%', padding: '14px', background: 'var(--surface-1)', border: '1px solid var(--border-strong)', borderRadius: 'var(--r-lg)', fontSize: 14, fontWeight: 700, color: copiedShare ? '#4ADE80' : 'var(--text)', cursor: 'pointer', fontFamily: 'var(--font-display)', marginBottom: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, transition: 'color 0.2s, border-color 0.2s', borderColor: copiedShare ? 'rgba(74,222,128,0.4)' : 'var(--border)' }}
               >
                 {copiedShare
                   ? <><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4ADE80" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Copied!</>

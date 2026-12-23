@@ -120,7 +120,7 @@ export default function CustomizeProfile({
             {/* Clear selection */}
             {selectedBadge && (
               <div style={{ padding: '0 20px 12px' }}>
-                <button onClick={() => setSelectedBadge(null)} style={{ fontSize: 12, color: 'var(--text-tertiary)', background: 'var(--surface-2)', border: '1px solid var(--border)', borderRadius: 8, padding: '5px 14px', cursor: 'pointer' }}>
+                <button onClick={() => setSelectedBadge(null)} style={{ fontSize: 12, color: 'var(--text-tertiary)', background: 'var(--surface-2)', border: '1px solid var(--border-strong)', borderRadius: 8, padding: '5px 14px', cursor: 'pointer' }}>
                   Clear selection
                 </button>
               </div>
@@ -151,12 +151,12 @@ export default function CustomizeProfile({
                         </div>
                       )}
                       {!isEarned && (
-                        <div style={{ position: 'absolute', top: -3, right: -3, width: 16, height: 16, borderRadius: '50%', background: 'var(--surface-3)', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid var(--border)' }}>
+                        <div style={{ position: 'absolute', top: -3, right: -3, width: 16, height: 16, borderRadius: '50%', background: 'var(--surface-3)', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid var(--border-strong)' }}>
                           <LockIcon />
                         </div>
                       )}
                     </div>
-                    <div style={{ fontSize: 9, color: isEarned ? (isSelected ? 'var(--text)' : c.text) : 'var(--text-tertiary)', textAlign: 'center', fontWeight: 700, lineHeight: 1.3, letterSpacing: 0.2, maxWidth: 64 }}>
+                    <div style={{ fontSize: 10, color: isEarned ? (isSelected ? 'var(--text)' : c.text) : 'var(--text-tertiary)', textAlign: 'center', fontWeight: 700, lineHeight: 1.3, letterSpacing: 0.2, maxWidth: 64 }}>
                       {badge.label}
                     </div>
                   </div>
@@ -218,7 +218,7 @@ export default function CustomizeProfile({
             </div>
             {selectedTitle && (
               <div style={{ padding: '0 20px 12px' }}>
-                <button onClick={() => setSelectedTitle(null)} style={{ fontSize: 12, color: 'var(--text-tertiary)', background: 'var(--surface-2)', border: '1px solid var(--border)', borderRadius: 8, padding: '5px 14px', cursor: 'pointer' }}>
+                <button onClick={() => setSelectedTitle(null)} style={{ fontSize: 12, color: 'var(--text-tertiary)', background: 'var(--surface-2)', border: '1px solid var(--border-strong)', borderRadius: 8, padding: '5px 14px', cursor: 'pointer' }}>
                   Clear selection
                 </button>
               </div>

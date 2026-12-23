@@ -62,8 +62,8 @@ function AttributeTrendsCard({ kicks }: { kicks: any[] }) {
   })
   const color = (v: number) => v >= 80 ? '#4ADE80' : v >= 60 ? '#FBBF24' : '#F87171'
   return (
-    <div style={{ background: 'var(--surface-1)', border: '1px solid var(--border)', borderRadius: 16, padding: '16px', marginBottom: 16 }}>
-      <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 2 }}>{version === 3 ? 'Technique Check Trends' : 'Attribute Trends'}</div>
+    <div style={{ background: 'var(--surface-1)', border: '1px solid var(--border-strong)', borderRadius: 'var(--r-lg)', padding: '16px', marginBottom: 16 }}>
+      <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5, marginBottom: 2 }}>{version === 3 ? 'Technique Check Trends' : 'Attribute Trends'}</div>
       <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 12 }}>Average of your last 5 graded reps per {version === 3 ? 'check' : 'attribute'}</div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
         {rows.map(r => (
@@ -110,11 +110,11 @@ function WeeklySummaryCard({ kicks }: { kicks: any[] }) {
   }
 
   return (
-    <div style={{ background: 'var(--surface-1)', border: '1px solid var(--border)', borderRadius: 16, padding: '18px 20px', marginBottom: 16 }}>
+    <div style={{ background: 'var(--surface-1)', border: '1px solid var(--border-strong)', borderRadius: 'var(--r-lg)', padding: '18px 20px', marginBottom: 16 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
         <div>
-          <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 2 }}>This Week</div>
-          <div style={{ fontSize: 20, fontWeight: 900, color: 'var(--text)', letterSpacing: -0.5 }}>{thisWeek.length} kicks</div>
+          <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5, marginBottom: 2 }}>This Week</div>
+          <div style={{ fontFamily: 'var(--font-num)', fontSize: 28, fontWeight: 800, color: 'var(--text)', lineHeight: 1 }}>{thisWeek.length} kicks</div>
         </div>
         <div style={{ width: 44, height: 44, borderRadius: 12, background: 'var(--primary-subtle)', border: '1px solid var(--primary-border)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -124,17 +124,17 @@ function WeeklySummaryCard({ kicks }: { kicks: any[] }) {
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
         <div style={{ background: 'var(--surface-2)', borderRadius: 10, padding: '10px 12px' }}>
-          <div style={{ fontSize: 11, color: 'var(--text-tertiary)', marginBottom: 4 }}>Avg Score</div>
+          <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 4 }}>Avg Score</div>
           <div style={{ display: 'flex', alignItems: 'center' }}>
-            <span style={{ fontSize: 22, fontWeight: 900, color: 'var(--text)', letterSpacing: -0.5 }}>{avgScore || '—'}</span>
+            <span style={{ fontFamily: 'var(--font-num)', fontSize: 30, fontWeight: 800, color: 'var(--text)', lineHeight: 1 }}>{avgScore || '—'}</span>
             {avgScore > 0 && <Delta cur={avgScore} prev={prevScore} />}
           </div>
         </div>
         <div style={{ background: 'var(--surface-2)', borderRadius: 10, padding: '10px 12px' }}>
-          <div style={{ fontSize: 11, color: 'var(--text-tertiary)', marginBottom: 4 }}>Avg Distance</div>
+          <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 4 }}>Avg Distance</div>
           <div style={{ display: 'flex', alignItems: 'center' }}>
-            <span style={{ fontSize: 22, fontWeight: 900, color: 'var(--text)', letterSpacing: -0.5 }}>{avgDist || '—'}</span>
-            {avgDist > 0 && <span style={{ fontSize: 11, color: 'var(--text-tertiary)', marginLeft: 3 }}>yds</span>}
+            <span style={{ fontFamily: 'var(--font-num)', fontSize: 30, fontWeight: 800, color: 'var(--text)', lineHeight: 1 }}>{avgDist || '—'}</span>
+            {avgDist > 0 && <span style={{ fontSize: 13, color: 'var(--text-secondary)', marginLeft: 3 }}>yds</span>}
             {avgDist > 0 && <Delta cur={avgDist} prev={prevDist} />}
           </div>
         </div>
@@ -182,15 +182,15 @@ function GoalRow({
             onChange={e => onChange(e.target.value)}
             placeholder={goal.placeholder}
             step={goal.isDecimal ? '0.1' : '1'}
-            style={{ width: 72, padding: '5px 8px', borderRadius: 6, border: '1px solid var(--border)', background: 'var(--surface-2)', color: 'var(--text)', fontSize: 13, fontWeight: 700, textAlign: 'center', fontFamily: 'inherit' }}
+            style={{ width: 72, padding: '5px 8px', borderRadius: 6, border: '1px solid var(--border-strong)', background: 'var(--surface-2)', color: 'var(--text)', fontSize: 13, fontWeight: 700, textAlign: 'center', fontFamily: 'inherit' }}
           />
-          <span style={{ fontSize: 11, color: 'var(--text-tertiary)', minWidth: 24 }}>{goal.unit}</span>
+          <span style={{ fontSize: 13, color: 'var(--text-secondary)', minWidth: 24 }}>{goal.unit}</span>
         </div>
       </div>
       {hasTarget && (
         <div>
           <div style={{ height: 6, background: 'var(--surface-3)', borderRadius: 3, overflow: 'hidden' }}>
-            <div style={{ height: '100%', width: `${pct}%`, background: reached ? '#25C48F' : 'var(--primary)', borderRadius: 3, transition: 'width 0.5s ease' }} />
+            <div style={{ height: '100%', width: `${pct}%`, background: reached ? '#25C48F' : 'var(--grad-progress)', borderRadius: 3, transition: 'width 0.5s ease' }} />
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 5 }}>
             <span style={{ fontSize: 10, color: 'var(--text-tertiary)' }}>
@@ -318,8 +318,8 @@ export default function Progress() {
     <div className="app">
       <AppShell plan={plan} activeTab="progress">
       <div style={{ padding: '24px 20px 0' }}>
-        <div style={{ fontFamily: 'var(--font-display)', fontSize: 28, fontWeight: 700, color: 'var(--text)', letterSpacing: 0.5, marginBottom: 2 }}>Progress</div>
-        <p style={{ fontSize: 13, color: 'var(--sage)', marginBottom: 20 }}>
+        <div style={{ fontFamily: 'var(--font-display)', fontSize: 32, fontWeight: 900, color: 'var(--text)', lineHeight: 1.05, marginBottom: 2 }}>Progress</div>
+        <p style={{ fontSize: 15, color: 'var(--text-secondary)', marginTop: 4, marginBottom: 20 }}>
           {kicks.length} kicks logged · OVR {currentOvr}
         </p>
       </div>
@@ -334,10 +334,10 @@ export default function Progress() {
             { label: 'Best KO', value: bestKO ? `${bestKO}` : '—', unit: bestKO ? 'yds' : '' },
             { label: 'Milestones', value: `${unlockedCount}`, unit: `/${milestones.length}` },
           ].map(stat => (
-            <div key={stat.label} style={{ background: 'var(--surface-1)', border: '1px solid var(--border)', borderRadius: 12, padding: '12px 10px', textAlign: 'center' }}>
-              <div style={{ fontSize: 9, fontWeight: 700, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 4 }}>{stat.label}</div>
-              <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: 1 }}>
-                <span style={{ fontSize: 20, fontWeight: 900, color: 'var(--text)', letterSpacing: -0.5 }}>{stat.value}</span>
+            <div key={stat.label} className="stat-card">
+              <div className="stat-label">{stat.label}</div>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 1 }}>
+                <span style={{ fontFamily: 'var(--font-num)', fontSize: 28, fontWeight: 800, color: 'var(--text)', lineHeight: 1 }}>{stat.value}</span>
                 {stat.unit && <span style={{ fontSize: 10, color: 'var(--text-tertiary)' }}>{stat.unit}</span>}
               </div>
             </div>
@@ -346,9 +346,9 @@ export default function Progress() {
 
         {/* Charts */}
         {!isPro ? (
-          <div style={{ background: 'var(--surface-1)', border: '1px solid var(--border)', borderRadius: 16, overflow: 'hidden', marginBottom: 16 }}>
+          <div style={{ background: 'var(--surface-1)', border: '1px solid var(--border-strong)', borderRadius: 16, overflow: 'hidden', marginBottom: 16 }}>
             <div style={{ filter: 'blur(4px)', pointerEvents: 'none', padding: '16px 16px 0' }}>
-              <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 12 }}>Distance Chart</div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5, marginBottom: 12 }}>Distance Chart</div>
               <div style={{ display: 'flex', gap: 6, alignItems: 'flex-end', height: 60 }}>
                 {[45, 50, 38, 55, 52, 58, 61, 65].map((h, i) => (
                   <div key={i} style={{ flex: 1, height: `${(h / 65) * 100}%`, background: 'linear-gradient(to top, var(--primary), var(--primary-alt))', borderRadius: '3px 3px 0 0', opacity: 0.7 }} />
@@ -370,21 +370,21 @@ export default function Progress() {
             </div>
           </div>
         ) : kicks.length === 0 ? (
-          <div style={{ background: 'var(--surface-1)', border: '1px solid var(--border)', borderRadius: 16, padding: '40px 20px', textAlign: 'center', marginBottom: 16 }}>
+          <div style={{ background: 'var(--surface-1)', border: '1px solid var(--border-strong)', borderRadius: 'var(--r-lg)', padding: '40px 20px', textAlign: 'center', marginBottom: 16 }}>
             <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)', marginBottom: 8 }}>No kicks yet</div>
             <div style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>Analyze kicks to see your progression charts.</div>
           </div>
         ) : (
           <>
-            <div style={{ background: 'var(--surface-1)', border: '1px solid var(--border)', borderRadius: 16, padding: '16px', marginBottom: 12 }}>
-              <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 2 }}>Kick Distance</div>
+            <div style={{ background: 'var(--surface-1)', border: '1px solid var(--border-strong)', borderRadius: 'var(--r-lg)', padding: '16px', marginBottom: 12 }}>
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5, marginBottom: 2 }}>Kick Distance</div>
               <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 12 }}>Last {last8.length} kicks (yards)</div>
               <LineChart data={last8.map(k => k.distance)} color="var(--primary)" labels={last8.map((_, i) => `K${kicks.length - last8.length + i + 1}`)} />
             </div>
-            <div style={{ background: 'var(--surface-1)', border: '1px solid var(--border)', borderRadius: 16, padding: '16px', marginBottom: 16 }}>
-              <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 2 }}>OVR History</div>
+            <div style={{ background: 'var(--surface-1)', border: '1px solid var(--border-strong)', borderRadius: 'var(--r-lg)', padding: '16px', marginBottom: 16 }}>
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5, marginBottom: 2 }}>OVR History</div>
               <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 12 }}>Rating over time</div>
-              <LineChart data={ovrs} color="#25C48F" labels={ovrs.map((_, i) => `K${scoredList.length - ovrs.length + i + 1}`)} />
+              <LineChart data={ovrs} color="var(--gold)" labels={ovrs.map((_, i) => `K${scoredList.length - ovrs.length + i + 1}`)} />
             </div>
             <AttributeTrendsCard kicks={kicks} />
           </>
@@ -393,8 +393,8 @@ export default function Progress() {
         {/* Goals */}
         {isPro && (
           <div style={{ marginBottom: 16 }}>
-            <div style={{ fontSize: 15, fontWeight: 800, color: 'var(--text)', letterSpacing: -0.3, marginBottom: 12 }}>Personal Goals</div>
-            <div style={{ background: 'var(--surface-1)', border: '1px solid var(--border)', borderRadius: 16, padding: '20px 18px 4px' }}>
+            <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 3, marginBottom: 12 }}>Personal Goals</div>
+            <div style={{ background: 'var(--surface-1)', border: '1px solid var(--border-strong)', borderRadius: 'var(--r-lg)', padding: '20px 18px 4px' }}>
               {goalConfigs.map(goal => (
                 <GoalRow
                   key={goal.key}
@@ -407,7 +407,7 @@ export default function Progress() {
                 <button
                   onClick={saveGoals}
                   disabled={savingGoal}
-                  style={{ width: '100%', padding: '11px', background: goalSaved ? '#25C48F' : 'var(--primary)', color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: 'pointer', transition: 'background 0.2s' }}
+                  className="btn-primary" style={goalSaved ? { background: '#1F9E6A' } : undefined}
                 >
                   {goalSaved ? 'Saved!' : savingGoal ? 'Saving...' : 'Save Goals'}
                 </button>
@@ -419,12 +419,12 @@ export default function Progress() {
         {/* Milestones */}
         <div style={{ marginBottom: 12 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-            <div style={{ fontSize: 15, fontWeight: 800, color: 'var(--text)', letterSpacing: -0.3 }}>Milestones</div>
+            <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 3 }}>Milestones</div>
             <div style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>{unlockedCount}/{milestones.length}</div>
           </div>
 
           {!isPro ? (
-            <div style={{ background: 'var(--surface-1)', border: '1px solid var(--border)', borderRadius: 16, padding: '20px', textAlign: 'center' }}>
+            <div style={{ background: 'var(--surface-1)', border: '1px solid var(--border-strong)', borderRadius: 'var(--r-lg)', padding: '20px', textAlign: 'center' }}>
               <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)', marginBottom: 6 }}>Milestones are Pro only</div>
               <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginBottom: 16, lineHeight: 1.5 }}>
                 Unlock achievements and track your journey as a kicker.
@@ -437,7 +437,7 @@ export default function Progress() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {milestones.map(m => (
                 <div key={m.title} style={{ background: m.done ? 'var(--primary-subtle)' : 'var(--surface-1)', border: `1px solid ${m.done ? 'var(--primary-border)' : 'var(--border)'}`, borderRadius: 12, padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 14 }}>
-                  <div style={{ width: 36, height: 36, borderRadius: 10, background: m.done ? 'var(--primary)' : 'var(--surface-3)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                  <div style={{ width: 36, height: 36, borderRadius: 10, background: m.done ? 'var(--primary-strong)' : 'var(--surface-3)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                     {m.done
                       ? <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
                       : <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-tertiary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
@@ -445,10 +445,10 @@ export default function Progress() {
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontSize: 13, fontWeight: 700, color: m.done ? 'var(--text)' : 'var(--text-secondary)', marginBottom: 2 }}>{m.title}</div>
-                    <div style={{ fontSize: 11, color: 'var(--text-tertiary)', lineHeight: 1.4 }}>{m.desc}</div>
+                    <div style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.4 }}>{m.desc}</div>
                   </div>
                   {m.done && (
-                    <span style={{ fontSize: 10, fontWeight: 700, color: 'var(--primary)', background: 'var(--primary-subtle)', border: '1px solid var(--primary-border)', padding: '3px 8px', borderRadius: 6, flexShrink: 0 }}>
+                    <span className="pf-badge" style={{ marginTop: 0, fontSize: 12, padding: '2px 10px', flexShrink: 0 }}>
                       Done
                     </span>
                   )}

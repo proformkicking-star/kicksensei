@@ -358,21 +358,21 @@ export default function Profile() {
       <div className="app">
         <div className="top-bar">
           <button onClick={() => { setEditing(false); setActiveField(null) }}
-            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--primary)', fontSize: 14, display: 'flex', alignItems: 'center', gap: 4, padding: 0, fontFamily: 'var(--font-body)' }}>
+            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--primary-alt)', fontSize: 16, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4, padding: '8px 0', fontFamily: 'var(--font-body)' }}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
             Back
           </button>
-          <span style={{ fontFamily: 'var(--font-display)', fontSize: 16, fontWeight: 700, color: 'var(--text)', position: 'absolute', left: '50%', transform: 'translateX(-50%)' }}>Settings</span>
+          <span style={{ fontFamily: 'var(--font-display)', fontSize: 26, fontWeight: 900, color: 'var(--text)', position: 'absolute', left: '50%', transform: 'translateX(-50%)' }}>Settings</span>
         </div>
         <div className="scroll-body">
           {/* Avatar */}
           <div className="section-head">Profile</div>
           <div onClick={() => fileRef.current?.click()} className="settings-row" style={{ cursor: 'pointer' }}>
-            <div style={{ width: 52, height: 52, borderRadius: '50%', background: 'var(--primary-subtle)', border: '1px solid var(--primary-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', flexShrink: 0, position: 'relative' }}>
-              {avatarUrl ? <img src={avatarUrl} alt="avatar" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <span style={{ fontSize: 18, fontWeight: 800, color: 'var(--primary)' }}>{initials}</span>}
+            <div className="pf-avatar" style={{ width: 56, height: 56, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', flexShrink: 0, position: 'relative' }}>
+              {avatarUrl ? <img src={avatarUrl} alt="avatar" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <span style={{ fontFamily: 'var(--font-display)', fontSize: 20, fontWeight: 900, color: 'var(--gold-bright)' }}>{initials}</span>}
               {uploadingAvatar && <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><div className="spinner" style={{ width: 20, height: 20, borderWidth: 2 }} /></div>}
             </div>
-            <span className="settings-label" style={{ color: 'var(--primary)', marginLeft: 14 }}>Change photo</span>
+            <span className="settings-label" style={{ color: 'var(--primary-alt)', marginLeft: 14 }}>Change photo</span>
             <ChevronRight />
             <input ref={fileRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleAvatarUpload} />
           </div>
@@ -406,7 +406,7 @@ export default function Profile() {
               <div style={{ padding: '0 20px 14px', display: 'flex', gap: 8, borderBottom: '1px solid var(--border)' }}>
                 {(['right', 'left'] as const).map(f => (
                   <button key={f} type="button" onClick={() => { setKickingFoot(f); saveBody({ foot: f }) }} disabled={saving}
-                    style={{ flex: 1, padding: '10px', borderRadius: 10, border: `2px solid ${kickingFoot === f ? '#3DDCFF' : 'var(--border)'}`, background: kickingFoot === f ? 'rgba(61,220,255,0.1)' : 'var(--surface-1)', color: kickingFoot === f ? '#3DDCFF' : 'var(--text-secondary)', fontWeight: 700, fontSize: 13, cursor: 'pointer', fontFamily: 'var(--font-body)' }}>
+                    style={{ flex: 1, padding: '10px', borderRadius: 10, border: `2px solid ${kickingFoot === f ? '#1BA5A8' : 'var(--border)'}`, background: kickingFoot === f ? 'rgba(27,165,168,0.1)' : 'var(--surface-1)', color: kickingFoot === f ? '#1BA5A8' : 'var(--text-secondary)', fontWeight: 700, fontSize: 13, cursor: 'pointer', fontFamily: 'var(--font-body)' }}>
                     {f === 'right' ? 'Right' : 'Left'}
                   </button>
                 ))}
@@ -456,7 +456,7 @@ export default function Profile() {
           >
             <div>
               <span className="settings-label">Leaderboard visibility</span>
-              <div style={{ fontSize: 11, color: 'var(--text-tertiary)', marginTop: 2 }}>
+              <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 2 }}>
                 {isPublic ? 'Visible on national leaderboard' : 'Hidden from leaderboard'}
               </div>
             </div>
@@ -524,13 +524,13 @@ export default function Profile() {
 
         {showDelete && (
           <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 200, padding: 24 }}>
-            <div style={{ background: 'var(--surface-1)', border: '1px solid var(--border)', borderRadius: 20, padding: 28, width: '100%', maxWidth: 340 }}>
+            <div style={{ background: 'var(--surface-1)', border: '1px solid var(--border-strong)', borderRadius: 20, padding: 28, width: '100%', maxWidth: 340 }}>
               <div style={{ fontSize: 18, fontWeight: 800, color: 'var(--text)', marginBottom: 10 }}>Delete account?</div>
               <div style={{ fontSize: 14, color: 'var(--text-tertiary)', lineHeight: 1.6, marginBottom: 20 }}>This permanently deletes your account, all kicks, and stats. There is no going back.</div>
               <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 8 }}>Type <strong style={{ color: '#F87171' }}>DELETE</strong> to confirm</div>
               <input className="input" value={deleteText} onChange={e => setDeleteText(e.target.value)} placeholder="DELETE" style={{ marginBottom: 14 }} />
               <button onClick={handleDeleteAccount} disabled={deleteText !== 'DELETE'} style={{ width: '100%', padding: 14, marginBottom: 10, border: 'none', borderRadius: 12, fontSize: 15, fontWeight: 600, cursor: deleteText === 'DELETE' ? 'pointer' : 'not-allowed', background: deleteText === 'DELETE' ? '#DC2626' : 'var(--surface-3)', color: deleteText === 'DELETE' ? 'white' : 'var(--text-tertiary)' }}>Delete my account</button>
-              <button onClick={() => { setShowDelete(false); setDeleteText('') }} style={{ width: '100%', padding: 14, background: 'none', border: '1px solid var(--border)', borderRadius: 12, fontSize: 15, color: 'var(--text-secondary)', cursor: 'pointer' }}>Cancel</button>
+              <button onClick={() => { setShowDelete(false); setDeleteText('') }} style={{ width: '100%', padding: 14, background: 'none', border: '1px solid var(--border-strong)', borderRadius: 12, fontSize: 15, color: 'var(--text-secondary)', cursor: 'pointer' }}>Cancel</button>
             </div>
           </div>
         )}
@@ -539,20 +539,9 @@ export default function Profile() {
   }
 
   // ── PROFILE VIEW ──
-  const profileRightElement = (
-    <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-      {user?.email === 'giopadrino.kp@gmail.com' && (
-        <button onClick={() => router.push('/admin')} style={{ fontSize: 11, color: 'var(--sage)', background: 'var(--surface-1)', border: '1px solid var(--border)', borderRadius: 8, padding: '4px 10px', cursor: 'pointer', fontFamily: 'var(--font-body)' }}>Admin</button>
-      )}
-      <button onClick={() => setEditing(true)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--sage)', display: 'flex', alignItems: 'center', padding: 4 }}>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-      </button>
-    </div>
-  )
-
   return (
     <div className="app">
-      <AppShell plan={profile?.plan || 'free'} rightElement={profileRightElement}>
+      <AppShell plan={profile?.plan || 'free'} onSettings={() => setEditing(true)}>
 
       <div className="scroll-body">
         {paymentSuccess && (
@@ -585,8 +574,8 @@ export default function Profile() {
         {(() => {
           const avatar = (
             <div style={{ position: 'relative', flexShrink: 0 }}>
-              <div style={{ width: 64, height: 64, borderRadius: '50%', background: 'var(--primary-subtle)', border: '2px solid var(--primary-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-                {avatarUrl ? <img src={avatarUrl} alt="avatar" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <span style={{ fontSize: 22, fontWeight: 800, color: 'var(--primary)' }}>{initials}</span>}
+              <div className="pf-avatar" style={{ width: 84, height: 84, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+                {avatarUrl ? <img src={avatarUrl} alt="avatar" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <span style={{ fontFamily: 'var(--font-display)', fontSize: 28, fontWeight: 900, color: 'var(--gold-bright)' }}>{initials}</span>}
               </div>
               {featuredBadgeId && earnedBadgeIds.includes(featuredBadgeId) && (
                 <FeaturedBadgeDot badgeId={featuredBadgeId} />
@@ -599,8 +588,8 @@ export default function Profile() {
             </div>
           )
           const trainBtn = (
-            <button onClick={() => router.push('/analyze')} style={{ width: '100%', padding: '14px', background: 'var(--primary)', color: 'white', border: 'none', borderRadius: 12, fontSize: 15, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 3"/></svg>
+            <button onClick={() => router.push('/analyze')} className="btn-primary">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 3"/></svg>
               Start Training
             </button>
           )
@@ -697,7 +686,7 @@ export default function Profile() {
                   className="ovr-ring"
                   style={{
                     animation: ovrRevealed ? 'ovrReveal 0.6s cubic-bezier(0.34,1.56,0.64,1) forwards' : 'none',
-                    boxShadow: ovrRevealed ? '0 0 22px var(--primary-glow), 0 0 44px rgba(61,220,255,0.15)' : 'none',
+                    boxShadow: ovrRevealed ? '0 0 22px var(--primary-glow), 0 0 44px rgba(27,165,168,0.15)' : 'none',
                     transition: 'box-shadow 0.6s ease',
                   }}
                 >
@@ -761,14 +750,14 @@ export default function Profile() {
         {/* Badges */}
         <div className="section-head" style={{ marginTop: 4 }}>
           Badges
-          <span style={{ marginLeft: 'auto', fontSize: 12, color: 'var(--text-secondary)', fontWeight: 600, letterSpacing: 0, textTransform: 'none' }}>
+          <span style={{ marginLeft: 'auto', fontSize: 14, color: 'var(--text-secondary)', fontWeight: 600, letterSpacing: 0, textTransform: 'none' }}>
             {earnedCount}/{TOTAL_BADGE_COUNT} earned
           </span>
         </div>
 
         {/* Secret GOAT badge — only shown once earned */}
         {hasGoat && (
-          <div style={{ margin: '0 20px 16px', background: 'rgba(0,0,0,0.5)', border: '1.5px solid rgba(255,100,255,0.35)', borderRadius: 16, padding: '16px 20px', display: 'flex', alignItems: 'center', gap: 14 }}>
+          <div style={{ margin: '0 20px 16px', background: 'rgba(0,0,0,0.5)', border: '1.5px solid rgba(255,100,255,0.35)', borderRadius: 'var(--r-lg)', padding: '16px 20px', display: 'flex', alignItems: 'center', gap: 14 }}>
             <div className="goat-badge-outer" style={{ width: 60, height: 60 }}>
               <div className="goat-badge-inner" style={{ width: 52, height: 52 }}>
                 <BadgeIcon category="secret" size={26} color="white" />
@@ -797,7 +786,7 @@ export default function Profile() {
                 }}>
                   <BadgeIcon category={badge.category} size={26} color={isEarned ? c.text : 'rgba(255,255,255,0.3)'} />
                 </div>
-                <div style={{ fontSize: 9, color: isEarned ? c.text : 'var(--text-tertiary)', textAlign: 'center', fontWeight: 700, lineHeight: 1.3, letterSpacing: 0.2, maxWidth: 64 }}>
+                <div style={{ fontSize: 11, color: isEarned ? c.text : 'var(--text-tertiary)', textAlign: 'center', fontWeight: 700, lineHeight: 1.3, letterSpacing: 0.2, maxWidth: 70 }}>
                   {badge.label}
                 </div>
               </div>
@@ -813,17 +802,17 @@ export default function Profile() {
               const sc = k.score
               const color = sc == null ? 'var(--text-tertiary)' : sc >= 80 ? '#4ADE80' : sc >= 65 ? '#FCD34D' : '#F87171'
               return (
-                <div key={k.id} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '12px 20px', borderBottom: '1px solid var(--border)' }}>
-                  <div style={{ width: 42, height: 42, borderRadius: 10, background: 'var(--surface-2)', border: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text-tertiary)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="6" width="15" height="12" rx="2"/><path d="M17 9l5-3v12l-5-3"/></svg>
+                <div key={k.id} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '14px 20px', borderBottom: '1px solid var(--border-strong)' }}>
+                  <div className="pf-icon-tile">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="6" width="15" height="12" rx="2"/><path d="M17 9l5-3v12l-5-3"/></svg>
                   </div>
                   <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text)' }}>{k.kick_type} · {k.distance} yd</div>
+                    <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--text)' }}>{k.kick_type} · {k.distance} yd</div>
                     <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 2 }}>{new Date(k.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</div>
                   </div>
                   <div style={{ textAlign: 'right' }}>
-                    <div style={{ fontSize: 18, fontWeight: 800, color, letterSpacing: -0.5 }}>{k.score ?? '—'}</div>
-                    <div style={{ fontSize: 9, color: 'var(--text-tertiary)', fontWeight: 600, textTransform: 'uppercase' }}>score</div>
+                    <div style={{ fontFamily: 'var(--font-num)', fontSize: 30, fontWeight: 800, color, lineHeight: 1 }}>{k.score ?? '—'}</div>
+                    <div style={{ fontSize: 11, color: 'var(--gold)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1.5 }}>score</div>
                   </div>
                 </div>
               )

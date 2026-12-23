@@ -1,20 +1,20 @@
 export default function Privacy() {
   const s = {
-    wrap: { maxWidth: 720, margin: '0 auto', padding: '48px 24px', fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif', color: '#111827' },
-    back: { fontSize: 13, color: '#1D9E75', textDecoration: 'none', display: 'inline-block', marginBottom: 32 } as React.CSSProperties,
-    h1: { fontSize: 28, fontWeight: 700, marginBottom: 8 },
-    date: { fontSize: 13, color: '#6b7280', marginBottom: 40 },
+    wrap: { maxWidth: 720, margin: '0 auto', padding: '48px 24px', fontFamily: 'var(--font-body)', color: 'var(--text)', background: 'var(--bg)', minHeight: '100vh' },
+    back: { fontSize: 13, color: 'var(--primary-alt)', textDecoration: 'none', display: 'inline-block', marginBottom: 32 } as React.CSSProperties,
+    h1: { fontFamily: 'var(--font-display)', fontSize: 40, fontWeight: 900, lineHeight: 1.05, marginBottom: 8 },
+    date: { fontSize: 13, color: 'var(--text-tertiary)', marginBottom: 40 },
     section: { marginBottom: 36 },
-    h2: { fontSize: 18, fontWeight: 600, marginBottom: 12, color: '#111827' },
-    h3: { fontSize: 15, fontWeight: 600, marginBottom: 8, color: '#111827' },
-    p: { fontSize: 15, lineHeight: 1.75, color: '#374151', marginBottom: 12 },
-    ul: { fontSize: 15, lineHeight: 1.75, color: '#374151', paddingLeft: 24, marginTop: 8, marginBottom: 12 },
+    h2: { fontSize: 14, fontWeight: 700, marginBottom: 12, color: 'var(--gold)', textTransform: 'uppercase' as const, letterSpacing: 2.5 },
+    h3: { fontSize: 15, fontWeight: 600, marginBottom: 8, color: 'var(--text)' },
+    p: { fontSize: 15, lineHeight: 1.75, color: 'var(--text-secondary)', marginBottom: 12 },
+    ul: { fontSize: 15, lineHeight: 1.75, color: 'var(--text-secondary)', paddingLeft: 24, marginTop: 8, marginBottom: 12 },
     li: { marginBottom: 6 },
-    link: { color: '#1D9E75' },
-    box: { background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: 8, padding: '16px 20px', fontSize: 14, color: '#374151', lineHeight: 1.7 },
+    link: { color: 'var(--primary-alt)' },
+    box: { background: 'var(--surface-1)', border: '1px solid rgba(255,255,255,0.14)', borderRadius: 8, padding: '16px 20px', fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.7 },
     table: { width: '100%', borderCollapse: 'collapse' as const, fontSize: 14, marginTop: 12 },
-    th: { textAlign: 'left' as const, padding: '10px 12px', background: '#f3f4f6', fontWeight: 600, borderBottom: '1px solid #e5e7eb' },
-    td: { padding: '10px 12px', borderBottom: '1px solid #f3f4f6', verticalAlign: 'top' as const, color: '#374151' },
+    th: { textAlign: 'left' as const, padding: '10px 12px', background: 'var(--surface-2)', fontWeight: 600, borderBottom: '1px solid rgba(255,255,255,0.14)' },
+    td: { padding: '10px 12px', borderBottom: '1px solid rgba(255,255,255,0.08)', verticalAlign: 'top' as const, color: 'var(--text-secondary)' },
   }
 
   return (

@@ -144,7 +144,7 @@ export default function ChatSidebar({ conversations, activeId, onSelect, onNew, 
           ) : (
             groups.map(({ label, items }) => (
               <div key={label}>
-                <div style={{ padding: '10px 16px 4px', fontSize: 10, fontWeight: 700, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: 0.8 }}>
+                <div style={{ padding: '10px 16px 4px', fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5 }}>
                   {label}
                 </div>
                 {items.map(conv => (
@@ -156,7 +156,7 @@ export default function ChatSidebar({ conversations, activeId, onSelect, onNew, 
                           value={renameVal}
                           onChange={e => setRenameVal(e.target.value)}
                           onKeyDown={e => { if (e.key === 'Enter') submitRename(conv.id); if (e.key === 'Escape') setRenaming(null) }}
-                          style={{ flex: 1, padding: '6px 8px', borderRadius: 6, border: '1px solid var(--border)', background: 'var(--surface-2)', color: 'var(--text)', fontSize: 12, fontFamily: 'inherit', outline: 'none' }}
+                          style={{ flex: 1, padding: '6px 8px', borderRadius: 6, border: '1px solid var(--border-strong)', background: 'var(--surface-2)', color: 'var(--text)', fontSize: 12, fontFamily: 'inherit', outline: 'none' }}
                         />
                         <button onClick={() => submitRename(conv.id)} style={{ fontSize: 11, padding: '0 8px', background: accentSubtle, border: `1px solid ${accentBorder}`, borderRadius: 6, color: accentColor, cursor: 'pointer', fontFamily: 'var(--font-body)', fontWeight: 700 }}>Save</button>
                       </div>
