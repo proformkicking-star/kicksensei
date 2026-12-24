@@ -58,6 +58,17 @@ export default function AppShell({ plan = 'free', children, hideAnalyzeButton, r
 
   const isPro = PAID_PLANS.includes(plan)
 
+  // The query string of the current page, read when the menu opens (e.g. ?tab=favorites),
+  // so "My Kicks" and "Favorites" are never highlighted together.
+  const [search, setSearch] = useState('')
+  useEffect(() => { if (menuOpen) setSearch(window.location.search) }, [menuOpen])
+  function isActive(href: string) {
+    const [path, query = ''] = href.split('?')
+    if (pathname !== path && !pathname?.startsWith(path + '/')) return false
+    const tabOf = (q: string) => new URLSearchParams(q).get('tab')
+    return tabOf(query) === tabOf(search)
+  }
+
   async function handleSignOut() {
     const sb = createClient()
     await sb.auth.signOut()
@@ -111,7 +122,7 @@ export default function AppShell({ plan = 'free', children, hideAnalyzeButton, r
 
         <div style={{ flex: 1, paddingTop: 4 }}>
           {menuItems.map(item => {
-            const active = pathname === item.href || pathname?.startsWith(item.href + '/')
+            const active = isActive(item.href)
             return (
             <button
               key={item.href}

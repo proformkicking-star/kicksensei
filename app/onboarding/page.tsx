@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react'
 import { HeroBackground } from '@/components/ui'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
+import { SCHEMES, DEFAULT_SCHEME, normalizeScheme, applyScheme as showScheme } from '@/lib/colorScheme'
 
 const US_STATES = [
   'Alabama','Alaska','Arizona','Arkansas','California','Colorado','Connecticut',
@@ -15,13 +16,7 @@ const US_STATES = [
   'Wisconsin','Wyoming'
 ]
 
-const COLOR_OPTIONS = [
-  { id: 'green',  color: '#1D9E75', label: 'Green' },
-  { id: 'blue',   color: '#2563EB', label: 'Blue' },
-  { id: 'purple', color: '#7C3AED', label: 'Purple' },
-  { id: 'red',    color: '#DC2626', label: 'Red' },
-  { id: 'orange', color: '#EA580C', label: 'Orange' },
-]
+const COLOR_OPTIONS = SCHEMES
 
 const IMPROVE_OPTIONS = [
   'Distance',
@@ -90,7 +85,7 @@ export default function Onboarding() {
   const [age, setAge] = useState('')
   const [state, setState] = useState('')
   const [country, setCountry] = useState('United States')
-  const [colorScheme, setColorScheme] = useState('green')
+  const [colorScheme, setColorScheme] = useState<string>(DEFAULT_SCHEME)
 
   // Goal fields
   const [goalImprove, setGoalImprove] = useState('')
@@ -112,14 +107,12 @@ export default function Onboarding() {
       if (prof?.name) setFullName(prof.name)
       if (prof?.age) setAge(String(prof.age))
       if (prof?.state) setState(prof.state)
-      if (prof?.color_scheme) setColorScheme(prof.color_scheme)
+      setColorScheme(normalizeScheme(prof?.color_scheme))
     })
   }, [])
 
   function applyScheme(scheme: string) {
-    setColorScheme(scheme)
-    localStorage.setItem('ks-scheme', scheme)
-    document.documentElement.setAttribute('data-scheme', scheme)
+    setColorScheme(showScheme(scheme))
   }
 
   function validateStep2() {

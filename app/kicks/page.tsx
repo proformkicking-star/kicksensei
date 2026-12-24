@@ -6,10 +6,10 @@ import AppShell from '@/components/AppShell'
 import BadgeCelebration from '@/components/BadgeCelebration'
 import GoalpostOVR from '@/components/GoalpostOVR'
 import { getTier, kickResultTag } from '@/lib/kicker'
-import KickTag from '@/components/KickTag'
+import KickTag, { formScoreColor } from '@/components/KickTag'
 import KickCard from '@/components/KickCard'
 import FavoriteStar from '@/components/FavoriteStar'
-import { toggleFavoriteIn } from '@/lib/favorites'
+import { toggleFavoriteIn, showToast } from '@/lib/favorites'
 import { backfillKickThumbnails } from '@/lib/thumbnail'
 import { BADGE_DEFS, TOTAL_BADGE_COUNT, computeEarnedBadgeIds, getStoredBadgeIds, storeEarnedBadgeIds, type BadgeDef } from '@/lib/badges'
 import { PAID_PLANS } from '@/lib/plans'
@@ -42,7 +42,6 @@ function techAreas(k: any): [string, any][] {
   return [['Approach angle', a?.approach], ['Plant foot', a?.plantFoot], ['Body through ball', a?.hipRotation], ['Follow through', a?.followThrough], ['Contact timing', a?.contactTiming]]
 }
 
-const ac = (v: number) => v >= 88 ? '#FBBF24' : v >= 75 ? '#4ADE80' : v >= 60 ? '#60A5FA' : v >= 45 ? '#FB923C' : '#F87171'
 const badgeClass = (r: string) => r === 'Good' ? 'badge-good' : r === 'Fix this' ? 'badge-bad' : 'badge-warn'
 const fmtDate = (d: string) => new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 const fmtTs = (s: number) => `${parseFloat(String(s)).toFixed(2)}s`
@@ -75,6 +74,7 @@ function Kicks() {
   const [detailRevealedCount, setDetailRevealedCount] = useState(0)
   const detailTouchStart = useRef(0)
   const [deleting, setDeleting] = useState<string | null>(null)
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null)
 
   // Compare
   const [compareMode, setCompareMode] = useState(false)
@@ -115,6 +115,10 @@ function Kicks() {
           setKicks(prev => prev.map(k => k.id === kickId ? { ...k, thumbnail_url: url } : k))
         }).catch(err => console.error('[thumbnail] backfill failed:', err))
       }
+      // /kicks?kick=<id> (e.g. from Home's Recent Activity) opens that kick's details.
+      const openId = new URLSearchParams(window.location.search).get('kick')
+      const toOpen = openId ? kickList.find((k: any) => k.id === openId) : null
+      if (toOpen) setSelectedKick(toOpen)
       setLoading(false)
       fetch('/api/notifications/count', { method: 'PATCH', headers: { Authorization: `Bearer ${data.session.access_token}` } }).catch(() => {})
       if (kickList.length && uid) {
@@ -139,12 +143,25 @@ function Kicks() {
     return () => clearInterval(t)
   }, [selectedKick?.id])
 
+  // Removed from the screen only once the database confirms the row is gone.
   async function deleteKick(id: string) {
+    setConfirmDelete(null)
     setDeleting(id)
-    await sb.from('kicks').delete().eq('id', id)
-    setKicks(prev => prev.filter(k => k.id !== id))
+    const { data, error } = await sb.from('kicks').delete().eq('id', id).select('id')
     setDeleting(null)
+    if (error || !data?.length) {
+      console.error('[deleteKick] failed:', error)
+      showToast("Couldn't delete this kick, try again")
+      return
+    }
+    setKicks(prev => prev.filter(k => k.id !== id))
     if (selectedKick?.id === id) setSelectedKick(null)
+  }
+
+  function closeKick() {
+    setSelectedKick(null)
+    // Drop ?kick= so going back or refreshing doesn't reopen it.
+    if (searchParams.get('kick')) router.replace(tab === 'favorites' ? '/kicks?tab=favorites' : '/kicks', { scroll: false })
   }
 
   function openKick(k: any) {
@@ -273,11 +290,22 @@ function Kicks() {
         </div>
 
         {/* ── DETAIL MODAL ── */}
+        {confirmDelete && (
+          <div role="dialog" aria-modal="true" onClick={() => setConfirmDelete(null)} style={{ position: 'fixed', inset: 0, zIndex: 1050, background: 'rgba(0,0,0,0.7)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+            <div onClick={e => e.stopPropagation()} style={{ background: 'var(--surface-1)', border: '1px solid var(--border-strong)', borderRadius: 20, padding: 24, width: '100%', maxWidth: 340 }}>
+              <div style={{ fontSize: 18, fontWeight: 800, color: 'var(--text)', marginBottom: 8 }}>Delete this kick?</div>
+              <div style={{ fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.6, marginBottom: 20 }}>Its video and analysis will be removed. This can&apos;t be undone.</div>
+              <button onClick={() => deleteKick(confirmDelete)} style={{ width: '100%', padding: 14, marginBottom: 10, border: 'none', borderRadius: 12, fontSize: 15, fontWeight: 700, cursor: 'pointer', background: '#DC2626', color: 'white', fontFamily: 'var(--font-body)' }}>Delete</button>
+              <button onClick={() => setConfirmDelete(null)} style={{ width: '100%', padding: 14, background: 'none', border: '1px solid var(--border-strong)', borderRadius: 12, fontSize: 15, color: 'var(--text-secondary)', cursor: 'pointer', fontFamily: 'var(--font-body)' }}>Cancel</button>
+            </div>
+          </div>
+        )}
+
         {selectedKick && (
           <div style={{ position: 'fixed', inset: 0, zIndex: 1001, background: 'var(--bg)', overflowY: 'auto' }}>
             {/* Sticky header */}
             <div style={{ position: 'sticky', top: 0, zIndex: 10, background: 'var(--bg)', borderBottom: '1px solid var(--border)', padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 12 }}>
-              <button onClick={() => setSelectedKick(null)} style={{ width: 36, height: 36, borderRadius: '50%', background: 'var(--surface-2)', border: '1px solid var(--border-strong)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+              <button onClick={closeKick} style={{ width: 36, height: 36, borderRadius: '50%', background: 'var(--surface-2)', border: '1px solid var(--border-strong)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
               </button>
               <div style={{ flex: 1, minWidth: 0 }}>
@@ -289,7 +317,7 @@ function Kicks() {
                 onToggle={() => toggleFav(kicks.find(k => k.id === selectedKick.id) ?? selectedKick)}
               />
               <button
-                onClick={() => deleteKick(selectedKick.id)}
+                onClick={() => setConfirmDelete(selectedKick.id)}
                 disabled={deleting === selectedKick.id}
                 style={{ fontSize: 12, color: '#F87171', background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: 8, padding: '6px 10px', cursor: 'pointer', fontFamily: 'var(--font-body)', opacity: deleting === selectedKick.id ? 0.5 : 1, flexShrink: 0 }}
               >
@@ -410,7 +438,7 @@ function Kicks() {
                   { label: 'CON', value: selectedKick.analysis.contactAttr },
                 ].map(({ label, value }) => (
                   <div key={label} style={{ flex: 1, background: 'var(--card-bg)', backdropFilter: 'var(--card-blur)', WebkitBackdropFilter: 'var(--card-blur)', border: '1px solid var(--border-strong)', borderRadius: 10, padding: '10px 2px', textAlign: 'center' }}>
-                    <div style={{ fontFamily: 'var(--font-num)', fontSize: 24, fontWeight: 800, color: ac(value ?? 0), lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>{value ?? '—'}</div>
+                    <div style={{ fontFamily: 'var(--font-num)', fontSize: 24, fontWeight: 800, color: formScoreColor(value), lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>{value ?? '—'}</div>
                     <div style={{ fontSize: 10, color: 'var(--text-secondary)', letterSpacing: 0.5, textTransform: 'uppercase', marginTop: 3 }}>{label}</div>
                   </div>
                 ))}

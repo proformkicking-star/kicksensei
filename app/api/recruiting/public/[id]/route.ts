@@ -63,7 +63,23 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
       ? (recentAvg > firstAvg + 3 ? 'improving' : recentAvg < firstAvg - 3 ? 'declining' : 'consistent')
       : null
 
+    // ?reel=1: the clips of the kicker's latest finalized highlight reel, in the order they chose.
+    let reel: { weekStart: string; clips: { id: string; kick_type: string; score: number | null; created_at: string; video_url: string }[] } | null = null
+    if (req.nextUrl.searchParams.get('reel') === '1') {
+      const { data: latest } = await adminClient.from('reels').select('week_start, kick_ids')
+        .eq('user_id', id).eq('finalized', true).order('week_start', { ascending: false }).limit(1).maybeSingle()
+      const ids: string[] = Array.isArray(latest?.kick_ids) ? latest!.kick_ids : []
+      if (latest && ids.length) {
+        const { data: clipRows } = await adminClient.from('kicks').select('id, kick_type, score, created_at, video_url')
+          .eq('user_id', id).in('id', ids)
+        const byId = new Map((clipRows || []).map((k: any) => [k.id, k]))
+        const clips = ids.map(i => byId.get(i)).filter((k: any) => k?.video_url)
+        if (clips.length) reel = { weekStart: latest.week_start, clips }
+      }
+    }
+
     return NextResponse.json({
+      reel,
       profile: { name: profile.name, age: profile.age, state: profile.state, goalOutcome: profile.goal_outcome },
       stats: { ovr, tier, kickCount: ks.length, avgTech, bestFG, bestKO, bestPunt, avgKOHang, avgPuntHang, position, trend, firstAvg, recentAvg },
     })

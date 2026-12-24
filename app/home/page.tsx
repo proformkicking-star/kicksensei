@@ -3,7 +3,8 @@ import Glyph from '@/components/ui/Glyph'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
-import { calcOVR, getTier, avgScore, bestScore } from '@/lib/kicker'
+import { applyScheme } from '@/lib/colorScheme'
+import { kickerStats, getTier } from '@/lib/kicker'
 import { getKickerAttributes, latestTopFixKey, loadKnowledgeAnswers } from '@/lib/attributeScores'
 import type { KnowledgeAnswer } from '@/lib/knowledgeQuestions'
 import KnowledgeCard from '@/components/KnowledgeCard'
@@ -36,12 +37,9 @@ function computeStreak(dates: string[]): number {
 export default function Home() {
   const router = useRouter()
   const [profile, setProfile] = useState<any>(null)
+  // Every kick, newest first: OVR and the stat cards use them all (same as Profile and Progress).
   const [kicks, setKicks] = useState<any[]>([])
-  // Form scores of every kick this season, for the stat cards.
-  const [seasonKicks, setSeasonKicks] = useState<any[]>([])
   const [recentFrames, setRecentFrames] = useState<Record<string, any[]>>({})
-  // Kicker Attributes: recent kicks plus chat questions and result views.
-  const [attrKicks, setAttrKicks] = useState<any[] | null>(null)
   const [knowledgeAnswers, setKnowledgeAnswers] = useState<KnowledgeAnswer[] | null>(null)
   const [streak, setStreak] = useState(0)
   const [loading, setLoading] = useState(true)
@@ -57,13 +55,11 @@ export default function Home() {
       setUserId(uid)
       setEmail(data.session.user.email || '')
 
-      const [{ data: profRaw }, { data: ks }, { data: allDates }, { data: season }] = await Promise.all([
+      const [{ data: profRaw }, { data: ks }] = await Promise.all([
         sb.from('profiles').select('*').eq('id', uid).maybeSingle(),
-        sb.from('kicks').select('*').eq('user_id', uid).eq('season', 2).order('created_at', { ascending: false }).limit(10),
-        sb.from('kicks').select('created_at').eq('user_id', uid).order('created_at', { ascending: false }),
-        sb.from('kicks').select('score').eq('user_id', uid).eq('season', 2),
+        sb.from('kicks').select('*').eq('user_id', uid).order('created_at', { ascending: false }),
       ])
-      setStreak(computeStreak((allDates || []).map((r: any) => r.created_at)))
+      setStreak(computeStreak((ks || []).map((r: any) => r.created_at)))
 
       if (!profRaw) { router.push('/onboarding'); return }
       // Any existing profile row means the user has been through onboarding at some point
@@ -77,14 +73,10 @@ export default function Home() {
         router.push('/version-checkin'); return
       }
 
-      if (prof.color_scheme) {
-        localStorage.setItem('ks-scheme', prof.color_scheme)
-        document.documentElement.setAttribute('data-scheme', prof.color_scheme)
-      }
+      applyScheme(prof.color_scheme)
 
       setProfile(prof)
       setKicks(ks || [])
-      setSeasonKicks(season || [])
       // Recent Activity cards: the same frames and thumbnail backfill as My Kicks.
       const recent3 = (ks || []).slice(0, 3)
       if (recent3.length) {
@@ -100,9 +92,6 @@ export default function Home() {
           .catch((err: any) => console.error('[thumbnail] recent activity:', err))
       }
       loadKnowledgeAnswers(sb, uid).then(setKnowledgeAnswers)
-      Promise.resolve(sb.from('kicks').select('kick_type, score, created_at, analysis').eq('user_id', uid).order('created_at', { ascending: false }).limit(200))
-        .then(({ data: recent }: any) => setAttrKicks(recent || []))
-        .catch((err: any) => console.error('[attributes] load failed:', err))
 
       // Show training plan locked banner for free users who've set their goals
       const isFree = !prof.plan || prof.plan === 'free'
@@ -127,13 +116,12 @@ export default function Home() {
     )
   }
 
-  const ovr = calcOVR(kicks)
-  const tier = getTier(ovr)
   // Stat cards: form scores only. Distance and made/missed never count.
-  const bestForm = bestScore(seasonKicks)
-  const avgForm = avgScore(seasonKicks, null)
-  const attrs = attrKicks && knowledgeAnswers ? getKickerAttributes(attrKicks, knowledgeAnswers) : null
-  const topFixKey = attrKicks ? latestTopFixKey(attrKicks) : null
+  const stats = kickerStats(kicks)
+  const ovr = stats.ovr
+  const tier = getTier(ovr)
+  const attrs = knowledgeAnswers ? getKickerAttributes(kicks, knowledgeAnswers) : null
+  const topFixKey = latestTopFixKey(kicks)
   const recentKicks = kicks.slice(0, 3)
   const subLine = ['Kicker', profile?.age ? `Age ${profile.age}` : null, profile?.state || null].filter(Boolean).join(' · ')
 
@@ -222,9 +210,9 @@ export default function Home() {
 
           {/* Stat cards */}
           <div className="stat-grid" style={{ padding: '20px 20px 0' }}>
-            <StatCard icon={<CheckCircleIcon />} label="Best" value={bestForm ?? '—'} unit="form score" />
-            <StatCard icon={<PulseIcon />} label="Average" value={avgForm ?? '—'} unit="form score" />
-            <StatCard icon={<BookmarkIcon />} label="Analyzed" value={seasonKicks.length} unit="kicks" />
+            <StatCard icon={<CheckCircleIcon />} label="Best" value={stats.best ?? '—'} unit="form score" />
+            <StatCard icon={<PulseIcon />} label="Average" value={stats.average ?? '—'} unit="form score" />
+            <StatCard icon={<BookmarkIcon />} label="Analyzed" value={stats.analyzed} unit="kicks" />
           </div>
 
           {/* Kicker attributes */}
@@ -249,7 +237,7 @@ export default function Home() {
               {/* Same kick cards as My Kicks, three across */}
               <div style={{ padding: '0 20px', display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
                 {recentKicks.map(k => (
-                  <KickCard key={k.id} kick={k} frames={recentFrames[k.id]} compact onClick={() => router.push('/kicks')}
+                  <KickCard key={k.id} kick={k} frames={recentFrames[k.id]} compact onClick={() => router.push(`/kicks?kick=${k.id}`)}
                     onToggleFavorite={() => toggleFavoriteIn(sb, userId, k, setKicks)} />
                 ))}
               </div>

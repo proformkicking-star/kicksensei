@@ -38,6 +38,19 @@ export function getTier(ovr: number) {
 
 // Kicker Attributes (Technique, Knowledge, Application) live in lib/attributeScores.ts.
 
+/**
+ * The headline numbers shown on Home, Profile and Progress. Always pass EVERY kick the
+ * kicker has (any season) so every page shows the same values.
+ */
+export function kickerStats(allKicks: any[]) {
+  return {
+    ovr: calcOVR(allKicks),
+    best: bestScore(allKicks),
+    average: avgScore(allKicks, null),
+    analyzed: allKicks.length,
+  }
+}
+
 /** Highest form score, or null when no kick has one. */
 export function bestScore(kicks: any[]): number | null {
   const ks = scoredKicks(kicks)

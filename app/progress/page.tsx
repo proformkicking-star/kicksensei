@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
-import { calcOVR, getMilestones, avgScore as avgKickScore, scoredKicks, bestScore, bestDistance } from '@/lib/kicker'
+import { calcOVR, kickerStats, getMilestones, avgScore as avgKickScore, scoredKicks, bestScore, bestDistance } from '@/lib/kicker'
 import { isV2Analysis } from '@/lib/attributes'
 import { isV3Analysis } from '@/lib/checks'
 import { breakdownDefs, breakdownScores } from '@/lib/breakdown'
@@ -284,7 +284,7 @@ export default function Progress() {
   const milestones = getMilestones(kicks)
   const unlockedCount = milestones.filter(m => m.done).length
 
-  const currentOvr = kicks.length ? calcOVR(kicks) : 60
+  const currentOvr = kickerStats(kicks).ovr
   const fgKicks = kicks.filter(k => k.kick_type === 'Field goal')
   const koKicks = kicks.filter(k => k.kick_type === 'Kickoff')
   const puntKicks = kicks.filter(k => k.kick_type === 'Punt')

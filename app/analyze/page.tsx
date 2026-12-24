@@ -12,6 +12,7 @@ import BadgeCelebration from '@/components/BadgeCelebration'
 import AppShell from '@/components/AppShell'
 import GoalpostOVR from '@/components/GoalpostOVR'
 import { getTier, kickResultTag } from '@/lib/kicker'
+import { formScoreColor } from '@/components/KickTag'
 import { PAID_PLANS } from '@/lib/plans'
 import { MOMENTS, MOMENT_DESCRIPTIONS, VIEWS, VIEW_LABEL, type View } from '@/lib/checks'
 import { isBreakdownAnalysis, type BreakdownAnalysis } from '@/lib/breakdown'
@@ -66,6 +67,19 @@ type StashedClip = { file: File; objectUrl: string; thumbnail: string | null; vi
 
 /** Phase label the API uses for a frame: "Contact", or "Contact (Side)" when both views were filmed. */
 const tipLabel = (c: { phase: string; view: View }, twoViews: boolean) => twoViews ? `${c.phase} (${VIEW_LABEL[c.view]})` : c.phase
+
+type SaveJob = {
+  kickId: string
+  row: Record<string, unknown>
+  analysis: any
+  mainVideo: File | null
+  captures: PhaseCapture[]
+  frames: PhaseCapture[]
+  twoViews: boolean
+  videoUrl?: string | null
+  thumbnailUrl?: string | null
+  inserted?: boolean
+}
 
 export default function Analyze() {
   const router = useRouter()
@@ -126,6 +140,10 @@ export default function Analyze() {
   // Save / result state
   const [saved, setSaved] = useState(false)
   const [savedKickId, setSavedKickId] = useState<string | null>(null)
+  // The last analysed kick waiting to be saved, so Try again never pays for a new analysis.
+  const saveJobRef = useRef<SaveJob | null>(null)
+  const [saveFailed, setSaveFailed] = useState(false)
+  const [retryingSave, setRetryingSave] = useState(false)
   const [isFavorite, setIsFavorite] = useState(false)
   useEffect(() => { setIsFavorite(false) }, [savedKickId])
   function toggleResultFavorite() {
@@ -690,56 +708,82 @@ export default function Analyze() {
     setResult(data); setSlideshowIndex(0); setStep('result')
 
     if (userId) {
-      ;(async () => {
-        try {
-          // Generate kick ID client-side so we can upload video and INSERT in one shot,
-          // avoiding a separate UPDATE that RLS may block.
-          const kickId = crypto.randomUUID()
-          // With two clips, the first one is saved as the kick's video.
-          const mainVideo = firstClip?.file ?? videoFile
-          const [videoUrl, thumbnailUrl] = await Promise.all([
-            mainVideo ? uploadVideo(mainVideo, kickId) : Promise.resolve(null),
-            mainVideo ? uploadThumbnail(allCaptures, kickId) : Promise.resolve(null),
-          ])
-
-          const { data: inserted, error: insertError } = await insertKick(sb, {
-            id: kickId,
-            user_id: userId, kick_type: kickType, distance: distanceYd, score: data.score ?? null, analysis: data,
-            result: resultEntered,
-            ...(hangSec !== null ? { hang_time: hangSec } : {}),
-            ...(videoUrl ? { video_url: videoUrl } : {}),
-            ...(thumbnailUrl ? { thumbnail_url: thumbnailUrl } : {}),
-          }, data)
-          if (insertError || !inserted?.id) {
-            console.error('[saveKick] INSERT failed:', JSON.stringify({ error: insertError, kickId, userId, videoUrl: !!videoUrl }))
-          }
-          if (inserted?.id) {
-            setSavedKickId(inserted.id)
-            const framesToSave = capturesWithTips.filter(c => c.analysis !== null)
-            if (framesToSave.length > 0) {
-              const frameRows = framesToSave.map(cap => ({
-                kick_id: inserted.id, user_id: userId!,
-                phase_name: tipLabel(cap, twoViews), timestamp_sec: cap.timestampSec,
-                thumbnail_data_url: cap.thumbnailDataUrl,
-                what_looks_correct: cap.analysis?.whatLooksCorrect,
-                what_needs_work: cap.analysis?.whatNeedsWork,
-                actionable_fix: cap.analysis?.actionableFix,
-              }))
-              const { error: frameError } = await sb.from('kick_frame_analyses').insert(frameRows)
-              if (frameError) console.error('[saveKick] frame_analyses INSERT failed:', JSON.stringify({ error: frameError, kickId }))
-            }
-            const newCount = (profile?.analyses_used ?? 0) + 1
-            await sb.from('profiles').upsert({ id: userId, analyses_used: newCount })
-            setProfile((p: any) => p ? { ...p, analyses_used: newCount } : p)
-            setSaved(true)
-            try { localStorage.removeItem(`ks-rank-${userId}`) } catch {}
-            setTimeout(() => checkBadgesAfterSave(), 2000)
-          }
-        } catch (err: any) {
-          console.error('[saveKick] unexpected error:', err?.message ?? err, { kickId: userId })
-        }
-      })()
+      // The kick id is made once, so Try again saves this same result instead of adding a duplicate.
+      const job: SaveJob = {
+        kickId: crypto.randomUUID(),
+        row: {
+          user_id: userId, kick_type: kickType, distance: distanceYd, score: data.score ?? null, analysis: data,
+          result: resultEntered,
+          ...(hangSec !== null ? { hang_time: hangSec } : {}),
+        },
+        analysis: data,
+        // With two clips, the first one is saved as the kick's video.
+        mainVideo: firstClip?.file ?? videoFile,
+        captures: allCaptures,
+        frames: capturesWithTips.filter(c => c.analysis !== null),
+        twoViews,
+      }
+      saveJobRef.current = job
+      setSaveFailed(false)
+      runSave(job).then(ok => setSaveFailed(!ok))
     }
+  }
+
+  /** Saves an analysed kick. Safe to call again for the same job: finished steps are skipped. */
+  async function runSave(job: SaveJob): Promise<boolean> {
+    if (!userId) return false
+    try {
+      if (!job.inserted) {
+        // Upload video and thumbnail under the kick id first, so the kick is saved in one INSERT
+        // (no separate UPDATE that RLS may block).
+        if (!job.videoUrl && job.mainVideo) job.videoUrl = await uploadVideo(job.mainVideo, job.kickId)
+        if (!job.thumbnailUrl && job.mainVideo) job.thumbnailUrl = await uploadThumbnail(job.captures, job.kickId)
+        const { data: inserted, error: insertError } = await insertKick(sb, {
+          id: job.kickId, ...job.row,
+          ...(job.videoUrl ? { video_url: job.videoUrl } : {}),
+          ...(job.thumbnailUrl ? { thumbnail_url: job.thumbnailUrl } : {}),
+        }, job.analysis)
+        // 23505: a retry after an INSERT that worked but whose reply was lost. The kick is already saved.
+        if (insertError?.code !== '23505' && (insertError || !inserted?.id)) {
+          console.error('[saveKick] INSERT failed:', JSON.stringify({ error: insertError, kickId: job.kickId, videoUrl: !!job.videoUrl }))
+          return false
+        }
+        job.inserted = true
+        setSavedKickId(job.kickId)
+        if (job.frames.length > 0) {
+          const frameRows = job.frames.map(cap => ({
+            kick_id: job.kickId, user_id: userId,
+            phase_name: tipLabel(cap, job.twoViews), timestamp_sec: cap.timestampSec,
+            thumbnail_data_url: cap.thumbnailDataUrl,
+            what_looks_correct: cap.analysis?.whatLooksCorrect,
+            what_needs_work: cap.analysis?.whatNeedsWork,
+            actionable_fix: cap.analysis?.actionableFix,
+          }))
+          const { error: frameError } = await sb.from('kick_frame_analyses').insert(frameRows)
+          if (frameError) console.error('[saveKick] frame_analyses INSERT failed:', JSON.stringify({ error: frameError, kickId: job.kickId }))
+        }
+        const newCount = (profile?.analyses_used ?? 0) + 1
+        await sb.from('profiles').upsert({ id: userId, analyses_used: newCount })
+        setProfile((p: any) => p ? { ...p, analyses_used: newCount } : p)
+        setSaved(true)
+        try { localStorage.removeItem(`ks-rank-${userId}`) } catch {}
+        setTimeout(() => checkBadgesAfterSave(), 2000)
+      }
+      return true
+    } catch (err: any) {
+      console.error('[saveKick] unexpected error:', err?.message ?? err, { kickId: job.kickId })
+      return false
+    }
+  }
+
+  async function retrySave() {
+    const job = saveJobRef.current
+    if (!job || retryingSave) return
+    setRetryingSave(true)
+    const ok = await runSave(job)
+    setRetryingSave(false)
+    setSaveFailed(!ok)
+    if (!ok) showToast("Still couldn't save. Check your connection and try again.")
   }
 
   async function checkBadgesAfterSave() {
@@ -841,6 +885,7 @@ export default function Analyze() {
     setVideoObjectUrl(null); setVideoThumbnail(null); setTrimDone(false)
     setVideoDuration(0); setTrimStart(0); setTrimEnd(0)
     setSaved(false); setNewBadges([]); setShowGoat(false)
+    saveJobRef.current = null; setSaveFailed(false)
     setRevealPhase(0)
     setRevealedCount(0); setTechRevealed(0); setCopiedShare(false)
     setSavedKickId(null); setPhaseCaptures(Array(N_PHASES).fill(null)); setActivePhase(0)
@@ -851,7 +896,6 @@ export default function Analyze() {
     attrAnimStarted.current = false; techAnimStarted.current = false
   }
 
-  const ac = (v: number) => v >= 88 ? '#FBBF24' : v >= 75 ? '#4ADE80' : v >= 60 ? '#60A5FA' : v >= 45 ? '#FB923C' : '#F87171'
   const fmtTime = (s: number) => `${Math.floor(s / 60).toString().padStart(2, '0')}:${(s % 60).toString().padStart(2, '0')}`
   const fmtTs = (s: number) => `${s.toFixed(2)}s`
   const badgeClass = (r: string) => r === 'Good' ? 'badge-good' : r === 'Fix this' ? 'badge-bad' : 'badge-warn'
@@ -1563,6 +1607,14 @@ export default function Analyze() {
             }
           `}</style>
 
+          {saveFailed && (
+            <div role="alert" style={{ margin: '12px 20px 0', display: 'flex', alignItems: 'center', gap: 12, background: 'var(--danger-subtle)', border: '1px solid rgba(239,68,68,0.4)', borderRadius: 'var(--r-md)', padding: '12px 14px' }}>
+              <div style={{ flex: 1, fontSize: 14, fontWeight: 700, color: '#F87171' }}>Couldn&apos;t save this kick</div>
+              <button onClick={retrySave} disabled={retryingSave} className="btn-ghost" style={{ width: 'auto', padding: '8px 14px', fontSize: 13 }}>
+                {retryingSave ? 'Saving…' : 'Try again'}
+              </button>
+            </div>
+          )}
           {savedKickId && (
             <FavoriteStar favorited={isFavorite} onToggle={toggleResultFavorite} style={{ position: 'absolute', top: 10, right: 16, zIndex: 2 }} />
           )}
@@ -1589,7 +1641,7 @@ export default function Analyze() {
               <div
                 style={{
                   fontFamily: 'var(--font-mono)', fontSize: 72, fontWeight: 900, lineHeight: 1,
-                  color: resultOvr === null ? 'var(--text-tertiary)' : ac(resultOvr),
+                  color: formScoreColor(resultOvr),
                   letterSpacing: -2,
                 }}
               >
@@ -1620,7 +1672,7 @@ export default function Analyze() {
               { label: 'CON', value: result.contactAttr },
             ].map(({ label, value }, i) => (
               <div key={label} style={{ flex: 1, background: 'var(--card-bg)', backdropFilter: 'var(--card-blur)', WebkitBackdropFilter: 'var(--card-blur)', border: '1px solid var(--border-strong)', borderRadius: 10, padding: '10px 2px', textAlign: 'center', opacity: i < revealedCount ? 1 : 0, transform: i < revealedCount ? 'none' : 'translateY(8px)', transition: 'opacity 0.3s ease, transform 0.3s ease' }}>
-                <div style={{ fontFamily: 'var(--font-num)', fontSize: 24, fontWeight: 800, color: ac(value ?? 0), lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>{value ?? '—'}</div>
+                <div style={{ fontFamily: 'var(--font-num)', fontSize: 24, fontWeight: 800, color: formScoreColor(value), lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>{value ?? '—'}</div>
                 <div style={{ fontSize: 10, color: 'var(--text-secondary)', letterSpacing: 0.5, textTransform: 'uppercase', marginTop: 3 }}>{label}</div>
               </div>
             ))}

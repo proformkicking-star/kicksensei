@@ -38,10 +38,13 @@ export default function PublicRecruitingCard() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
+  const [clipIdx, setClipIdx] = useState(0)
 
   useEffect(() => {
     if (!id) return
-    fetch(`/api/recruiting/public/${id}`)
+    // "Copy Reel Link" adds ?reel=1: the API then also returns the latest finalized reel's clips.
+    const wantReel = new URLSearchParams(window.location.search).get('reel') === '1'
+    fetch(`/api/recruiting/public/${id}${wantReel ? '?reel=1' : ''}`)
       .then(r => r.json())
       .then(d => {
         if (d.error) setError(d.error)
@@ -78,7 +81,9 @@ export default function PublicRecruitingCard() {
     )
   }
 
-  const { profile, stats } = data
+  const { profile, stats, reel } = data
+  const clips: any[] = reel?.clips ?? []
+  const clip = clips[clipIdx]
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--bg)', fontFamily: 'var(--font-body)', color: 'var(--text)', position: 'relative', isolation: 'isolate', maxWidth: 480, margin: '0 auto', padding: '0 0 48px' }}>
@@ -116,6 +121,28 @@ export default function PublicRecruitingCard() {
             <TrendIndicator trend={stats.trend} />
           </div>
         </div>
+
+        {/* Highlight reel (reel links only): plays the clips one after another */}
+        {clip && (
+          <div style={{ marginBottom: 28 }}>
+            <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 3, marginBottom: 12 }}>Highlight Reel</div>
+            <video key={clip.id} src={clip.video_url} controls playsInline autoPlay={clipIdx > 0} preload="metadata"
+              onEnded={() => setClipIdx(i => (i + 1 < clips.length ? i + 1 : i))}
+              style={{ width: '100%', borderRadius: 14, background: '#000', display: 'block', maxHeight: 420 }} />
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 10 }}>
+              {clips.map((c, i) => (
+                <button key={c.id} onClick={() => setClipIdx(i)} style={{
+                  padding: '6px 12px', borderRadius: 999, fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'var(--font-body)',
+                  border: `1px solid ${i === clipIdx ? 'var(--primary-border)' : 'rgba(255,255,255,0.12)'}`,
+                  background: i === clipIdx ? 'var(--primary-subtle)' : 'transparent',
+                  color: i === clipIdx ? 'var(--primary-alt)' : 'var(--text-secondary)',
+                }}>
+                  {i + 1}. {c.kick_type}{typeof c.score === 'number' ? ` · ${c.score}` : ''}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Measurables */}
         <div style={{ marginBottom: 28 }}>

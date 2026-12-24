@@ -290,7 +290,7 @@ export default function AdminDashboard() {
     if (orbState === 'loading') return
     setOrbState('loading'); setBriefing(''); setDisplayed(''); setError(''); setCurrentCharIdx(-1)
     try {
-      const res = await fetch('/api/briefing')
+      const res = await fetch('/api/briefing', { headers: { Authorization: `Bearer ${token}` } })
       const data = await res.json()
       if (data.error) { setOrbState('idle'); setError(data.error); return }
       if (data.briefing) {

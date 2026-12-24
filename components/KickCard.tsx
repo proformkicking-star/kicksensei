@@ -2,6 +2,7 @@
 import KickThumb from './KickThumb'
 import FavoriteStar from './FavoriteStar'
 import { kickResultTag } from '@/lib/kicker'
+import { formScoreColor } from './KickTag'
 import { THUMB_PHASES } from '@/lib/thumbnail'
 
 const fmtDate = (d: string, withYear: boolean) =>
@@ -33,7 +34,7 @@ export default function KickCard({ kick, frames, onClick, onToggleFavorite, sele
 }) {
   const ovrRaw = kick.analysis?.ovr ?? kick.score
   const ovr = typeof ovrRaw === 'number' ? ovrRaw : null
-  const ovrColor = ovr === null ? 'rgba(255,255,255,0.5)' : ovr >= 88 ? '#FBBF24' : ovr >= 75 ? '#4ADE80' : ovr >= 60 ? '#60A5FA' : '#F87171'
+  const ovrColor = formScoreColor(ovr)
   const tag = kickResultTag(kick)
   const frameCount = frames?.length ?? 0
   return (

@@ -39,7 +39,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: `
           try {
             var s = localStorage.getItem('ks-scheme');
-            if (s) document.documentElement.setAttribute('data-scheme', s);
+            if (['teal','blue','purple','red','orange'].indexOf(s) < 0) { s = 'teal'; localStorage.setItem('ks-scheme', s); }
+            document.documentElement.setAttribute('data-scheme', s);
           } catch(e) {}
         `}} />
         <script dangerouslySetInnerHTML={{ __html: `

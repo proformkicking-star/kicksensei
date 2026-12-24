@@ -2,7 +2,8 @@
 import { useEffect, useState, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
-import { calcOVR, getTier, avgScore, bestScore } from '@/lib/kicker'
+import { SCHEMES, DEFAULT_SCHEME, normalizeScheme, applyScheme } from '@/lib/colorScheme'
+import { calcOVR, getTier, kickerStats } from '@/lib/kicker'
 import { getKickerAttributes, loadKnowledgeAnswers } from '@/lib/attributeScores'
 import type { KnowledgeAnswer } from '@/lib/knowledgeQuestions'
 import AttributeBars from '@/components/AttributeBars'
@@ -26,7 +27,6 @@ import AppShell from '@/components/AppShell'
 import { PAID_PLANS } from '@/lib/plans'
 
 const US_STATES = ['Alabama','Alaska','Arizona','Arkansas','California','Colorado','Connecticut','Delaware','Florida','Georgia','Hawaii','Idaho','Illinois','Indiana','Iowa','Kansas','Kentucky','Louisiana','Maine','Maryland','Massachusetts','Michigan','Minnesota','Mississippi','Missouri','Montana','Nebraska','Nevada','New Hampshire','New Jersey','New Mexico','New York','North Carolina','North Dakota','Ohio','Oklahoma','Oregon','Pennsylvania','Rhode Island','South Carolina','South Dakota','Tennessee','Texas','Utah','Vermont','Virginia','Washington','West Virginia','Wisconsin','Wyoming']
-const SCHEMES = [{ id:'green', color:'#1D9E75' },{ id:'blue', color:'#2563eb' },{ id:'purple', color:'#7c3aed' },{ id:'red', color:'#dc2626' },{ id:'orange', color:'#ea580c' }]
 
 function ChevronRight() {
   return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-tertiary)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18l6-6-6-6"/></svg>
@@ -49,7 +49,7 @@ export default function Profile() {
   const [legLength, setLegLength] = useState('')
   const [kickingFoot, setKickingFoot] = useState('')
   const [bodyMsg, setBodyMsg] = useState<string | null>(null)
-  const [scheme, setScheme] = useState('green')
+  const [scheme, setScheme] = useState<string>(DEFAULT_SCHEME)
   const [saving, setSaving] = useState(false)
   const [activeField, setActiveField] = useState<string | null>(null)
   const [showDelete, setShowDelete] = useState(false)
@@ -95,13 +95,13 @@ export default function Profile() {
         setState(prof.state || '')
         setLegLength(prof.leg_length_in != null ? String(prof.leg_length_in) : '')
         setKickingFoot(prof.kicking_foot || '')
-        setScheme(prof.color_scheme || 'green')
+        setScheme(normalizeScheme(prof.color_scheme))
         setAvatarUrl(prof.avatar_url || null)
         setFeaturedBadgeId(prof.featured_badge_id ?? null)
         setFeaturedBanner(prof.featured_banner ?? null)
         setFeaturedTitle(prof.featured_title ?? null)
         setIsPublic(prof.is_public !== false)
-        document.documentElement.setAttribute('data-scheme', prof.color_scheme || 'green')
+        applyScheme(prof.color_scheme)
       }
       // OVR reveal animation — once per session
       const sessionKey = `ks-ovr-revealed-${uid}`
@@ -152,9 +152,7 @@ export default function Profile() {
   }
 
   async function saveScheme(s: string) {
-    setScheme(s)
-    localStorage.setItem('ks-scheme', s)
-    document.documentElement.setAttribute('data-scheme', s)
+    setScheme(applyScheme(s))
     await upsert({ color_scheme: s })
   }
 
@@ -313,10 +311,10 @@ export default function Profile() {
     )
   }
 
-  const ovr = calcOVR(kicks)
+  const stats = kickerStats(kicks)
+  const ovr = stats.ovr
   const tier = getTier(ovr)
   const attrs = loading || !knowledgeAnswers ? null : getKickerAttributes(kicks, knowledgeAnswers)
-  const bestForm = bestScore(kicks)
   const earnedBadgeIds = computeEarnedBadgeIds(kicks)
   const earnedCount = earnedBadgeIds.length
   const hasGoat = earnedCount >= TOTAL_BADGE_COUNT
@@ -331,7 +329,6 @@ export default function Profile() {
   const earnedBannerIds = computeEarnedBannerIds({ ovr, isTop3 })
   const earnedTitleIds  = computeEarnedTitleIds({ ovr, kickCount: kicks.length, isTop3, createdAt: user?.created_at })
   const activeBanner    = getActiveBanner(featuredBanner, earnedBannerIds)
-  const avgForm = avgScore(kicks, null)
   const displayName = profile?.name || user?.email?.split('@')[0] || 'Kicker'
   const initials = displayName.slice(0, 2).toUpperCase()
   const recentKicks = kicks.slice(0, 3)
@@ -676,7 +673,7 @@ export default function Profile() {
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
             </div>
             <div className="stat-label">Best</div>
-            <div className="stat-val">{bestForm ?? '—'}</div>
+            <div className="stat-val">{stats.best ?? '—'}</div>
             <div className="stat-sub">form score</div>
           </div>
           <div className="stat-card">
@@ -684,7 +681,7 @@ export default function Profile() {
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
             </div>
             <div className="stat-label">Average</div>
-            <div className="stat-val">{avgForm ?? '—'}</div>
+            <div className="stat-val">{stats.average ?? '—'}</div>
             <div className="stat-sub">form score</div>
           </div>
           <div className="stat-card">
@@ -692,7 +689,7 @@ export default function Profile() {
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
             </div>
             <div className="stat-label">Analyzed</div>
-            <div className="stat-val">{kicks.length}</div>
+            <div className="stat-val">{stats.analyzed}</div>
             <div className="stat-sub">kicks</div>
           </div>
         </div>

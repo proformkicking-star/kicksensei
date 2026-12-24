@@ -90,12 +90,7 @@ html, body {
 }
 
 /* ─── COLOR SCHEMES ──────────────────────── */
-[data-scheme="green"] {
-  --primary: #1D9E75; --primary-alt: #25C48F;
-  --primary-glow: rgba(29,158,117,0.25); --primary-subtle: rgba(29,158,117,0.08);
-  --primary-border: rgba(29,158,117,0.3); --border-accent: rgba(29,158,117,0.25);
-  --primary-dark: #0D5C44; --primary-light: rgba(29,158,117,0.08); --primary-mid: rgba(29,158,117,0.35);
-}
+/* Teal (default) uses the :root values above. Old "green" saves show as teal (lib/colorScheme.ts). */
 [data-scheme="blue"] {
   --primary: #2563EB; --primary-alt: #3B82F6;
   --primary-glow: rgba(37,99,235,0.25); --primary-subtle: rgba(37,99,235,0.08);

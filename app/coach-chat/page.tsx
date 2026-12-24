@@ -6,7 +6,7 @@ import { createClient } from '@/lib/supabase'
 import AppShell from '@/components/AppShell'
 import ChatSidebar, { type Conversation } from '@/components/ChatSidebar'
 import { PAID_PLANS } from '@/lib/plans'
-import { kickResultTag } from '@/lib/kicker'
+import { kickResultTag, kickerStats } from '@/lib/kicker'
 
 type Message = { role: 'user' | 'assistant'; content: string }
 type View = 'chat' | 'recovery'
@@ -111,9 +111,11 @@ export default function CoachChat() {
       const uid = data.session.user.id
       setUserId(uid)
 
-      const [{ data: prof }, { data: kicks }] = await Promise.all([
+      // Every kick (light columns) for the real OVR and total; the analyses of the latest few for weaknesses.
+      const [{ data: prof }, { data: kicks }, { data: recentAnalyses }] = await Promise.all([
         sb.from('profiles').select('plan, name, goal_improve, goal_blocker, goal_outcome').eq('id', uid).maybeSingle(),
-        sb.from('kicks').select('kick_type, distance, result, hang_time, score, analysis, created_at').eq('user_id', uid).order('created_at', { ascending: false }).limit(20),
+        sb.from('kicks').select('kick_type, distance, result, hang_time, score, created_at').eq('user_id', uid).order('created_at', { ascending: false }),
+        sb.from('kicks').select('analysis').eq('user_id', uid).order('created_at', { ascending: false }).limit(5),
       ])
 
       const userPlan = prof?.plan || 'free'
@@ -121,17 +123,18 @@ export default function CoachChat() {
 
       if (kicks?.length) {
         setConsecutiveKickDays(getConsecutiveKickDays(kicks))
-        const kickCount = kicks.length
+        const { ovr, analyzed: kickCount } = kickerStats(kicks)
         const typeCounts: Record<string, number> = {}
         kicks.forEach((k: any) => { typeCounts[k.kick_type] = (typeCounts[k.kick_type] || 0) + 1 })
         const topKickType = Object.entries(typeCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || null
         const weakSet = new Set<string>()
-        kicks.slice(0, 5).forEach((k: any) => { if (k.analysis?.topFix && !(k.analysis.version >= 2 && !k.analysis.topFixKey)) weakSet.add(k.analysis.topFix) })
+        ;(recentAnalyses || []).forEach((k: any) => { if (k.analysis?.topFix && !(k.analysis.version >= 2 && !k.analysis.topFixKey)) weakSet.add(k.analysis.topFix) })
         setUserContext({
           name: prof?.name,
           goal_improve: prof?.goal_improve,
           goal_blocker: prof?.goal_blocker,
           goal_outcome: prof?.goal_outcome,
+          ovr,
           kickCount,
           topKickType,
           weaknesses: Array.from(weakSet).slice(0, 4),
