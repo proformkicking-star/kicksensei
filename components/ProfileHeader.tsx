@@ -9,11 +9,14 @@ import { HoloName, GoldShimmerName } from './EliteEffects'
  * The name shrinks to fit its column (34px down to 22px), then wraps. It is never cut off.
  */
 export default function ProfileHeader({
-  avatarUrl, name, ovr, subLine,
+  avatarUrl, fullName, fallbackName, ovr, subLine,
   label, avatarExtra, nameVariant = 'default', ring, ringStyle, onAvatarClick, style,
 }: {
   avatarUrl?: string | null
-  name: string
+  /** The account's full name (profiles.name, entered as "Full name" at onboarding). */
+  fullName?: string | null
+  /** Shown when no full name has been entered yet, e.g. the email name. */
+  fallbackName: string
   ovr: number
   subLine: string
   /** Shown under the name; usually the tier badge. */
@@ -29,6 +32,7 @@ export default function ProfileHeader({
   onAvatarClick?: () => void
   style?: CSSProperties
 }) {
+  const name = fullName?.trim() || fallbackName
   const initials = name.slice(0, 2).toUpperCase()
   const nameEl = nameVariant === 'holo'
     ? <HoloName><FitText max={22} min={16}>{name}</FitText></HoloName>

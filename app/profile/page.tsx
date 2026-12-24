@@ -574,7 +574,7 @@ export default function Profile() {
         {/* Hero — tier-conditional wrapper */}
         {(() => {
           const header = {
-            avatarUrl, name: displayName, ovr,
+            avatarUrl, fullName: profile?.name, fallbackName: user?.email?.split('@')[0] || 'Kicker', ovr,
             subLine: `Kicker${profile?.age ? ` · Age ${profile.age}` : ''}${profile?.state ? ` · ${profile.state}` : ''}`,
             avatarExtra: featuredBadgeId && earnedBadgeIds.includes(featuredBadgeId)
               ? <FeaturedBadgeDot badgeId={featuredBadgeId} />

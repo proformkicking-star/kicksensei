@@ -32,6 +32,7 @@ export default function Home() {
   const [kicks, setKicks] = useState<any[]>([])
   const [streak, setStreak] = useState(0)
   const [loading, setLoading] = useState(true)
+  const [email, setEmail] = useState('')
   const [showTrainingBanner, setShowTrainingBanner] = useState(false)
   const sb = createClient()
 
@@ -39,6 +40,7 @@ export default function Home() {
     sb.auth.getSession().then(async ({ data }) => {
       if (!data.session) { router.push('/login'); return }
       const uid = data.session.user.id
+      setEmail(data.session.user.email || '')
 
       const [{ data: profRaw }, { data: ks }, { data: allDates }] = await Promise.all([
         sb.from('profiles').select('*').eq('id', uid).maybeSingle(),
@@ -106,7 +108,6 @@ export default function Home() {
     return null
   })()
 
-  const displayName = profile?.name?.split(' ')[0] || 'Kicker'
   const plan = profile?.plan || 'free'
 
   return (
@@ -143,7 +144,7 @@ export default function Home() {
 
           {/* Hero: the same header as the profile page */}
           <div style={{ padding: '28px 20px 0' }}>
-            <ProfileHeader avatarUrl={profile?.avatar_url} name={displayName} ovr={ovr} subLine={subLine}
+            <ProfileHeader avatarUrl={profile?.avatar_url} fullName={profile?.name} fallbackName={email.split('@')[0] || 'Kicker'} ovr={ovr} subLine={subLine}
               label={<div className="tier-badge">{tier}</div>} />
           </div>
 

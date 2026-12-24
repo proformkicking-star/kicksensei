@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { Logo, HeroBackground, BottomCTA, GearIcon, MenuIcon, CloseIcon, ChevronRightIcon } from './ui'
 import { createClient } from '@/lib/supabase'
 import Nav from './Nav'
@@ -42,6 +42,7 @@ export default function AppShell({ plan = 'free', children, hideAnalyzeButton, r
   const [menuOpen, setMenuOpen] = useState(false)
   const isAdmin = useIsAdmin()
   const router = useRouter()
+  const pathname = usePathname()
 
   const isPro = PAID_PLANS.includes(plan)
 
@@ -52,6 +53,7 @@ export default function AppShell({ plan = 'free', children, hideAnalyzeButton, r
   }
 
   const menuItems = [
+    { href: '/home', label: 'Home', icon: <HomeIcon /> },
     { href: '/profile', label: 'Profile / Settings', icon: <PersonIcon /> },
     { href: '/coach-chat', label: 'AI Coach Chat', icon: <ChatIcon />, locked: !isPro, lockLabel: 'Pro' },
     { href: '/recruiting-profile', label: 'Recruiting Profile', icon: <RecruitIcon />, locked: !isPro, lockLabel: 'Pro' },
@@ -95,21 +97,26 @@ export default function AppShell({ plan = 'free', children, hideAnalyzeButton, r
         </div>
 
         <div style={{ flex: 1, paddingTop: 4 }}>
-          {menuItems.map(item => (
+          {menuItems.map(item => {
+            const active = pathname === item.href || pathname?.startsWith(item.href + '/')
+            return (
             <button
               key={item.href}
+              aria-current={active ? 'page' : undefined}
               onClick={() => { setMenuOpen(false); router.push(item.href) }}
               style={{
-                width: '100%', padding: '15px 20px', background: 'none',
+                width: '100%', padding: '15px 20px',
+                background: active ? 'var(--primary-subtle)' : 'none',
                 border: 'none', borderBottom: '1px solid var(--border)',
+                boxShadow: active ? 'inset 3px 0 0 var(--primary-alt)' : 'none',
                 cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 14,
                 textAlign: 'left',
               }}
             >
               {item.icon}
               <span style={{
-                flex: 1, fontSize: 17, fontWeight: 600,
-                color: item.locked ? 'var(--text-secondary)' : 'var(--text)',
+                flex: 1, fontSize: 17, fontWeight: active ? 700 : 600,
+                color: active ? 'var(--primary-alt)' : item.locked ? 'var(--text-secondary)' : 'var(--text)',
               }}>
                 {item.label}
               </span>
@@ -124,10 +131,11 @@ export default function AppShell({ plan = 'free', children, hideAnalyzeButton, r
                   </span>
                 </div>
               ) : (
-                <ChevronRightIcon style={{ color: 'var(--text-tertiary)' }} />
+                <ChevronRightIcon style={{ color: active ? 'var(--primary-alt)' : 'var(--text-tertiary)' }} />
               )}
             </button>
-          ))}
+            )
+          })}
         </div>
 
         <div style={{ padding: '16px 20px', borderTop: '1px solid var(--border)' }}>
@@ -173,6 +181,14 @@ export default function AppShell({ plan = 'free', children, hideAnalyzeButton, r
       {activeTab && <div className="nav-spacer" />}
       {activeTab && <Nav activeTab={activeTab} />}
     </>
+  )
+}
+
+function HomeIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--primary-alt)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+      <path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/>
+    </svg>
   )
 }
 
