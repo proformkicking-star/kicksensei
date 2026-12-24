@@ -6,14 +6,15 @@ import { calcOVR, getTier, getAttributes, avgScore } from '@/lib/kicker'
 import { BADGE_DEFS, TOTAL_BADGE_COUNT, CATEGORY_COLORS, SECRET_BADGE_ID, computeEarnedBadgeIds } from '@/lib/badges'
 import { computeEarnedBannerIds, computeEarnedTitleIds, getActiveBanner } from '@/lib/customization'
 import BadgeIcon from '@/components/BadgeIcon'
+import ProfileHeader from '@/components/ProfileHeader'
 import { FeaturedBadgeDot, FeaturedTitleLabel } from '@/components/FeaturedItems'
 import CustomizeProfile from '@/components/CustomizeProfile'
 import { ChangePasswordSection } from '@/components/auth/EmailPasswordForm'
 import { AUTH_METHODS } from '@/lib/auth/config'
 import {
   LegendParticles, LegendTag, EliteRotatingRings, EliteStatusBadge,
-  EliteAuroraBanner, GoldShimmerName, TranscendentBanner, TranscendentOVRRing,
-  HoloName, TranscendentBadgeComp, TranscendentLabel,
+  EliteAuroraBanner, TranscendentBanner, TranscendentOVRRing,
+  TranscendentBadgeComp, TranscendentLabel,
 } from '@/components/EliteEffects'
 import TranscendentReveal from '@/components/TranscendentReveal'
 import { calcOVR as calcOVRFn } from '@/lib/kicker'
@@ -572,21 +573,13 @@ export default function Profile() {
 
         {/* Hero — tier-conditional wrapper */}
         {(() => {
-          const avatar = (
-            <div style={{ position: 'relative', flexShrink: 0 }}>
-              <div className="pf-avatar" style={{ width: 84, height: 84, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-                {avatarUrl ? <img src={avatarUrl} alt="avatar" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <span style={{ fontFamily: 'var(--font-display)', fontSize: 28, fontWeight: 900, color: 'var(--gold-bright)' }}>{initials}</span>}
-              </div>
-              {featuredBadgeId && earnedBadgeIds.includes(featuredBadgeId) && (
-                <FeaturedBadgeDot badgeId={featuredBadgeId} />
-              )}
-            </div>
-          )
-          const sub = (
-            <div className="hero-sub">
-              Kicker{profile?.age ? ` · Age ${profile.age}` : ''}{profile?.state ? ` · ${profile.state}` : ''}
-            </div>
-          )
+          const header = {
+            avatarUrl, name: displayName, ovr,
+            subLine: `Kicker${profile?.age ? ` · Age ${profile.age}` : ''}${profile?.state ? ` · ${profile.state}` : ''}`,
+            avatarExtra: featuredBadgeId && earnedBadgeIds.includes(featuredBadgeId)
+              ? <FeaturedBadgeDot badgeId={featuredBadgeId} />
+              : undefined,
+          }
           const trainBtn = (
             <button onClick={() => router.push('/analyze')} className="btn-primary">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 3"/></svg>
@@ -602,15 +595,9 @@ export default function Profile() {
           if (activeBanner === 'transcendent') return (
             <TranscendentBanner>
               <div style={{ padding: '28px 20px 24px', position: 'relative' }}>
-                <div className="hero-top">
-                  {avatar}
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <HoloName>{displayName}</HoloName>
-                    {titleEl ?? <TranscendentLabel />}
-                    {sub}
-                  </div>
-                  <TranscendentOVRRing ovr={ovr} />
-                </div>
+                <ProfileHeader {...header} nameVariant="holo"
+                  label={titleEl ?? <TranscendentLabel />}
+                  ring={<TranscendentOVRRing ovr={ovr} />} />
                 <div style={{ display: 'flex', alignItems: 'center', gap: 14, margin: '16px 0', padding: '14px 16px', background: 'rgba(255,215,0,0.05)', border: '1px solid rgba(255,215,0,0.15)', borderRadius: 14 }}>
                   <TranscendentBadgeComp />
                   <div>
@@ -627,21 +614,17 @@ export default function Profile() {
           if (activeBanner === 'elite-aurora') return (
             <EliteAuroraBanner>
               <div style={{ padding: '28px 20px 24px' }}>
-                <div className="hero-top">
-                  {avatar}
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <GoldShimmerName>{displayName}</GoldShimmerName>
-                    {titleEl ?? <EliteStatusBadge />}
-                    {sub}
-                  </div>
-                  <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <EliteRotatingRings />
-                    <div className="ovr-ring" style={{ animation: ovrRevealed ? 'ovrReveal 0.6s cubic-bezier(0.34,1.56,0.64,1) forwards' : 'none' }}>
-                      <span className="ovr-num">{ovr}</span>
-                      <span className="ovr-label">OVR</span>
+                <ProfileHeader {...header} nameVariant="gold"
+                  label={titleEl ?? <EliteStatusBadge />}
+                  ring={
+                    <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      <EliteRotatingRings />
+                      <div className="ovr-ring" style={{ animation: ovrRevealed ? 'ovrReveal 0.6s cubic-bezier(0.34,1.56,0.64,1) forwards' : 'none' }}>
+                        <span className="ovr-num">{ovr}</span>
+                        <span className="ovr-label">OVR</span>
+                      </div>
                     </div>
-                  </div>
-                </div>
+                  } />
                 <div style={{ marginTop: 16 }}>{trainBtn}</div>
               </div>
             </EliteAuroraBanner>
@@ -650,14 +633,9 @@ export default function Profile() {
           // ── LEGEND AURA (90+) ─────────────────────────────
           if (activeBanner === 'legend') return (
             <div className="profile-hero">
-              <div className="hero-top">
-                {avatar}
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div className="hero-name">{displayName}</div>
-                  {titleEl ?? <div className="tier-badge">{tier}</div>}
-                  {sub}
-                </div>
-                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+              <ProfileHeader {...header}
+                label={titleEl ?? <div className="tier-badge">{tier}</div>}
+                ring={<>
                   <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                     <LegendParticles />
                     <div className="ovr-ring" style={{ animationName: 'legendAura', animationDuration: '2.2s', animationIterationCount: 'infinite', animationTimingFunction: 'ease-in-out' }}>
@@ -666,8 +644,7 @@ export default function Profile() {
                     </div>
                   </div>
                   <LegendTag />
-                </div>
-              </div>
+                </>} />
               {trainBtn}
             </div>
           )
@@ -675,25 +652,13 @@ export default function Profile() {
           // ── DEFAULT ───────────────────────────────────────
           return (
             <div className="profile-hero">
-              <div className="hero-top">
-                {avatar}
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div className="hero-name">{displayName}</div>
-                  {titleEl ?? <div className="tier-badge">{tier}</div>}
-                  {sub}
-                </div>
-                <div
-                  className="ovr-ring"
-                  style={{
-                    animation: ovrRevealed ? 'ovrReveal 0.6s cubic-bezier(0.34,1.56,0.64,1) forwards' : 'none',
-                    boxShadow: ovrRevealed ? '0 0 22px var(--primary-glow), 0 0 44px rgba(27,165,168,0.15)' : 'none',
-                    transition: 'box-shadow 0.6s ease',
-                  }}
-                >
-                  <span className="ovr-num">{ovr}</span>
-                  <span className="ovr-label">OVR</span>
-                </div>
-              </div>
+              <ProfileHeader {...header}
+                label={titleEl ?? <div className="tier-badge">{tier}</div>}
+                ringStyle={{
+                  animation: ovrRevealed ? 'ovrReveal 0.6s cubic-bezier(0.34,1.56,0.64,1) forwards' : 'none',
+                  boxShadow: ovrRevealed ? '0 0 22px var(--primary-glow), 0 0 44px rgba(27,165,168,0.15)' : 'none',
+                  transition: 'box-shadow 0.6s ease',
+                }} />
               {trainBtn}
             </div>
           )

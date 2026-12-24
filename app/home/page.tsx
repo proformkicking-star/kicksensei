@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import { calcOVR, getTier, avgScore, getAttributes } from '@/lib/kicker'
-import HomeHero from '@/components/HomeHero'
+import ProfileHeader from '@/components/ProfileHeader'
 import AppShell from '@/components/AppShell'
 import { StatCard, ProgressBar, SectionHeading, PrimaryButton, BottomCTA, Logo, CheckCircleIcon, PulseIcon, BookmarkIcon, ClockIcon, ChevronRightIcon } from '@/components/ui'
 
@@ -141,8 +141,11 @@ export default function Home() {
             </div>
           )}
 
-          {/* Hero: name on its own line, then avatar, tier badge, details, OVR ring */}
-          <HomeHero avatarUrl={profile?.avatar_url} name={displayName} tier={tier} subLine={subLine} ovr={ovr} />
+          {/* Hero: the same header as the profile page */}
+          <div style={{ padding: '28px 20px 0' }}>
+            <ProfileHeader avatarUrl={profile?.avatar_url} name={displayName} ovr={ovr} subLine={subLine}
+              label={<div className="tier-badge">{tier}</div>} />
+          </div>
 
           {/* Streak bar */}
           {streak > 0 && (

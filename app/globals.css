@@ -317,7 +317,10 @@ html, body {
   padding: 28px 20px 24px;
   position: relative;
 }
-.hero-top { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; }
+.hero-top {
+  display: grid; grid-template-columns: 84px minmax(0, 1fr) 84px;
+  align-items: center; gap: 16px; margin-bottom: 20px;
+}
 
 /* Score ring: teal disc, gold outer ring, glow */
 .ovr-ring {
@@ -331,7 +334,7 @@ html, body {
 }
 .ovr-num { font-family: var(--font-num); font-size: 34px; font-weight: 800; color: #FFFFFF; line-height: 1; letter-spacing: -0.5px; }
 .ovr-label { font-size: 11px; color: var(--gold); font-weight: 700; letter-spacing: 2px; text-transform: uppercase; }
-.hero-info { flex: 1; min-width: 0; }
+.hero-info { min-width: 0; overflow-wrap: anywhere; }
 .hero-name { font-family: var(--font-display); font-style: italic; font-size: 34px; font-weight: 900; color: var(--text); letter-spacing: 0; line-height: 1.05; }
 .hero-sub { font-size: 15px; color: var(--text-secondary); margin-top: 6px; }
 
@@ -344,6 +347,9 @@ html, body {
   font-size: 15px; font-weight: 700; color: var(--gold-bright); letter-spacing: 0.3px; margin-top: 6px;
   white-space: nowrap;
 }
+/* In the header the label must stay inside the text column, so it may wrap there. */
+.hero-info > * { max-width: 100%; }
+.hero-info .tier-badge, .hero-info .pf-badge { white-space: normal; }
 
 /* ─── STAT CARDS ─────────────────────────── */
 /* Dark rounded card: teal icon tile, uppercase small label, huge number, gold unit */

@@ -1,0 +1,67 @@
+import type { CSSProperties, ReactNode } from 'react'
+import { FitText } from './ui'
+import { HoloName, GoldShimmerName } from './EliteEffects'
+
+/**
+ * The header shared by the home and profile pages: photo, name, label,
+ * "Kicker · Age · State" line and OVR circle, in a 3-column grid
+ * [photo 84px] [text minmax(0, 1fr)] [OVR 84px] so the text can never run under the circle.
+ * The name shrinks to fit its column (34px down to 22px), then wraps. It is never cut off.
+ */
+export default function ProfileHeader({
+  avatarUrl, name, ovr, subLine,
+  label, avatarExtra, nameVariant = 'default', ring, ringStyle, onAvatarClick, style,
+}: {
+  avatarUrl?: string | null
+  name: string
+  ovr: number
+  subLine: string
+  /** Shown under the name; usually the tier badge. */
+  label?: ReactNode
+  /** Extra content positioned over the photo, e.g. the featured badge dot. */
+  avatarExtra?: ReactNode
+  /** Name styling for the profile page's Transcendent / Elite banners. */
+  nameVariant?: 'default' | 'holo' | 'gold'
+  /** Replaces the standard OVR circle (Legend / Elite / Transcendent effects). */
+  ring?: ReactNode
+  /** Extra style for the standard OVR circle, e.g. the reveal animation. */
+  ringStyle?: CSSProperties
+  onAvatarClick?: () => void
+  style?: CSSProperties
+}) {
+  const initials = name.slice(0, 2).toUpperCase()
+  const nameEl = nameVariant === 'holo'
+    ? <HoloName><FitText max={22} min={16}>{name}</FitText></HoloName>
+    : nameVariant === 'gold'
+      ? <GoldShimmerName><FitText max={22} min={16}>{name}</FitText></GoldShimmerName>
+      : <FitText className="hero-name" max={34} min={22}>{name}</FitText>
+
+  return (
+    <div className="hero-top" style={style}>
+      <div
+        style={{ position: 'relative', width: 84, height: 84, cursor: onAvatarClick ? 'pointer' : undefined }}
+        onClick={onAvatarClick}
+      >
+        <div className="pf-avatar" style={{ width: 84, height: 84 }}>
+          {avatarUrl
+            ? <img src={avatarUrl} alt="avatar" />
+            : <span style={{ fontFamily: 'var(--font-display)', fontSize: 28, fontWeight: 900, color: 'var(--gold-bright)' }}>{initials}</span>}
+        </div>
+        {avatarExtra}
+      </div>
+      <div className="hero-info">
+        {nameEl}
+        {label}
+        <div className="hero-sub">{subLine}</div>
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: 84 }}>
+        {ring ?? (
+          <div className="ovr-ring" style={ringStyle}>
+            <span className="ovr-num">{ovr}</span>
+            <span className="ovr-label">OVR</span>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
