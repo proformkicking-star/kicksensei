@@ -44,8 +44,8 @@ export default function KickCard({ kick, frames, onClick, selected = false, comp
         cursor: 'pointer', display: 'block', width: '100%', textAlign: 'left',
       }}
     >
-      <KickThumb kick={kick} fallbackSrc={frameThumb(frames)} imageOpacity={0.75} iconSize={compact ? 24 : 30} showLabel={!compact} />
-      <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to bottom, rgba(0,0,0,0.08) 0%, rgba(0,0,0,0) 25%, rgba(0,0,0,0.65) 65%, rgba(0,0,0,0.95) 100%)' }} />
+      <KickThumb kick={kick} fallbackSrc={frameThumb(frames)} imageOpacity={0.45} iconSize={compact ? 24 : 30} showLabel={!compact} />
+      <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to bottom, rgba(0,0,0,0) 0%, rgba(0,0,0,0) 35%, rgba(0,0,0,0.5) 65%, rgba(0,0,0,0.8) 100%)' }} />
 
       {frameCount > 0 && !compact && (
         <div style={{ position: 'absolute', top: 8, left: 8, background: 'rgba(0,0,0,0.55)', borderRadius: 6, padding: '3px 7px', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', gap: 3 }}>
