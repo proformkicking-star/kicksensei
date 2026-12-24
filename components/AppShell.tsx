@@ -40,6 +40,18 @@ function useIsAdmin() {
 
 export default function AppShell({ plan = 'free', children, hideAnalyzeButton, rightElement, activeTab, heroArt = true, onSettings }: Props) {
   const [menuOpen, setMenuOpen] = useState(false)
+  // Small message at the bottom of the screen (e.g. "Couldn't save, try again"), from showToast().
+  const [toast, setToast] = useState<string | null>(null)
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const onToast = (e: Event) => {
+      setToast((e as CustomEvent<string>).detail)
+      clearTimeout(timer)
+      timer = setTimeout(() => setToast(null), 3000)
+    }
+    window.addEventListener('pf-toast', onToast)
+    return () => { window.removeEventListener('pf-toast', onToast); clearTimeout(timer) }
+  }, [])
   const isAdmin = useIsAdmin()
   const router = useRouter()
   const pathname = usePathname()
@@ -171,6 +183,11 @@ export default function AppShell({ plan = 'free', children, hideAnalyzeButton, r
       </div>
 
       {heroArt && <HeroBackground />}
+      {toast && (
+        <div role="status" style={{ position: 'fixed', left: '50%', transform: 'translateX(-50%)', bottom: 'calc(140px + env(safe-area-inset-bottom, 0px))', zIndex: 1100, background: 'var(--surface-2)', border: '1px solid var(--border-strong)', borderRadius: 10, padding: '10px 16px', fontSize: 14, fontWeight: 600, color: 'var(--text)', boxShadow: '0 6px 24px rgba(0,0,0,0.45)', whiteSpace: 'nowrap' }}>
+          {toast}
+        </div>
+      )}
 
       {/* Page content */}
       {children}

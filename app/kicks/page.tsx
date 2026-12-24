@@ -1,6 +1,6 @@
 'use client'
-import { useEffect, useState, useRef } from 'react'
-import { useRouter } from 'next/navigation'
+import { useEffect, useState, useRef, Suspense } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import AppShell from '@/components/AppShell'
 import BadgeCelebration from '@/components/BadgeCelebration'
@@ -48,7 +48,12 @@ const badgeClass = (r: string) => r === 'Good' ? 'badge-good' : r === 'Fix this'
 const fmtDate = (d: string) => new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 const fmtTs = (s: number) => `${parseFloat(String(s)).toFixed(2)}s`
 
-export default function Kicks() {
+// useSearchParams needs a Suspense boundary.
+export default function KicksPage() {
+  return <Suspense fallback={null}><Kicks /></Suspense>
+}
+
+function Kicks() {
   const router = useRouter()
   const [kicks, setKicks] = useState<any[]>([])
   const [notes, setNotes] = useState<Record<string, string>>({})
@@ -59,13 +64,10 @@ export default function Kicks() {
   const [newBadges, setNewBadges] = useState<BadgeDef[]>([])
   const [showGoat, setShowGoat] = useState(false)
   // "All" | "Favorites" tabs; /kicks?tab=favorites opens on Favorites (menu item).
-  const [tab, setTab] = useState<'all' | 'favorites'>('all')
-  useEffect(() => {
-    if (new URLSearchParams(window.location.search).get('tab') === 'favorites') setTab('favorites')
-  }, [])
+  const searchParams = useSearchParams()
+  const tab: 'all' | 'favorites' = searchParams.get('tab') === 'favorites' ? 'favorites' : 'all'
   function chooseTab(t: 'all' | 'favorites') {
-    setTab(t)
-    window.history.replaceState(null, '', t === 'favorites' ? '/kicks?tab=favorites' : '/kicks')
+    router.replace(t === 'favorites' ? '/kicks?tab=favorites' : '/kicks', { scroll: false })
   }
 
   // Detail modal

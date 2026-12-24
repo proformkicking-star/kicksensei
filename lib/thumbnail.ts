@@ -123,10 +123,10 @@ export async function backfillKickThumbnails(
     if (!blob && frame?.thumbnail_data_url) blob = await makeThumbnail(frame.thumbnail_data_url)
     const url = blob ? await uploadKickThumbnail(sb, userId, k.id, blob) : null
     if (url) {
-      const { error } = await sb.from('kicks').update({ thumbnail_url: url }).eq('id', k.id).eq('user_id', userId)
-      if (error) {
+      const { data: rows, error } = await sb.from('kicks').update({ thumbnail_url: url }).eq('id', k.id).eq('user_id', userId).select('id')
+      if (error || !rows?.length) {
         // Only show it once it's saved, so every page shows the same thing.
-        console.error('[thumbnail] saving thumbnail_url failed:', { kickId: k.id, error: error.message })
+        console.error('[thumbnail] saving thumbnail_url failed:', { kickId: k.id, error: error?.message, rowsChanged: rows?.length ?? 0 })
         failed.push(k.id)
         try { sessionStorage.setItem(FAILED_KEY, JSON.stringify(failed)) } catch {}
       } else {

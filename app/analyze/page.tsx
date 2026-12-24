@@ -22,7 +22,7 @@ import { contactPoseProblem, timingIssues, type FramePoint } from '@/lib/momentC
 import { AttributeChips, AttributeCards, UnlockTips } from '@/components/AttributeBreakdown'
 import { makeThumbnail, pickThumbnailCapture, uploadKickThumbnail } from '@/lib/thumbnail'
 import { logResultView } from '@/lib/attributeScores'
-import { setKickFavorite } from '@/lib/favorites'
+import { setKickFavorite, showToast } from '@/lib/favorites'
 import FavoriteStar from '@/components/FavoriteStar'
 
 const KICK_TYPES = ['Field goal', 'Kickoff', 'Punt']
@@ -133,7 +133,7 @@ export default function Analyze() {
     if (!userId || !savedKickId) return
     const next = !isFavorite
     setIsFavorite(next)
-    setKickFavorite(sb, userId, savedKickId, next).then(ok => { if (!ok) setIsFavorite(!next) })
+    setKickFavorite(sb, userId, savedKickId, next).then(ok => { if (!ok) { setIsFavorite(!next); showToast("Couldn't save, try again") } })
   }
   // Seeing the results of a saved kick counts toward Drive.
   useEffect(() => { if (savedKickId) logResultView(sb, userId, savedKickId) }, [savedKickId]) // eslint-disable-line react-hooks/exhaustive-deps
