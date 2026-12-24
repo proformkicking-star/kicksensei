@@ -2,14 +2,14 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import Stripe from 'stripe'
 
-const ADMIN_EMAIL = 'giopadrino.kp@gmail.com'
+import { isAdminEmail } from '@/lib/serverAuth'
 
 export async function GET(req: NextRequest) {
   const token = req.headers.get('authorization')?.replace('Bearer ', '')
   if (!token) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   const sbAuth = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_KEY!)
   const { data: { user: caller } } = await sbAuth.auth.getUser(token)
-  if (!caller || caller.email !== ADMIN_EMAIL) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  if (!caller || !isAdminEmail(caller.email)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
   try {
     const supabase = createClient(

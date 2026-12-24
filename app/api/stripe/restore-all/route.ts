@@ -3,7 +3,7 @@ import Stripe from 'stripe'
 import { stripe } from '@/lib/stripeServer'
 import { createClient } from '@supabase/supabase-js'
 
-const ADMIN_EMAIL = 'giopadrino.kp@gmail.com'
+import { isAdminEmail } from '@/lib/serverAuth'
 
 // Pro is the only paid plan, so every paid subscription maps to 'pro'.
 function planFromAmount(_cents: number, _interval?: string): 'pro' {
@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
     allowed = true
   } else {
     const { data: { user } } = await sb().auth.getUser(auth)
-    if (user?.email === ADMIN_EMAIL) allowed = true
+    if (isAdminEmail(user?.email)) allowed = true
   }
   if (!allowed) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 

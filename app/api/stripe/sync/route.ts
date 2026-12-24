@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { stripe } from '@/lib/stripeServer'
-import { createClient } from '@supabase/supabase-js'
+import { getRequestUser, serviceClient } from '@/lib/serverAuth'
 
 
 // Pro is the only paid plan, so every paid subscription maps to 'pro'.
@@ -10,20 +10,11 @@ function planFromAmount(_cents: number, _interval?: string): 'pro' {
 
 export async function POST(req: NextRequest) {
   try {
-    const { userId } = await req.json()
-    if (!userId) return NextResponse.json({ error: 'userId required' }, { status: 400 })
-
-    const sb = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_KEY!
-    )
-
-    // Verify the user exists in Supabase
-    const { data: { user }, error: userErr } = await sb.auth.admin.getUserById(userId)
-    if (userErr || !user) {
-      console.error('[sync] user not found:', userId, userErr)
-      return NextResponse.json({ error: 'User not found' }, { status: 404 })
-    }
+    // The user comes from the login token, never from the request body.
+    const user = await getRequestUser(req)
+    if (!user) return NextResponse.json({ error: 'Please sign in again' }, { status: 401 })
+    const userId = user.id
+    const sb = serviceClient()
 
     console.log('[sync] syncing plan for userId:', userId, 'email:', user.email)
 

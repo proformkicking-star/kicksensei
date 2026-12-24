@@ -56,10 +56,12 @@ export default function Pricing() {
     setLoading(true)
     setCheckoutError(null)
     try {
+      const { data: { session } } = await sb.auth.getSession()
+      if (!session) { router.push('/login'); return }
       const res = await fetch('/api/stripe/checkout', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ planId, billing, userId }),
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+        body: JSON.stringify({ planId, billing }),
       })
       const data = await res.json()
       if (data.url) {

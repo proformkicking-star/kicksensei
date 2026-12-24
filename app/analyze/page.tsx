@@ -157,6 +157,8 @@ export default function Analyze() {
   const [techRevealed, setTechRevealed] = useState(0)
   const [expandedUpgrade, setExpandedUpgrade] = useState<number | null>(null)
   const [analyzeError, setAnalyzeError] = useState<string | null>(null)
+  // The login expired: the analysis was refused (401) and the kicker must sign in again.
+  const [needsSignIn, setNeedsSignIn] = useState(false)
   const [copiedShare, setCopiedShare] = useState(false)
 
   // Video refs
@@ -248,9 +250,8 @@ export default function Analyze() {
         })
         .catch(() => {})
 
+      // The monthly reset itself happens on the server (/api/analyze); here it only affects what's shown.
       if (prof?.plan_reset_date && new Date() > new Date(prof.plan_reset_date)) {
-        const nextReset = new Date(); nextReset.setMonth(nextReset.getMonth() + 1); nextReset.setDate(1)
-        await sb.from('profiles').update({ analyses_used: 0, plan_reset_date: nextReset.toISOString() }).eq('id', uid)
         prof = { ...prof, analyses_used: 0 }
       }
       const isPaidPlan = PAID_PLANS.includes(prof?.plan || '')
@@ -632,7 +633,7 @@ export default function Analyze() {
     const isUnlimited = isPaidPlanRuntime || profile?.analyses_limit === null || profile?.analyses_limit >= 999999
     if (!isUnlimited && profile?.analyses_used >= profile?.analyses_limit) { router.push('/pricing'); return }
 
-    setStep('loading'); setLoadStep(0); setAnalyzeError(null)
+    setStep('loading'); setLoadStep(0); setAnalyzeError(null); setNeedsSignIn(false)
     let s = 0
     const interval = setInterval(() => { s++; setLoadStep(s); if (s >= STEPS.length) clearInterval(interval) }, 900)
 
@@ -683,9 +684,19 @@ export default function Analyze() {
     const timeoutId = setTimeout(() => controller.abort(), 270000)
 
     let data: any
+    let usedAfter: number | null = null
     try {
       const res = await fetch('/api/analyze', { method: 'POST', headers, body: JSON.stringify(body), signal: controller.signal })
       clearTimeout(timeoutId)
+      if (res.status === 401) {
+        clearInterval(interval)
+        setNeedsSignIn(true)
+        setAnalyzeError('Your sign-in has expired. Please sign in again, then analyze this kick.')
+        setStep(phaseCaptures.some(c => c !== null) ? 'review' : 'form')
+        return
+      }
+      const u = Number(res.headers.get('X-Analyses-Used'))
+      if (res.headers.has('X-Analyses-Used') && Number.isFinite(u)) usedAfter = u
       data = await res.json()
     } catch (err: any) {
       clearTimeout(timeoutId)
@@ -703,6 +714,8 @@ export default function Analyze() {
       return
     }
 
+    // The server counted this analysis; show the new count.
+    if (usedAfter !== null) setProfile((p: any) => p ? { ...p, analyses_used: usedAfter } : p)
     const capturesWithTips = attachPhaseTips(allCaptures, data.phaseAnalyses, twoViews)
     setResultCaptures(capturesWithTips)
     setResult(data); setSlideshowIndex(0); setStep('result')
@@ -762,9 +775,6 @@ export default function Analyze() {
           const { error: frameError } = await sb.from('kick_frame_analyses').insert(frameRows)
           if (frameError) console.error('[saveKick] frame_analyses INSERT failed:', JSON.stringify({ error: frameError, kickId: job.kickId }))
         }
-        const newCount = (profile?.analyses_used ?? 0) + 1
-        await sb.from('profiles').upsert({ id: userId, analyses_used: newCount })
-        setProfile((p: any) => p ? { ...p, analyses_used: newCount } : p)
         setSaved(true)
         setTimeout(() => checkBadgesAfterSave(), 2000)
       }
@@ -1170,6 +1180,9 @@ export default function Analyze() {
           {analyzeError && (
             <div style={{ margin: '0 20px 8px', padding: '12px 16px', background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: 'var(--r-md)', fontSize: 13, color: '#F87171' }}>
               {analyzeError}
+              {needsSignIn && (
+                <button onClick={() => { sb.auth.signOut().finally(() => router.push('/login')) }} className="btn-ghost" style={{ display: 'block', width: 'auto', marginTop: 10, padding: '8px 14px', fontSize: 13 }}>Sign in again</button>
+              )}
             </div>
           )}
 
@@ -1506,7 +1519,11 @@ export default function Analyze() {
           })()}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {analyzeError && (
-              <div style={{ padding: '12px 16px', background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: 'var(--r-md)', fontSize: 13, color: '#F87171', lineHeight: 1.5 }}>{analyzeError}</div>
+              <div style={{ padding: '12px 16px', background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: 'var(--r-md)', fontSize: 13, color: '#F87171', lineHeight: 1.5 }}>{analyzeError}
+              {needsSignIn && (
+                <button onClick={() => { sb.auth.signOut().finally(() => router.push('/login')) }} className="btn-ghost" style={{ display: 'block', width: 'auto', marginTop: 10, padding: '8px 14px', fontSize: 13 }}>Sign in again</button>
+              )}
+</div>
             )}
             <button
               className="btn-primary"

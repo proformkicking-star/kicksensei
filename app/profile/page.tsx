@@ -106,7 +106,7 @@ export default function Profile() {
       setLoading(false)
       // Auto-sync plan after payment — don't rely solely on webhook timing
       if (isPaymentSuccess) {
-        fetch('/api/stripe/sync', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ userId: uid }) })
+        fetch('/api/stripe/sync', { method: 'POST', headers: { Authorization: `Bearer ${data.session.access_token}` } })
           .then(r => r.json())
           .then(d => { if (d.synced) setProfile((p: any) => p ? { ...p, plan: d.plan, analyses_limit: 999999 } : p) })
           .catch(() => {})
@@ -209,10 +209,11 @@ export default function Profile() {
     if (!user?.id || syncing) return
     setSyncing(true); setSyncMsg(null)
     try {
+      const { data: { session } } = await sb.auth.getSession()
+      if (!session) { setSyncMsg('Please sign in again'); setSyncing(false); return }
       const res = await fetch('/api/stripe/sync', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId: user.id }),
+        headers: { Authorization: `Bearer ${session.access_token}` },
       })
       const data = await res.json()
       if (data.synced) {

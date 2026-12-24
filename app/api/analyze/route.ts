@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
+import { createClient, isAuthApiError } from '@supabase/supabase-js'
 import type { AIResult } from '@/lib/ai/claudeJson'
 import { cleanView, textOnlyAnalysis, visionAnalysisWithPhases } from '@/lib/ai/kickAnalysis'
 import type { AnalysisReview, CheckInputs } from '@/lib/checks'
@@ -12,25 +12,62 @@ function sbService() {
   return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_KEY!)
 }
 
-type PlanCheck = { plan: string; limitExceeded: boolean; userId: string | null; userEmail: string | null }
+type PlanCheck =
+  | { ok: true; plan: string; limitExceeded: boolean; userId: string; userEmail: string | null; used: number }
+  | { ok: false; status: 401 | 500 }
 
+/** First day of next month: when the free monthly count starts again. */
+function nextResetDate(from = new Date()) {
+  return new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth() + 1, 1)).toISOString()
+}
+
+/**
+ * Who is asking and whether they may analyse. A missing, bad or expired login is a 401:
+ * never treated as a free user. The free monthly reset happens here (server only).
+ */
 async function checkPlanAndLimit(req: NextRequest): Promise<PlanCheck> {
   const token = req.headers.get('authorization')?.replace('Bearer ', '')
-  if (!token) return { plan: 'free', limitExceeded: true, userId: null, userEmail: null }
+  if (!token) return { ok: false, status: 401 }
   try {
     const sb = sbService()
     const { data: { user }, error } = await sb.auth.getUser(token)
-    if (error || !user) return { plan: 'free', limitExceeded: false, userId: null, userEmail: null }
-    const { data: prof } = await sb.from('profiles').select('plan, analyses_used, analyses_limit').eq('id', user.id).maybeSingle()
+    // A bad or expired login is a 401; Supabase being unreachable is a 500 ("try again").
+    if (error && !isAuthApiError(error)) throw error
+    if (error || !user) return { ok: false, status: 401 }
+    const { data: prof, error: profErr } = await sb.from('profiles')
+      .select('plan, analyses_used, analyses_limit, plan_reset_date').eq('id', user.id).maybeSingle()
+    if (profErr) throw profErr
     const plan = prof?.plan || 'free'
+    let used = prof?.analyses_used ?? 0
+    // Monthly reset of the free count, once the saved reset date has passed.
+    if (prof?.plan_reset_date && new Date() > new Date(prof.plan_reset_date)) {
+      const { error: resetErr } = await sb.from('profiles')
+        .update({ analyses_used: 0, plan_reset_date: nextResetDate() }).eq('id', user.id)
+      if (!resetErr) used = 0
+      else console.error(JSON.stringify({ event: 'analyses_reset_failed', userId: user.id, error: resetErr }))
+    }
     const isPaid = PAID_PLANS.includes(plan)
-    if (isPaid) return { plan, limitExceeded: false, userId: user.id, userEmail: user.email ?? null }
-    const used = prof?.analyses_used ?? 0
-    const limit = prof?.analyses_limit ?? 5
-    return { plan, limitExceeded: used >= limit, userId: user.id, userEmail: user.email ?? null }
-  } catch {
-    return { plan: 'free', limitExceeded: false, userId: null, userEmail: null }
+    const limit = prof?.analyses_limit
+    // A null or 999999 limit means unlimited (same rule as the analyze page).
+    const unlimited = isPaid || limit === null || (limit ?? 0) >= 999999
+    const limitExceeded = !unlimited && used >= (limit ?? 5)
+    return { ok: true, plan, limitExceeded, userId: user.id, userEmail: user.email ?? null, used }
+  } catch (err: any) {
+    console.error(JSON.stringify({ event: 'analyze_plan_check_failed', error: err?.message ?? String(err) }))
+    return { ok: false, status: 500 }
   }
+}
+
+/** Counts one successful analysis. Returns the new count, or null if it couldn't be saved. */
+async function countAnalysis(userId: string, used: number): Promise<number | null> {
+  try {
+    const { error } = await sbService().from('profiles').update({ analyses_used: used + 1 }).eq('id', userId)
+    if (!error) return used + 1
+    console.error(JSON.stringify({ event: 'analyses_count_failed', userId, error }))
+  } catch (err: any) {
+    console.error(JSON.stringify({ event: 'analyses_count_failed', userId, error: err?.message ?? String(err) }))
+  }
+  return null
 }
 
 /**
@@ -116,8 +153,9 @@ async function saveReview(review: AnalysisReview, ctx: { userId: string | null; 
   return null
 }
 
-async function toResponse(result: AIResult<any>, videoAnalyzed: boolean, ctx: { userId: string | null; kickType: unknown; distance: unknown }) {
+async function toResponse(result: AIResult<any>, videoAnalyzed: boolean, ctx: { userId: string; kickType: unknown; distance: unknown; used: number }) {
   if (!result.ok) {
+    // Failed analyses are never counted.
     return NextResponse.json({ error: ERROR_MESSAGES[result.errorCode], errorCode: result.errorCode }, { status: 500 })
   }
   const { review, ...analysis } = result.value
@@ -128,7 +166,11 @@ async function toResponse(result: AIResult<any>, videoAnalyzed: boolean, ctx: { 
     const reviewId = await saveReview(review, { ...ctx, views: analysis.views })
     if (reviewId) analysis.reviewId = reviewId
   }
-  return NextResponse.json(analysis)
+  // Only successful analyses count. The new count goes in a header, not the analysis
+  // (the analysis is saved with the kick as-is).
+  const newUsed = await countAnalysis(ctx.userId, ctx.used)
+  const headers: Record<string, string> = newUsed === null ? {} : { 'X-Analyses-Used': String(newUsed) }
+  return NextResponse.json(analysis, { headers })
 }
 
 // ─── Main handler ─────────────────────────────────────────────────────────────
@@ -144,7 +186,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Missing API key' }, { status: 500 })
     }
 
-    const { plan, limitExceeded, userId, userEmail } = await checkPlanAndLimit(req)
+    const check = await checkPlanAndLimit(req)
+    if (!check.ok) {
+      return check.status === 401
+        ? NextResponse.json({ error: 'sign_in_required' }, { status: 401 })
+        : NextResponse.json({ error: 'Analysis failed. Please try again.' }, { status: 500 })
+    }
+    const { plan, limitExceeded, userId, userEmail, used } = check
 
     const isPaid = PAID_PLANS.includes(plan)
     const hasPhaseFrames = Array.isArray(phasedFrames) && phasedFrames.length > 0
@@ -183,10 +231,10 @@ export async function POST(req: NextRequest) {
     if (hasSideContact && sideSkip && sideSkip.cameraMoved !== true) inputs.plantSkip = skipFromBody(pose, inputs)
     if (isPaid && hasPhaseFrames) {
       const r = await visionAnalysisWithPhases(kickType, phasedFrames, apiKey, inputs)
-      if (r) return toResponse(r, true, { userId, kickType, distance })
+      if (r) return toResponse(r, true, { userId, kickType, distance, used })
     }
     // No usable frames (or free plan): text-only analysis
-    return toResponse(await textOnlyAnalysis(kickType, apiKey, inputs), false, { userId, kickType, distance })
+    return toResponse(await textOnlyAnalysis(kickType, apiKey, inputs), false, { userId, kickType, distance, used })
   } catch (err: any) {
     console.error(JSON.stringify({ event: 'analyze_unhandled_error', error: err?.message, stack: err?.stack?.slice(0, 1000) }))
     return NextResponse.json({ error: 'Analysis failed. Please try again.' }, { status: 500 })

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import Stripe from 'stripe'
 import { stripe } from '@/lib/stripeServer'
-import { createClient } from '@supabase/supabase-js'
+import { getRequestUser, serviceClient } from '@/lib/serverAuth'
 
 
 const PLAN_CONFIGS = {
@@ -13,26 +13,24 @@ const BLOCKING_STATUSES = ['active', 'trialing', 'past_due'] as const
 
 export async function POST(req: NextRequest) {
   try {
-    const { planId, billing, userId } = await req.json()
+    const { planId, billing } = await req.json()
     const key = `${planId}_${billing}` as keyof typeof PLAN_CONFIGS
     const config = PLAN_CONFIGS[key]
     if (!config) return NextResponse.json({ error: 'Invalid plan' }, { status: 400 })
 
-    const sb = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_KEY!
-    )
+    // The user comes from the login token, never from the request body.
+    const user = await getRequestUser(req)
+    if (!user) return NextResponse.json({ error: 'Please sign in again to upgrade.' }, { status: 401 })
+    const userId = user.id
+    const sb = serviceClient()
 
     // Look up whether this user already has a Stripe customer ID stored
-    let existingCustomerId: string | null = null
-    if (userId) {
-      const { data: profile } = await sb
-        .from('profiles')
-        .select('stripe_customer_id')
-        .eq('id', userId)
-        .maybeSingle()
-      existingCustomerId = profile?.stripe_customer_id || null
-    }
+    const { data: profile } = await sb
+      .from('profiles')
+      .select('stripe_customer_id')
+      .eq('id', userId)
+      .maybeSingle()
+    const existingCustomerId: string | null = profile?.stripe_customer_id || null
 
     // If they have a customer, check for existing subscriptions before creating a new session.
     // This prevents a second charge when the user already paid and the webhook is just delayed.

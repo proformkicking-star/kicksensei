@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js'
 import Stripe from 'stripe'
 import { PAID_PLANS } from '@/lib/plans'
 
-const ADMIN_EMAIL = 'giopadrino.kp@gmail.com'
+import { isAdminEmail } from '@/lib/serverAuth'
 
 function sbService() {
   return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_KEY!)
@@ -16,7 +16,7 @@ export async function GET(req: NextRequest) {
 
   const sb = sbService()
   const { data: { user: caller } } = await sb.auth.getUser(token)
-  if (!caller || caller.email !== ADMIN_EMAIL) {
+  if (!caller || !isAdminEmail(caller.email)) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   }
 

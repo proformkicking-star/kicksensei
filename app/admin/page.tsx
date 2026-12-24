@@ -158,7 +158,6 @@ function UserLookup({ token }: { token: string }) {
   )
 }
 
-const ADMIN_EMAIL = 'giopadrino.kp@gmail.com'
 const B = '#2EC4C6'
 const G = '#4ADE80'
 const WARN = '#D4A017'
@@ -221,10 +220,17 @@ export default function AdminDashboard() {
 
   useEffect(() => {
     const sb = createClient()
-    sb.auth.getSession().then(({ data }) => {
+    sb.auth.getSession().then(async ({ data }) => {
       if (!data.session) { router.push('/login'); return }
-      if (data.session.user.email !== ADMIN_EMAIL) { router.push('/profile'); return }
-      setToken(data.session.access_token)
+      // Admin access is decided on the server (ADMIN_EMAILS).
+      const token = data.session.access_token
+      let admin = false
+      try {
+        const res = await fetch('/api/admin/is-admin', { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' })
+        admin = !!(await res.json()).admin
+      } catch {}
+      if (!admin) { router.push('/profile'); return }
+      setToken(token)
       setAuthed(true)
     })
     const tick = () => setTime(new Date().toLocaleTimeString('en-US', {
