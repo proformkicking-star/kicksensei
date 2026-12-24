@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import Stripe from 'stripe'
+import { stripe } from '@/lib/stripeServer'
 import { createClient } from '@supabase/supabase-js'
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!)
 
 const PLAN_CONFIGS = {
   pro_monthly:           { amount: 1999,   interval: 'month' as const, name: 'Pro',          limit: null },

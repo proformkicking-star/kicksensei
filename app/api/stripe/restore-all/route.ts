@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import Stripe from 'stripe'
+import { stripe } from '@/lib/stripeServer'
 import { createClient } from '@supabase/supabase-js'
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!)
 const ADMIN_EMAIL = 'giopadrino.kp@gmail.com'
 
 // Pro is the only paid plan, so every paid subscription maps to 'pro'.
