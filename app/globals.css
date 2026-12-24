@@ -47,7 +47,7 @@ html, body {
   /* Cards: see-through so the kicker art shows faintly behind them (the home stat cards' look).
      Only the background is transparent; text, icons and buttons on top stay solid.
      Dialogs, menus and input fields keep the solid surfaces above. */
-  --card-bg: rgba(15, 21, 27, 0.82);
+  --card-bg: rgba(15, 21, 27, 0.55);
   --card-blur: blur(2px);
   --card-border: 1px solid var(--border-strong);
 

@@ -665,7 +665,7 @@ export default function Profile() {
         })()}
 
         {/* Stats */}
-        <div className="stat-grid" style={isPro && leaderboardRank !== null && leaderboardRank >= 0 ? { gridTemplateColumns: 'repeat(2, 1fr)' } : undefined}>
+        <div className="stat-grid">
           <div className="stat-card">
             <div className="stat-icon">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
@@ -690,16 +690,6 @@ export default function Profile() {
             <div className="stat-val">{kicks.length}</div>
             <div className="stat-sub">kicks</div>
           </div>
-          {isPro && leaderboardRank !== null && leaderboardRank >= 0 && (
-            <div className="stat-card">
-              <div className="stat-icon">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-              </div>
-              <div className="stat-label">Nat'l Rank</div>
-              <div className="stat-val">#{leaderboardRank + 1}</div>
-              <div className="stat-sub">nationally</div>
-            </div>
-          )}
         </div>
 
         {/* Kicker attributes */}
