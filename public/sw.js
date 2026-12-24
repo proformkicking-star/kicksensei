@@ -1,4 +1,5 @@
-const CACHE_NAME = 'kicksensei-v1';
+// Renaming the cache makes phones drop the cache saved under the old app name (see 'activate').
+const CACHE_NAME = 'proform-ai-lab-v1';
 const STATIC_ASSETS = [
   '/',
   '/manifest.json',

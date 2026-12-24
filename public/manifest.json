@@ -1,12 +1,12 @@
 {
-  "name": "KickSensei",
-  "short_name": "KickSensei",
+  "name": "ProForm AI Lab",
+  "short_name": "ProForm AI Lab",
   "description": "AI-powered kicking analysis",
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "theme_color": "#1D9E75",
-  "background_color": "#085041",
+  "theme_color": "#0A0A0F",
+  "background_color": "#0A0A0F",
   "icons": [
     {
       "src": "/apple-touch-icon.png",
@@ -27,6 +27,10 @@
       "purpose": "any maskable"
     }
   ],
-  "categories": ["sports", "health", "fitness"],
+  "categories": [
+    "sports",
+    "health",
+    "fitness"
+  ],
   "lang": "en"
 }
