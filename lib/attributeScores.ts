@@ -1,4 +1,6 @@
-// Kicker Attributes: Technique, Consistency and Application, each 0-100.
+// Kicker Attributes: Technique, Knowledge and Application, each 0-100.
+// Knowledge = % of the Knowledge Check questions answered correctly at least once (lib/knowledgeQuestions.ts).
+// Consistency and Drive are no longer shown; their functions are kept below.
 // None of them uses distance, made/missed or hang time.
 //
 // Application = how well the athlete fixes their Top Fix (saved analyses only, no AI calls).
@@ -23,6 +25,8 @@
 //               second camera angle 3 (max 3/day), viewing a kick's results 1 (max 5/day, one per kick per day).
 //               Drive = 100 x (1 - e^(-points / 40)), capped at 99.
 
+import { knowledgeScore, type KnowledgeAnswer } from './knowledgeQuestions'
+
 const DAY = 864e5
 
 export const ATTRIBUTE_TIPS = {
@@ -30,6 +34,7 @@ export const ATTRIBUTE_TIPS = {
   consistency: 'Upload at least once every week; 1–3 sessions a week is ideal.',
   drive: 'Film your Top Fix again, ask Coach Chat about it, and review your results.',
   application: 'Work on your Top Fix before your next video.',
+  knowledge: 'Answer the Knowledge Check on your home page.',
 } as const
 
 export type AttributeActivity = {
@@ -39,7 +44,7 @@ export type AttributeActivity = {
   resultViews: { created_at: string; kick_id: string | null }[]
 }
 
-export type KickerAttributes = { technique: number | null; consistency: number; application: number | null; applicationBuilding: ApplicationResult['building'] }
+export type KickerAttributes = { technique: number | null; knowledge: number; application: number | null; applicationBuilding: ApplicationResult['building'] }
 
 /** Whole days between `iso` and `now` (0 = today). */
 function ageDays(iso: string, now: number) {
@@ -152,9 +157,24 @@ export function applicationScore(kicks: any[]): ApplicationResult {
 }
 
 /** Kicker Attributes as shown on home and profile. `kicks` need created_at, score and analysis. */
-export function getKickerAttributes(kicks: any[], now = Date.now()): KickerAttributes {
+export function getKickerAttributes(kicks: any[], knowledgeAnswers: KnowledgeAnswer[]): KickerAttributes {
   const app = applicationScore(kicks)
-  return { technique: techniqueScore(kicks), consistency: consistencyScore(kicks, now), application: app.value, applicationBuilding: app.building }
+  return { technique: techniqueScore(kicks), knowledge: knowledgeScore(knowledgeAnswers), application: app.value, applicationBuilding: app.building }
+}
+
+/** The Top Fix check of the athlete's latest analyzed kick (for the Knowledge Check), or null. */
+export function latestTopFixKey(kicks: any[]): string | null {
+  const latest = kicks
+    .filter(k => analyzed(k))
+    .sort((a, b) => (b.created_at ?? '').localeCompare(a.created_at ?? ''))[0]
+  return latest?.analysis?.topFixKey ?? null
+}
+
+/** The athlete's saved Knowledge Check answers. A missing table or error counts as none. */
+export async function loadKnowledgeAnswers(sb: any, userId: string): Promise<KnowledgeAnswer[]> {
+  const { data, error } = await sb.from('knowledge_answers').select('question_id, correct, answered_at').eq('user_id', userId).limit(5000)
+  if (error) console.error('[knowledge] answers not loaded:', error.message)
+  return data ?? []
 }
 
 /**

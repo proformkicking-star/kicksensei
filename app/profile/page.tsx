@@ -3,7 +3,8 @@ import { useEffect, useState, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import { calcOVR, getTier, avgScore, bestScore } from '@/lib/kicker'
-import { getKickerAttributes } from '@/lib/attributeScores'
+import { getKickerAttributes, loadKnowledgeAnswers } from '@/lib/attributeScores'
+import type { KnowledgeAnswer } from '@/lib/knowledgeQuestions'
 import AttributeBars from '@/components/AttributeBars'
 import RecentKickRow from '@/components/RecentKickRow'
 import { BADGE_DEFS, TOTAL_BADGE_COUNT, CATEGORY_COLORS, SECRET_BADGE_ID, computeEarnedBadgeIds } from '@/lib/badges'
@@ -37,6 +38,7 @@ export default function Profile() {
   const [newPlan, setNewPlan] = useState<string | null>(null)
   const [user, setUser] = useState<any>(null)
   const [kicks, setKicks] = useState<any[]>([])
+  const [knowledgeAnswers, setKnowledgeAnswers] = useState<KnowledgeAnswer[] | null>(null)
   const [profile, setProfile] = useState<any>(null)
   const [loading, setLoading] = useState(true)
   const [editing, setEditing] = useState(false)
@@ -84,6 +86,7 @@ export default function Profile() {
         sb.from('profiles').select('*').eq('id', uid).maybeSingle()
       ])
       setKicks(ks || [])
+      loadKnowledgeAnswers(sb, uid).then(setKnowledgeAnswers)
       if (prof) {
         if (!prof.onboarding_complete && !prof.name) { router.push('/onboarding'); return }
         setProfile(prof)
@@ -312,7 +315,7 @@ export default function Profile() {
 
   const ovr = calcOVR(kicks)
   const tier = getTier(ovr)
-  const attrs = loading ? null : getKickerAttributes(kicks)
+  const attrs = loading || !knowledgeAnswers ? null : getKickerAttributes(kicks, knowledgeAnswers)
   const bestForm = bestScore(kicks)
   const earnedBadgeIds = computeEarnedBadgeIds(kicks)
   const earnedCount = earnedBadgeIds.length

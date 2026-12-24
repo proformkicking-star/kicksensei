@@ -4,7 +4,9 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import { calcOVR, getTier, avgScore, bestScore } from '@/lib/kicker'
-import { getKickerAttributes, type KickerAttributes } from '@/lib/attributeScores'
+import { getKickerAttributes, latestTopFixKey, loadKnowledgeAnswers } from '@/lib/attributeScores'
+import type { KnowledgeAnswer } from '@/lib/knowledgeQuestions'
+import KnowledgeCard from '@/components/KnowledgeCard'
 import AttributeBars from '@/components/AttributeBars'
 import KickCard from '@/components/KickCard'
 import { toggleFavoriteIn } from '@/lib/favorites'
@@ -39,7 +41,8 @@ export default function Home() {
   const [seasonKicks, setSeasonKicks] = useState<any[]>([])
   const [recentFrames, setRecentFrames] = useState<Record<string, any[]>>({})
   // Kicker Attributes: recent kicks plus chat questions and result views.
-  const [attrs, setAttrs] = useState<KickerAttributes | null>(null)
+  const [attrKicks, setAttrKicks] = useState<any[] | null>(null)
+  const [knowledgeAnswers, setKnowledgeAnswers] = useState<KnowledgeAnswer[] | null>(null)
   const [streak, setStreak] = useState(0)
   const [loading, setLoading] = useState(true)
   const [email, setEmail] = useState('')
@@ -96,8 +99,9 @@ export default function Home() {
           })
           .catch((err: any) => console.error('[thumbnail] recent activity:', err))
       }
+      loadKnowledgeAnswers(sb, uid).then(setKnowledgeAnswers)
       Promise.resolve(sb.from('kicks').select('kick_type, score, created_at, analysis').eq('user_id', uid).order('created_at', { ascending: false }).limit(200))
-        .then(({ data: recent }: any) => setAttrs(getKickerAttributes(recent || [])))
+        .then(({ data: recent }: any) => setAttrKicks(recent || []))
         .catch((err: any) => console.error('[attributes] load failed:', err))
 
       // Show training plan locked banner for free users who've set their goals
@@ -128,6 +132,8 @@ export default function Home() {
   // Stat cards: form scores only. Distance and made/missed never count.
   const bestForm = bestScore(seasonKicks)
   const avgForm = avgScore(seasonKicks, null)
+  const attrs = attrKicks && knowledgeAnswers ? getKickerAttributes(attrKicks, knowledgeAnswers) : null
+  const topFixKey = attrKicks ? latestTopFixKey(attrKicks) : null
   const recentKicks = kicks.slice(0, 3)
   const subLine = ['Kicker', profile?.age ? `Age ${profile.age}` : null, profile?.state || null].filter(Boolean).join(' · ')
 
@@ -223,7 +229,9 @@ export default function Home() {
 
           {/* Kicker attributes */}
           <div style={{ padding: '28px 20px 0' }}>
-            <SectionHeading style={{ marginBottom: 0 }}>Kicker Attributes</SectionHeading>
+            <KnowledgeCard sb={sb} userId={userId} answers={knowledgeAnswers} topFixKey={topFixKey}
+              onAnswersChange={fn => setKnowledgeAnswers(prev => fn(prev ?? []))} />
+            <SectionHeading style={{ marginBottom: 0, marginTop: knowledgeAnswers ? 28 : 0 }}>Kicker Attributes</SectionHeading>
             <AttributeBars attrs={attrs} />
           </div>
 

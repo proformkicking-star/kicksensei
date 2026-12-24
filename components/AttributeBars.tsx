@@ -2,7 +2,7 @@ import { ATTRIBUTE_TIPS, type KickerAttributes } from '@/lib/attributeScores'
 
 const ROWS = [
   { key: 'technique', label: 'Technique' },
-  { key: 'consistency', label: 'Consistency' },
+  { key: 'knowledge', label: 'Knowledge' },
   { key: 'application', label: 'Application' },
 ] as const
 
