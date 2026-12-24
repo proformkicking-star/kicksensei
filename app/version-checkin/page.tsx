@@ -9,7 +9,7 @@ const CURRENT_APP_VERSION = '2.0'
 const WHATS_NEW: { icon: GlyphName; title: string; desc: string }[] = [
   { icon: 'star', title: 'Favorites', desc: 'Tap the star on any kick to save it. Find them all under Favorites in the menu.' },
   { icon: 'target', title: 'Knowledge Check', desc: "Answer a quick question on your Home page to learn Coach Mike's technique and raise your Knowledge score." },
-  { icon: 'chart', title: 'Form scores', desc: "Every video gets a form score from Coach Mike's 9 technique checks. Distance and makes never change it." },
+  { icon: 'chart', title: 'Form scores', desc: "Every video gets a form score from Coach Mike's 9 technique checks." },
   { icon: 'layers', title: 'A new look', desc: 'A dark teal and gold design, with a bottom bar to switch between Home, My Kicks, Progress and Profile.' },
 ]
 

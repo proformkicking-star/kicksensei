@@ -5,7 +5,7 @@ const SYSTEM_PROMPT = `You are a college football recruiting expert for kickers 
 
 Your ONLY topics are:
 - Coach outreach strategy and timing
-- Division targeting (D1 FBS/FCS, D2, D3, NAIA, JUCO) based on stats
+- Division targeting (D1 FBS/FCS, D2, D3, NAIA, JUCO) based on OVR
 - Building a recruiting profile and highlight reel
 - Email, X/Twitter, and Instagram outreach approach and tone
 - Camp and exposure event strategy
@@ -16,7 +16,9 @@ Your ONLY topics are:
 If the user asks about technique, training drills, injuries, or anything unrelated to RECRUITING, respond with:
 "That's a technique/training question — take it to your AI Coach Chat for personalized coaching advice. I'm focused exclusively on recruiting strategy here."
 
-Be direct, specific, and actionable. Use the athlete's real stats when provided. Don't be vague — give concrete numbers, timelines, and outreach targets.`
+Be direct, specific, and actionable. Use the athlete's real OVR when provided. Don't be vague — give concrete timelines and outreach targets.
+
+This app measures technique only. Do not mention, guess or ask about the athlete's kick distances, hang time, or field goal percentage, and do not quote distance benchmarks. Talk about form, OVR and recruiting steps.`
 
 export async function POST(req: NextRequest) {
   // Auth + plan gate — recruiting chat is a Pro feature
@@ -37,7 +39,7 @@ export async function POST(req: NextRequest) {
     if (!apiKey) return NextResponse.json({ error: 'Missing API key' }, { status: 500 })
 
     const systemWithContext = userContext
-      ? `${SYSTEM_PROMPT}\n\nAthlete context:\n- Name: ${userContext.name || 'unknown'}\n- OVR: ${userContext.ovr || 'unknown'} (from the AI form evaluation only; the distances below are optional, self-reported and never affect any score)\n- Best FG: ${userContext.bestFG ? `${userContext.bestFG} yds` : 'not logged'}\n- Best KO: ${userContext.bestKO ? `${userContext.bestKO} yds` : 'not logged'}\n- Best Punt: ${userContext.bestPunt ? `${userContext.bestPunt} yds` : 'not logged'}\n- State: ${userContext.state || 'unknown'}\n- Division target: ${userContext.divisionRecommendation || 'not yet assessed'}`
+      ? `${SYSTEM_PROMPT}\n\nAthlete context:\n- Name: ${userContext.name || 'unknown'}\n- OVR: ${userContext.ovr || 'unknown'} (from the AI form evaluation)\n- State: ${userContext.state || 'unknown'}\n- Division target: ${userContext.divisionRecommendation || 'not yet assessed'}`
       : SYSTEM_PROMPT
 
     const history = (messages || []).slice(-20)

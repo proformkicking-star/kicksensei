@@ -1,8 +1,7 @@
 'use client'
 import KickThumb from './KickThumb'
 import FavoriteStar from './FavoriteStar'
-import { kickResultTag } from '@/lib/kicker'
-import { formScoreColor } from './KickTag'
+import { formScoreColor } from '@/lib/kicker'
 import { THUMB_PHASES } from '@/lib/thumbnail'
 
 const fmtDate = (d: string, withYear: boolean) =>
@@ -16,8 +15,8 @@ export function frameThumb(frames: any[] | undefined): string | null {
 
 /**
  * A kick card, used on My Kicks and in Recent Activity so both always match: the kick's own
- * thumbnail (slightly see-through) behind a dark gradient, then kick type, form score, the
- * optional result tag and the date. Kicks with no video get the kick type placeholder.
+ * thumbnail (slightly see-through) behind a dark gradient, then kick type, form score and
+ * the date. Kicks with no video get the kick type placeholder.
  */
 export default function KickCard({ kick, frames, onClick, onToggleFavorite, selected = false, compareCheck = false, compact = false }: {
   kick: any
@@ -35,7 +34,6 @@ export default function KickCard({ kick, frames, onClick, onToggleFavorite, sele
   const ovrRaw = kick.analysis?.ovr ?? kick.score
   const ovr = typeof ovrRaw === 'number' ? ovrRaw : null
   const ovrColor = formScoreColor(ovr)
-  const tag = kickResultTag(kick)
   const frameCount = frames?.length ?? 0
   return (
     <div
@@ -64,14 +62,11 @@ export default function KickCard({ kick, frames, onClick, onToggleFavorite, sele
 
       <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: compact ? '8px 9px 10px' : '10px 11px 12px' }}>
         <div style={{ fontSize: compact ? 10 : 11, color: 'var(--gold)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: compact ? 1 : 1.5, marginBottom: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{kick.kick_type}</div>
-        {/* Form score leads; the optional result is a small tag */}
+        {/* Form score */}
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 5 }}>
           <div style={{ fontFamily: 'var(--font-num)', fontSize: compact ? 26 : 30, fontWeight: 800, color: ovrColor, lineHeight: 1 }}>{ovr ?? '—'}</div>
           <span style={{ fontSize: compact ? 10 : 11, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: compact ? 1 : 1.5 }}>{ovr === null ? 'Unscored' : 'Form'}</span>
         </div>
-        {tag && (
-          <div style={{ fontSize: 11, fontWeight: 600, color: 'rgba(255,255,255,0.75)', marginTop: 4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{tag}</div>
-        )}
         <div style={{ fontSize: compact ? 11 : 12, color: 'rgba(255,255,255,0.7)', marginTop: 4 }}>{fmtDate(kick.created_at, !compact)}</div>
       </div>
 

@@ -22,7 +22,7 @@ export function calcOVR(allKicks: any[]) {
   }
   const best = rep.length ? rep : kicks
 
-  // Purely technique: no distance bonus or distance-based minimums.
+  // Purely technique: form scores only.
   const avgScore = best.reduce((s: number, k: any) => s + k.score, 0) / best.length
   return Math.min(97, Math.round(avgScore))
 }
@@ -57,26 +57,16 @@ export function bestScore(kicks: any[]): number | null {
   return ks.length ? Math.max(...ks.map((k: any) => k.score as number)) : null
 }
 
-/** A distance the kicker entered, or null when left blank. */
-export function kickDistance(k: any): number | null {
-  const d = Number(k?.distance)
-  return k?.distance != null && Number.isFinite(d) && d > 0 ? d : null
+/** Colour for a form score: green 80+, amber 65+, red below, grey when not scored. */
+export function formScoreColor(score: number | null | undefined) {
+  return score == null ? 'var(--text-tertiary)' : score >= 80 ? 'var(--success)' : score >= 65 ? 'var(--warning)' : 'var(--danger)'
 }
 
-/** Longest entered distance among these kicks, or null when none was entered. */
-export function bestDistance(kicks: any[]): number | null {
-  const ds = kicks.map(kickDistance).filter((d): d is number => d !== null)
-  return ds.length ? Math.max(...ds) : null
-}
-
-/** The optional result the kicker entered, e.g. "55 yd · 4.2s hang · Made". Empty when nothing was entered. */
-export function kickResultTag(k: any): string {
-  const parts: string[] = []
-  const d = kickDistance(k)
-  if (d !== null) parts.push(`${d} yd`)
-  const h = parseFloat(k?.hang_time)
-  if (Number.isFinite(h) && h > 0) parts.push(`${h.toFixed(1)}s hang`)
-  if (k?.result === 'made') parts.push('Made')
-  else if (k?.result === 'missed') parts.push('Missed')
-  return parts.join(' · ')
+/**
+ * The kicker's saved "what do you want to improve" answer, or null when it is one of the old
+ * results-based answers (Distance, Accuracy, Hang time) that the app no longer coaches toward.
+ */
+export function coachableGoal(goalImprove: string | null | undefined): string | null {
+  if (!goalImprove) return null
+  return ['distance', 'accuracy', 'hang time'].includes(goalImprove.trim().toLowerCase()) ? null : goalImprove
 }

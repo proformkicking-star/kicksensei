@@ -6,14 +6,14 @@ import { createClient } from '@/lib/supabase'
 import AppShell from '@/components/AppShell'
 import ChatSidebar, { type Conversation } from '@/components/ChatSidebar'
 import { PAID_PLANS } from '@/lib/plans'
-import { kickResultTag, kickerStats } from '@/lib/kicker'
+import { kickerStats, coachableGoal } from '@/lib/kicker'
 
 type Message = { role: 'user' | 'assistant'; content: string }
 type View = 'chat' | 'recovery'
 
 const STARTERS = [
   'Give me a drill for approach mechanics',
-  'How do I add distance to my kickoffs?',
+  'What should I fix first in my form?',
   'Make me a weekly training plan',
   'What stretches should I do before kicking?',
   'Build me a recovery routine',
@@ -114,7 +114,7 @@ export default function CoachChat() {
       // Every kick (light columns) for the real OVR and total; the analyses of the latest few for weaknesses.
       const [{ data: prof }, { data: kicks }, { data: recentAnalyses }] = await Promise.all([
         sb.from('profiles').select('plan, name, goal_improve, goal_blocker, goal_outcome').eq('id', uid).maybeSingle(),
-        sb.from('kicks').select('kick_type, distance, result, hang_time, score, created_at').eq('user_id', uid).order('created_at', { ascending: false }),
+        sb.from('kicks').select('kick_type, score, created_at').eq('user_id', uid).order('created_at', { ascending: false }),
         sb.from('kicks').select('analysis').eq('user_id', uid).order('created_at', { ascending: false }).limit(5),
       ])
 
@@ -131,18 +131,17 @@ export default function CoachChat() {
         ;(recentAnalyses || []).forEach((k: any) => { if (k.analysis?.topFix && !(k.analysis.version >= 2 && !k.analysis.topFixKey)) weakSet.add(k.analysis.topFix) })
         setUserContext({
           name: prof?.name,
-          goal_improve: prof?.goal_improve,
+          goal_improve: coachableGoal(prof?.goal_improve),
           goal_blocker: prof?.goal_blocker,
           goal_outcome: prof?.goal_outcome,
           ovr,
           kickCount,
           topKickType,
           weaknesses: Array.from(weakSet).slice(0, 4),
-          // Form score first; the optional result only if the kicker entered one.
-          recentKicks: kicks.slice(0, 5).map((k: any) => ({ kick_type: k.kick_type, score: k.score, result: kickResultTag(k) || null })),
+          recentKicks: kicks.slice(0, 5).map((k: any) => ({ kick_type: k.kick_type, score: k.score })),
         })
       } else if (prof) {
-        setUserContext({ name: prof.name, goal_improve: prof.goal_improve, goal_blocker: prof.goal_blocker, goal_outcome: prof.goal_outcome })
+        setUserContext({ name: prof.name, goal_improve: coachableGoal(prof.goal_improve), goal_blocker: prof.goal_blocker, goal_outcome: prof.goal_outcome })
       }
 
       if (PAID_PLANS.includes(userPlan)) {
@@ -169,17 +168,17 @@ export default function CoachChat() {
 
   function buildGreeting(prof: any): string | null {
     if (!prof) return null
-    const improve = prof.goal_improve
+    const improve = coachableGoal(prof.goal_improve)?.toLowerCase()
     const blocker = prof.goal_blocker
     const outcome = prof.goal_outcome
     if (improve && blocker) {
-      return `I've got your goals set. You want to improve your ${improve}, and ${blocker} has been holding you back. Let's build a workout plan around that. What do you want to tackle first?`
+      return `I've got your goals set. You want to work on ${improve}, and "${blocker.toLowerCase()}" has been holding you back. Let's build a workout plan around that. What do you want to tackle first?`
     }
     if (improve) {
-      return `I've got your goals set. You're working on improving your ${improve} — I can put together a personalized workout plan or walk you through specific drills. Where do you want to start?`
+      return `I've got your goals set. You're working on ${improve}. I can put together a personalized workout plan or walk you through specific drills. Where do you want to start?`
     }
     if (outcome) {
-      return `Welcome. Your goal is to ${outcome.toLowerCase()}. I can map out exactly what that takes and build you a training plan. Where do you want to start?`
+      return `Welcome. Your goal is to ${outcome.toLowerCase().replace(/\bmy\b/g, 'your')}. I can map out exactly what that takes and build you a training plan. Where do you want to start?`
     }
     return `Welcome to ProForm AI Lab. I'm your AI kicking coach. Ask me about technique, drills, or training.`
   }

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
-import { calcOVR, getTier, avgScore, bestDistance } from '@/lib/kicker'
+import { calcOVR, getTier, avgScore } from '@/lib/kicker'
 import { PAID_PLANS } from '@/lib/plans'
 
 export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
@@ -13,7 +13,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
 
     const [{ data: profile }, { data: kicks }] = await Promise.all([
       adminClient.from('profiles').select('id, name, age, state, goal_outcome, is_public, plan').eq('id', id).maybeSingle(),
-      adminClient.from('kicks').select('kick_type, distance, score, hang_time, created_at').eq('user_id', id).order('created_at', { ascending: false }),
+      adminClient.from('kicks').select('kick_type, score, created_at').eq('user_id', id).order('created_at', { ascending: false }),
     ])
 
     if (!profile || !profile.is_public) {
@@ -28,24 +28,6 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     const ks = kicks || []
     const ovr = calcOVR(ks)
     const tier = getTier(ovr)
-
-    const fgKicks = ks.filter(k => k.kick_type === 'Field goal')
-    const koKicks = ks.filter(k => k.kick_type === 'Kickoff')
-    const puntKicks = ks.filter(k => k.kick_type === 'Punt')
-
-    // Optional, self-reported: only distances the kicker entered.
-    const bestFG = bestDistance(fgKicks)
-    const bestKO = bestDistance(koKicks)
-    const bestPunt = bestDistance(puntKicks)
-
-    const koWithHang = koKicks.filter(k => k.hang_time)
-    const puntWithHang = puntKicks.filter(k => k.hang_time)
-    const avgKOHang = koWithHang.length
-      ? Math.round(koWithHang.reduce((s, k) => s + parseFloat(k.hang_time), 0) / koWithHang.length * 10) / 10
-      : null
-    const avgPuntHang = puntWithHang.length
-      ? Math.round(puntWithHang.reduce((s, k) => s + parseFloat(k.hang_time), 0) / puntWithHang.length * 10) / 10
-      : null
 
     const avgTech = avgScore(ks, 0)
 
@@ -81,7 +63,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     return NextResponse.json({
       reel,
       profile: { name: profile.name, age: profile.age, state: profile.state, goalOutcome: profile.goal_outcome },
-      stats: { ovr, tier, kickCount: ks.length, avgTech, bestFG, bestKO, bestPunt, avgKOHang, avgPuntHang, position, trend, firstAvg, recentAvg },
+      stats: { ovr, tier, kickCount: ks.length, avgTech, position, trend, firstAvg, recentAvg },
     })
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500 })

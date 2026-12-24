@@ -21,7 +21,7 @@ export default function Privacy() {
     <div style={s.wrap}>
       <a href="/login" style={s.back}>← Back to login</a>
       <h1 style={s.h1}>Privacy Policy</h1>
-      <p style={s.date}>Last updated: November 18, 2026</p>
+      <p style={s.date}>Last updated: December 24, 2026</p>
 
       <div style={s.box}>
         <strong>Summary:</strong> ProForm AI Lab collects your email, performance data, and optional video uploads to power kicking analysis. We use Supabase, Stripe, Anthropic, and Vercel. We do not sell your data. You can delete your account anytime. Specific rights for California residents (CCPA) and EU/UK residents (GDPR) are described below.
@@ -45,7 +45,7 @@ export default function Privacy() {
         <ul style={s.ul}>
           <li style={s.li}><strong>Account information:</strong> Email address and password (stored encrypted by Supabase), or third-party authentication tokens (e.g., Google OAuth)</li>
           <li style={s.li}><strong>Profile information:</strong> Display name, position (kicker, punter, etc.), school or team, and any other details you choose to add</li>
-          <li style={s.li}><strong>Kick data:</strong> Kick type, distance, result, technique scores, notes, and any other performance metrics you log</li>
+          <li style={s.li}><strong>Kick data:</strong> Kick type, technique scores, notes and the videos you upload. New kicks no longer collect distance, hang time or whether the kick was made or missed; kicks you logged earlier may still have those details stored.</li>
           <li style={s.li}><strong>Videos and images:</strong> Video uploads you submit for AI analysis (Pro plan)</li>
           <li style={s.li}><strong>Communications:</strong> Messages you send us via email or in-app support</li>
           <li style={s.li}><strong>Payment information:</strong> Billing details handled by Stripe — we do not store your full card number on our servers</li>

@@ -4,14 +4,13 @@ import { useEffect, useState } from 'react'
 import { Logo, ScoreRing, Badge, HeroBackground } from '@/components/ui'
 import { useParams } from 'next/navigation'
 
-function StatCard({ label, value, sub }: { label: string; value: string | number | null; sub?: string }) {
+function StatCard({ label, value, wide }: { label: string; value: string | number | null; wide?: boolean }) {
   return (
-    <div style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 12, padding: '14px 12px', textAlign: 'center' }}>
+    <div style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 12, padding: '14px 12px', textAlign: 'center', gridColumn: wide ? '1 / -1' : undefined }}>
       <div style={{ fontFamily: 'var(--font-num)', fontSize: 34, fontWeight: 800, color: value !== null ? 'var(--text)' : 'rgba(255,255,255,0.2)', lineHeight: 1 }}>
         {value !== null && value !== undefined ? value : '—'}
       </div>
       <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: 2, marginTop: 4 }}>{label}</div>
-      {sub && <div style={{ fontSize: 13, color: 'var(--gold)', marginTop: 2, fontWeight: 600 }}>{sub}</div>}
     </div>
   )
 }
@@ -144,27 +143,13 @@ export default function PublicRecruitingCard() {
           </div>
         )}
 
-        {/* Measurables */}
+        {/* Technique */}
         <div style={{ marginBottom: 28 }}>
-          <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 3, marginBottom: 12 }}>Measurables</div>
+          <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 3, marginBottom: 12 }}>Technique</div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 8 }}>
-            {stats.bestFG !== null && <StatCard label="Best Field Goal" value={`${stats.bestFG} yd`} />}
-            {stats.bestKO !== null && (
-              <StatCard
-                label="Best Kickoff"
-                value={`${stats.bestKO} yd`}
-                sub={stats.avgKOHang ? `${stats.avgKOHang}s hang avg` : undefined}
-              />
-            )}
-            {stats.bestPunt !== null && (
-              <StatCard
-                label="Best Punt"
-                value={`${stats.bestPunt} yd`}
-                sub={stats.avgPuntHang ? `${stats.avgPuntHang}s hang avg` : undefined}
-              />
-            )}
-            <StatCard label="Technique Avg" value={`${stats.avgTech}/100`} />
-            <StatCard label="Kicks Logged" value={stats.kickCount} />
+            <StatCard label="Technique Score" value={`${stats.avgTech}/100`} wide />
+            <StatCard label="OVR" value={stats.ovr} />
+            <StatCard label="Kicks Analyzed" value={stats.kickCount} />
           </div>
         </div>
 

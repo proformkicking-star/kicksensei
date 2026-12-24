@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { KICKING_SYSTEM_PROMPT } from '@/lib/ai/knowledgeBase'
 import { PAID_PLANS } from '@/lib/plans'
+import { coachableGoal } from '@/lib/kicker'
 
 export async function POST(req: NextRequest) {
   // Auth + plan gate — coach chat is a pro feature
@@ -23,12 +24,12 @@ export async function POST(req: NextRequest) {
     const contextBlock = userContext ? `
 ATHLETE DATA:
 - Name: ${userContext.name ?? 'unknown'}
-- Overall Rating (OVR): ${userContext.ovr ?? 'unknown'} (from the AI form evaluation only; distance and makes never affect any score)
+- Overall Rating (OVR): ${userContext.ovr ?? 'unknown'} (from the AI form evaluation)
 - Total kicks logged: ${userContext.kickCount ?? 0}
 - Most kicked type: ${userContext.topKickType ?? 'unknown'}
 - Weaknesses from recent analyses: ${userContext.weaknesses?.length ? userContext.weaknesses.join(', ') : 'none identified yet'}
-- Recent kicks: ${userContext.recentKicks?.map((k: any) => `${k.kick_type} (${k.score == null ? 'no video, unscored' : `form score ${k.score}`}${k.result ? `; optional result they logged: ${k.result}` : ''})`).join(', ') || 'none'}
-${userContext.goal_improve ? `- Goal (what they want to improve): ${userContext.goal_improve}` : ''}
+- Recent kicks: ${userContext.recentKicks?.map((k: any) => `${k.kick_type} (${k.score == null ? 'no video, unscored' : `form score ${k.score}`})`).join(', ') || 'none'}
+${coachableGoal(userContext.goal_improve) ? `- Goal (what they want to improve): ${coachableGoal(userContext.goal_improve)}` : ''}
 ${userContext.goal_blocker ? `- What's been holding them back: ${userContext.goal_blocker}` : ''}
 ${userContext.goal_outcome ? `- Their stated outcome goal: ${userContext.goal_outcome}` : ''}
 

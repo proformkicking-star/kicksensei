@@ -137,12 +137,11 @@ const ERROR_MESSAGES: Record<string, string> = {
  * server can read (RLS on, no policies). Returns the row id, or null if it couldn't
  * be saved (e.g. table not migrated yet); the review is in the Vercel logs either way.
  */
-async function saveReview(review: AnalysisReview, ctx: { userId: string | null; kickType: unknown; distance: unknown; views: unknown }): Promise<string | null> {
+async function saveReview(review: AnalysisReview, ctx: { userId: string | null; kickType: unknown; views: unknown }): Promise<string | null> {
   const id = crypto.randomUUID()
   try {
     const { error } = await sbService().from('analysis_reviews').insert({
       id, user_id: ctx.userId, kick_type: typeof ctx.kickType === 'string' ? ctx.kickType : null,
-      distance: ctx.distance != null && Number.isFinite(Number(ctx.distance)) ? Number(ctx.distance) : null,
       views: Array.isArray(ctx.views) ? ctx.views : null, runs: review.runs, borderline: review.borderline,
     })
     if (!error) return id
@@ -153,7 +152,7 @@ async function saveReview(review: AnalysisReview, ctx: { userId: string | null; 
   return null
 }
 
-async function toResponse(result: AIResult<any>, videoAnalyzed: boolean, ctx: { userId: string; kickType: unknown; distance: unknown; used: number }) {
+async function toResponse(result: AIResult<any>, videoAnalyzed: boolean, ctx: { userId: string; kickType: unknown; used: number }) {
   if (!result.ok) {
     // Failed analyses are never counted.
     return NextResponse.json({ error: ERROR_MESSAGES[result.errorCode], errorCode: result.errorCode }, { status: 500 })
@@ -176,9 +175,8 @@ async function toResponse(result: AIResult<any>, videoAnalyzed: boolean, ctx: { 
 // ─── Main handler ─────────────────────────────────────────────────────────────
 export async function POST(req: NextRequest) {
   try {
-    // distance is optional context for logs and the review table only; it, made/missed and
-    // hang time are never passed to the AI and never affect any score.
-    const { kickType, distance, phasedFrames, teeHeightIn, pose } = await req.json()
+    // Technique only: the kick type, the marked frames, tee height and pose points.
+    const { kickType, phasedFrames, teeHeightIn, pose } = await req.json()
 
     const apiKey = process.env.ANTHROPIC_API_KEY
     if (!apiKey) {
@@ -210,7 +208,6 @@ export async function POST(req: NextRequest) {
       isPaid,
       codePath,
       kickType,
-      distance,
       phasedFrameCount: hasPhaseFrames ? phasedFrames.length : 0,
       views,
       limitExceeded,
@@ -231,10 +228,10 @@ export async function POST(req: NextRequest) {
     if (hasSideContact && sideSkip && sideSkip.cameraMoved !== true) inputs.plantSkip = skipFromBody(pose, inputs)
     if (isPaid && hasPhaseFrames) {
       const r = await visionAnalysisWithPhases(kickType, phasedFrames, apiKey, inputs)
-      if (r) return toResponse(r, true, { userId, kickType, distance, used })
+      if (r) return toResponse(r, true, { userId, kickType, used })
     }
     // No usable frames (or free plan): text-only analysis
-    return toResponse(await textOnlyAnalysis(kickType, apiKey, inputs), false, { userId, kickType, distance, used })
+    return toResponse(await textOnlyAnalysis(kickType, apiKey, inputs), false, { userId, kickType, used })
   } catch (err: any) {
     console.error(JSON.stringify({ event: 'analyze_unhandled_error', error: err?.message, stack: err?.stack?.slice(0, 1000) }))
     return NextResponse.json({ error: 'Analysis failed. Please try again.' }, { status: 500 })

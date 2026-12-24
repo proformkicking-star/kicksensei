@@ -116,7 +116,7 @@ export default function Home() {
     )
   }
 
-  // Stat cards: form scores only. Distance and made/missed never count.
+  // Stat cards: form scores only.
   const stats = kickerStats(kicks)
   const ovr = stats.ovr
   const tier = getTier(ovr)

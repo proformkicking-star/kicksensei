@@ -2,8 +2,8 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
-import { calcOVR, kickerStats, avgScore as avgKickScore, scoredKicks, bestScore, bestDistance } from '@/lib/kicker'
-import { Card, SectionHeading, StatCard } from '@/components/ui'
+import { calcOVR, kickerStats, avgScore as avgKickScore, scoredKicks, bestScore } from '@/lib/kicker'
+import { Card, SectionHeading } from '@/components/ui'
 import { isV2Analysis } from '@/lib/attributes'
 import { isV3Analysis } from '@/lib/checks'
 import { breakdownDefs, breakdownScores } from '@/lib/breakdown'
@@ -152,8 +152,6 @@ interface GoalConfig {
   unit: string
   placeholder: string
   currentValue: number | null
-  isDecimal?: boolean
-  trendLabel?: string
 }
 
 function GoalRow({
@@ -165,7 +163,7 @@ function GoalRow({
   value: string
   onChange: (v: string) => void
 }) {
-  const target = goal.isDecimal ? parseFloat(value) : parseInt(value)
+  const target = parseInt(value)
   const current = goal.currentValue ?? 0
   const hasTarget = value && !isNaN(target) && target > 0
   const pct = hasTarget ? Math.min((current / target) * 100, 100) : 0
@@ -184,7 +182,7 @@ function GoalRow({
             value={value}
             onChange={e => onChange(e.target.value)}
             placeholder={goal.placeholder}
-            step={goal.isDecimal ? '0.1' : '1'}
+            step="1"
             style={{ width: 72, padding: '5px 8px', borderRadius: 6, border: '1px solid var(--border-strong)', background: 'var(--surface-2)', color: 'var(--text)', fontSize: 13, fontWeight: 700, textAlign: 'center', fontFamily: 'inherit' }}
           />
           <span style={{ fontSize: 13, color: 'var(--text-secondary)', minWidth: 24 }}>{goal.unit}</span>
@@ -216,12 +214,7 @@ export default function Progress() {
   const [plan, setPlan] = useState<string>('free')
   const [userId, setUserId] = useState<string | null>(null)
 
-  // Goals
-  const [goalFG, setGoalFG] = useState('')
-  const [goalKO, setGoalKO] = useState('')
-  const [goalPunt, setGoalPunt] = useState('')
-  const [goalPuntHang, setGoalPuntHang] = useState('')
-  const [goalKOHang, setGoalKOHang] = useState('')
+  // The one goal: overall OVR. (Old distance and hang time goals stay saved but aren't shown.)
   const [goalOvr, setGoalOvr] = useState('')
   const [savingGoal, setSavingGoal] = useState(false)
   const [goalSaved, setGoalSaved] = useState(false)
@@ -236,15 +229,10 @@ export default function Progress() {
       setUserId(uid)
       const [{ data: ks }, { data: prof }] = await Promise.all([
         sb.from('kicks').select('*').eq('user_id', uid).order('created_at', { ascending: true }),
-        sb.from('profiles').select('plan, goal_fg, goal_ko, goal_punt, goal_punt_hang, goal_ko_hang, goal_ovr').eq('id', uid).maybeSingle(),
+        sb.from('profiles').select('plan, goal_ovr').eq('id', uid).maybeSingle(),
       ])
       setKicks(ks || [])
       setPlan(prof?.plan || 'free')
-      if (prof?.goal_fg) setGoalFG(String(prof.goal_fg))
-      if (prof?.goal_ko) setGoalKO(String(prof.goal_ko))
-      if (prof?.goal_punt) setGoalPunt(String(prof.goal_punt))
-      if (prof?.goal_punt_hang) setGoalPuntHang(String(prof.goal_punt_hang))
-      if (prof?.goal_ko_hang) setGoalKOHang(String(prof.goal_ko_hang))
       if (prof?.goal_ovr) setGoalOvr(String(prof.goal_ovr))
       setLoading(false)
     })
@@ -254,11 +242,7 @@ export default function Progress() {
     if (!userId) return
     setSavingGoal(true)
     await sb.from('profiles').update({
-      goal_fg: goalFG ? parseInt(goalFG) : null,
-      goal_ko: goalKO ? parseInt(goalKO) : null,
-      goal_punt: goalPunt ? parseInt(goalPunt) : null,
-      goal_punt_hang: goalPuntHang ? parseFloat(goalPuntHang) : null,
-      goal_ko_hang: goalKOHang ? parseFloat(goalKOHang) : null,
+      // Only goal_ovr: the old distance goals are left as they are.
       goal_ovr: goalOvr ? parseInt(goalOvr) : null,
     }).eq('id', userId)
     setSavingGoal(false)
@@ -286,34 +270,7 @@ export default function Progress() {
   const ovrs = scoredList.map((_, i) => calcOVR(scoredList.slice(0, i + 1))).slice(-8)
 
   const currentOvr = kickerStats(kicks).ovr
-  const fgKicks = kicks.filter(k => k.kick_type === 'Field goal')
-  const koKicks = kicks.filter(k => k.kick_type === 'Kickoff')
-  const puntKicks = kicks.filter(k => k.kick_type === 'Punt')
-  // Personal bests use only distances the kicker entered (optional).
-  const bestFG = bestDistance(fgKicks)
-  const bestKO = bestDistance(koKicks)
-  const bestPunt = bestDistance(puntKicks)
-  const koWithHang = koKicks.filter(k => k.hang_time)
-  const puntWithHang = puntKicks.filter(k => k.hang_time)
-  const bestKOHang = koWithHang.length ? Math.max(...koWithHang.map(k => parseFloat(k.hang_time))) : null
-  const bestPuntHang = puntWithHang.length ? Math.max(...puntWithHang.map(k => parseFloat(k.hang_time))) : null
-
-  const goalConfigs: GoalConfig[] = [
-    { key: 'fg', label: 'Field Goal Distance', unit: 'yds', placeholder: '55', currentValue: bestFG },
-    { key: 'ko', label: 'Kickoff Distance', unit: 'yds', placeholder: '65', currentValue: bestKO },
-    { key: 'punt', label: 'Punt Distance', unit: 'yds', placeholder: '50', currentValue: bestPunt },
-    { key: 'ko_hang', label: 'Kickoff Hang Time', unit: 'sec', placeholder: '4.0', currentValue: bestKOHang, isDecimal: true },
-    { key: 'punt_hang', label: 'Punt Hang Time', unit: 'sec', placeholder: '4.5', currentValue: bestPuntHang, isDecimal: true },
-    { key: 'ovr', label: 'Overall OVR', unit: 'OVR', placeholder: '85', currentValue: currentOvr },
-  ]
-  const goalValues: Record<string, string> = {
-    fg: goalFG, ko: goalKO, punt: goalPunt,
-    ko_hang: goalKOHang, punt_hang: goalPuntHang, ovr: goalOvr,
-  }
-  const goalSetters: Record<string, (v: string) => void> = {
-    fg: setGoalFG, ko: setGoalKO, punt: setGoalPunt,
-    ko_hang: setGoalKOHang, punt_hang: setGoalPuntHang, ovr: setGoalOvr,
-  }
+  const ovrGoal: GoalConfig = { key: 'ovr', label: 'Overall OVR', unit: 'OVR', placeholder: '85', currentValue: currentOvr }
 
   return (
     <div className="app">
@@ -379,42 +336,21 @@ export default function Progress() {
         {/* Goals */}
         {isPro && (
           <div style={{ marginBottom: 16 }}>
-            <SectionHeading>Personal Goals</SectionHeading>
-            <Card style={{ padding: '20px 18px 4px' }}>
-              {goalConfigs.map(goal => (
-                <GoalRow
-                  key={goal.key}
-                  goal={goal}
-                  value={goalValues[goal.key]}
-                  onChange={goalSetters[goal.key]}
-                />
-              ))}
+            <SectionHeading>Personal Goal</SectionHeading>
+            <Card style={{ padding: '18px 18px 0' }}>
+              <GoalRow goal={ovrGoal} value={goalOvr} onChange={setGoalOvr} />
               <div style={{ borderTop: '1px solid var(--border)', paddingTop: 16, paddingBottom: 16 }}>
                 <button
                   onClick={saveGoals}
                   disabled={savingGoal}
                   className="btn-primary" style={goalSaved ? { background: '#1F9E6A' } : undefined}
                 >
-                  {goalSaved ? 'Saved!' : savingGoal ? 'Saving...' : 'Save Goals'}
+                  {goalSaved ? 'Saved!' : savingGoal ? 'Saving...' : 'Save Goal'}
                 </button>
               </div>
             </Card>
           </div>
         )}
-
-        {/* Personal bests: only distances and hang times the kicker entered */}
-        <SectionHeading>Personal Bests</SectionHeading>
-        <div className="stat-grid" style={{ padding: 0, marginBottom: 10 }}>
-          <StatCard label="Field Goal" value={bestFG ?? '—'} unit={bestFG ? 'yds' : undefined} />
-          <StatCard label="Kickoff" value={bestKO ?? '—'} unit={bestKO ? 'yds' : undefined} />
-          <StatCard label="Punt" value={bestPunt ?? '—'} unit={bestPunt ? 'yds' : undefined} />
-        </div>
-        <div className="stat-grid-2" style={{ marginBottom: 12 }}>
-          <StatCard label="Kickoff Hang" value={bestKOHang ?? '—'} unit={bestKOHang ? 'sec' : undefined} />
-          <StatCard label="Punt Hang" value={bestPuntHang ?? '—'} unit={bestPuntHang ? 'sec' : undefined} />
-        </div>
-        <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginBottom: 12 }}>From the distances and hang times you enter when you log a kick.</div>
-
       </div>
       </AppShell>
     </div>

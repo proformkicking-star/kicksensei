@@ -5,8 +5,7 @@ import { createClient } from '@/lib/supabase'
 import AppShell from '@/components/AppShell'
 import BadgeCelebration from '@/components/BadgeCelebration'
 import GoalpostOVR from '@/components/GoalpostOVR'
-import { getTier, kickResultTag } from '@/lib/kicker'
-import KickTag, { formScoreColor } from '@/components/KickTag'
+import { getTier, formScoreColor } from '@/lib/kicker'
 import KickCard from '@/components/KickCard'
 import FavoriteStar from '@/components/FavoriteStar'
 import { toggleFavoriteIn, showToast } from '@/lib/favorites'
@@ -420,7 +419,6 @@ function Kicks() {
                 : <div style={{ fontSize: 13, color: 'var(--text-tertiary)', maxWidth: 180, lineHeight: 1.5 }}>Unscored: no video. Doesn&apos;t count toward OVR.</div>}
               <div style={{ textAlign: 'right' }}>
                 <div style={{ fontSize: 13, color: 'var(--text-secondary)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 2 }}>{selectedKick.kick_type}</div>
-                <KickTag kick={selectedKick} style={{ marginTop: 8 }} />
               </div>
             </div>
 
@@ -518,7 +516,6 @@ function Kicks() {
                     <div key={i} style={{ background: 'var(--card-bg)', backdropFilter: 'var(--card-blur)', WebkitBackdropFilter: 'var(--card-blur)', border: '1px solid var(--primary-border)', borderRadius: 14, padding: '14px 12px' }}>
                       <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text)', marginBottom: 6 }}>{k.kick_type}</div>
                       <div style={{ fontSize: 22, fontWeight: 900, color: 'var(--primary)', letterSpacing: -0.5, lineHeight: 1 }}>{k.score ?? '—'}<span style={{ fontSize: 10, fontWeight: 600, marginLeft: 3, color: 'var(--text-tertiary)' }}>{k.score == null ? 'unscored' : 'form'}</span></div>
-                      {kickResultTag(k) && <div style={{ fontSize: 11, color: 'var(--text-secondary)', marginTop: 4 }}>{kickResultTag(k)}</div>}
                       <div style={{ fontSize: 10, color: 'var(--text-tertiary)', marginTop: 6 }}>{fmtDate(k.created_at)}</div>
                     </div>
                   ))}

@@ -19,10 +19,11 @@ const US_STATES = [
 const COLOR_OPTIONS = SCHEMES
 
 const IMPROVE_OPTIONS = [
-  'Distance',
-  'Accuracy',
+  'Approach and steps',
+  'Plant foot',
+  'Ball contact',
+  'Follow-through',
   'Consistency',
-  'Hang time',
   'Getting recruited',
 ]
 
@@ -37,7 +38,7 @@ const BLOCKER_OPTIONS = [
 const OUTCOME_OPTIONS = [
   'Make varsity',
   'Get recruited to play in college',
-  'Improve personal best',
+  'Raise my form score',
   'Help my team win',
 ]
 
@@ -102,7 +103,7 @@ export default function Onboarding() {
       if (!data.session) { router.push('/login'); return }
       const uid = data.session.user.id
       setUserId(uid)
-      const { data: prof } = await sb.from('profiles').select('onboarding_complete, name, age, state, color_scheme, goal_improve').eq('id', uid).maybeSingle()
+      const { data: prof } = await sb.from('profiles').select('onboarding_complete, name, age, state, color_scheme').eq('id', uid).maybeSingle()
       if (prof?.onboarding_complete) { router.push('/home'); return }
       if (prof?.name) setFullName(prof.name)
       if (prof?.age) setAge(String(prof.age))
