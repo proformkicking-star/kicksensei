@@ -221,7 +221,7 @@ export default function Home() {
                     key={k.id}
                     kick={k}
                     style={{
-                      background: 'rgba(15, 21, 27, 0.85)',
+                      background: 'var(--card-bg)', backdropFilter: 'var(--card-blur)', WebkitBackdropFilter: 'var(--card-blur)',
                       border: '1px solid var(--border-strong)',
                       borderRadius: 'var(--r-lg)',
                       padding: '14px 16px',

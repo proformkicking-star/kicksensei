@@ -280,7 +280,7 @@ export default function CoachChat() {
               <div style={{ fontFamily: 'var(--font-display)', fontSize: 32, fontWeight: 900, color: 'var(--text)', lineHeight: 1.05, marginBottom: 8 }}>AI Kicking Coach</div>
               <div style={{ fontSize: 15, color: 'var(--text-secondary)', lineHeight: 1.6 }}>Get personalized coaching advice, drills, and training plans — available 24/7.</div>
             </div>
-            <div style={{ width: '100%', background: 'var(--surface-1)', border: '1px solid var(--border-strong)', borderRadius: 'var(--r-lg)', padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div style={{ width: '100%', background: 'var(--card-bg)', backdropFilter: 'var(--card-blur)', WebkitBackdropFilter: 'var(--card-blur)', border: '1px solid var(--border-strong)', borderRadius: 'var(--r-lg)', padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 10 }}>
               {['Personalized drill recommendations', 'Weekly training plans', 'Technique breakdowns', 'Warmup & stretch routines', 'Recovery & injury prevention'].map(f => (
                 <div key={f} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 15, color: 'var(--text)' }}>
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
@@ -440,7 +440,7 @@ export default function CoachChat() {
             <p style={{ fontSize: 15, color: 'var(--text-secondary)', lineHeight: 1.65, margin: 0 }}>{restAdvisorContent.detail}</p>
           </div>
 
-          <div style={{ background: 'var(--surface-1)', border: '1px solid var(--border-strong)', borderRadius: 'var(--r-lg)', overflow: 'hidden' }}>
+          <div style={{ background: 'var(--card-bg)', backdropFilter: 'var(--card-blur)', WebkitBackdropFilter: 'var(--card-blur)', border: '1px solid var(--border-strong)', borderRadius: 'var(--r-lg)', overflow: 'hidden' }}>
             <div style={{ padding: '16px 20px 12px', borderBottom: '1px solid var(--border)' }}>
               <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5, marginBottom: 2 }}>Injury Prevention</div>
               <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)' }}>Kicker Stretch Routine</div>
@@ -460,7 +460,7 @@ export default function CoachChat() {
             </div>
           </div>
 
-          <div style={{ background: 'var(--surface-1)', border: '1px solid var(--border-strong)', borderRadius: 'var(--r-lg)', overflow: 'hidden' }}>
+          <div style={{ background: 'var(--card-bg)', backdropFilter: 'var(--card-blur)', WebkitBackdropFilter: 'var(--card-blur)', border: '1px solid var(--border-strong)', borderRadius: 'var(--r-lg)', overflow: 'hidden' }}>
             <div style={{ padding: '16px 20px 12px', borderBottom: '1px solid var(--border)' }}>
               <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5, marginBottom: 2 }}>Post-Session</div>
               <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)' }}>Recovery Protocol</div>

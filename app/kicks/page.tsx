@@ -414,7 +414,7 @@ export default function Kicks() {
                   { label: 'FLW', value: selectedKick.analysis.followAttr },
                   { label: 'CON', value: selectedKick.analysis.contactAttr },
                 ].map(({ label, value }) => (
-                  <div key={label} style={{ flex: 1, background: 'var(--surface-1)', border: '1px solid var(--border-strong)', borderRadius: 10, padding: '10px 2px', textAlign: 'center' }}>
+                  <div key={label} style={{ flex: 1, background: 'var(--card-bg)', backdropFilter: 'var(--card-blur)', WebkitBackdropFilter: 'var(--card-blur)', border: '1px solid var(--border-strong)', borderRadius: 10, padding: '10px 2px', textAlign: 'center' }}>
                     <div style={{ fontFamily: 'var(--font-num)', fontSize: 24, fontWeight: 800, color: ac(value ?? 0), lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>{value ?? '—'}</div>
                     <div style={{ fontSize: 10, color: 'var(--text-secondary)', letterSpacing: 0.5, textTransform: 'uppercase', marginTop: 3 }}>{label}</div>
                   </div>
@@ -492,7 +492,7 @@ export default function Kicks() {
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 20 }}>
                   {[k1, k2].map((k: any, i: number) => (
-                    <div key={i} style={{ background: 'var(--surface-1)', border: '1px solid var(--primary-border)', borderRadius: 14, padding: '14px 12px' }}>
+                    <div key={i} style={{ background: 'var(--card-bg)', backdropFilter: 'var(--card-blur)', WebkitBackdropFilter: 'var(--card-blur)', border: '1px solid var(--primary-border)', borderRadius: 14, padding: '14px 12px' }}>
                       <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text)', marginBottom: 6 }}>{k.kick_type}</div>
                       <div style={{ fontSize: 22, fontWeight: 900, color: 'var(--primary)', letterSpacing: -0.5, lineHeight: 1 }}>{k.score ?? '—'}<span style={{ fontSize: 10, fontWeight: 600, marginLeft: 3, color: 'var(--text-tertiary)' }}>{k.score == null ? 'unscored' : 'form'}</span></div>
                       {kickResultTag(k) && <div style={{ fontSize: 11, color: 'var(--text-secondary)', marginTop: 4 }}>{kickResultTag(k)}</div>}
@@ -525,7 +525,7 @@ export default function Kicks() {
                       <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5, marginBottom: 6 }}>{label}</div>
                       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
                         {[d1, d2].map((d: any, i: number) => (
-                          <div key={i} style={{ background: 'var(--surface-1)', border: '1px solid var(--border-strong)', borderRadius: 10, padding: '10px 12px' }}>
+                          <div key={i} style={{ background: 'var(--card-bg)', backdropFilter: 'var(--card-blur)', WebkitBackdropFilter: 'var(--card-blur)', border: '1px solid var(--border-strong)', borderRadius: 10, padding: '10px 12px' }}>
                             {d ? <>{d.rating ? <RatingPill rating={d.rating} label={d.label} /> : <span style={{ fontSize: 10, color: 'var(--text-tertiary)' }}>Not scored</span>}<p style={{ fontSize: 11, color: 'var(--text-secondary)', lineHeight: 1.5, margin: '6px 0 0' }}>{d.feedback}</p></> : <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>No data</span>}
                           </div>
                         ))}

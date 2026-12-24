@@ -44,6 +44,13 @@ html, body {
   --surface-2: #151D24;
   --surface-3: #1D2730;
 
+  /* Cards: see-through so the kicker art shows faintly behind them (the home stat cards' look).
+     Only the background is transparent; text, icons and buttons on top stay solid.
+     Dialogs, menus and input fields keep the solid surfaces above. */
+  --card-bg: rgba(15, 21, 27, 0.82);
+  --card-blur: blur(2px);
+  --card-border: 1px solid var(--border-strong);
+
   /* Text */
   --text: #F2F3F5;
   --text-secondary: #A3ABB3;
@@ -358,10 +365,10 @@ html, body {
 .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 0 20px 20px; }
 .stat-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
 .stat-card {
-  background: rgba(15, 21, 27, 0.82);
-  backdrop-filter: blur(2px);
-  -webkit-backdrop-filter: blur(2px);
-  border: 1px solid var(--border-strong);
+  background: var(--card-bg);
+  backdrop-filter: var(--card-blur);
+  -webkit-backdrop-filter: var(--card-blur);
+  border: var(--card-border);
   border-radius: var(--r-lg);
   padding: 16px 14px 16px;
   min-width: 0;
@@ -434,13 +441,16 @@ html, body {
 }
 
 /* ─── DESIGN SYSTEM PRIMITIVES (.pf-*) ───── */
-/* Card: dark rounded card with a subtle border */
-.pf-card {
-  background: rgba(15, 21, 27, 0.85);
-  border: 1px solid var(--border-strong);
+/* Card: the shared see-through card (same look as the home stat cards).
+   .pf-glass gives any element the same background, blur and border without padding. */
+.pf-card, .pf-glass {
+  background: var(--card-bg);
+  backdrop-filter: var(--card-blur);
+  -webkit-backdrop-filter: var(--card-blur);
+  border: var(--card-border);
   border-radius: var(--r-lg);
-  padding: 18px;
 }
+.pf-card { padding: 18px; }
 /* Teal icon tile at top left of cards */
 .pf-icon-tile {
   width: 40px; height: 40px; border-radius: 10px; flex-shrink: 0;
@@ -590,8 +600,8 @@ select.input option { background: #151D24; color: var(--text); }
 /* ─── KICK CARDS ─────────────────────────── */
 .kick-card {
   margin: 0 20px 12px;
-  border: 1px solid var(--border-strong); border-radius: var(--r-lg);
-  background: rgba(15, 21, 27, 0.85); overflow: hidden;
+  border: var(--card-border); border-radius: var(--r-lg);
+  background: var(--card-bg); backdrop-filter: var(--card-blur); -webkit-backdrop-filter: var(--card-blur); overflow: hidden;
   transition: border-color 0.2s;
 }
 .kick-card:hover { border-color: var(--primary-border); }
@@ -668,7 +678,7 @@ select.input option { background: #151D24; color: var(--text); }
 /* ─── FEEDBACK CARDS ─────────────────────── */
 .fb-card {
   margin: 0 20px 12px;
-  background: rgba(15, 21, 27, 0.85); border: 1px solid var(--border-strong); border-radius: var(--r-lg); padding: 20px;
+  background: var(--card-bg); backdrop-filter: var(--card-blur); -webkit-backdrop-filter: var(--card-blur); border: var(--card-border); border-radius: var(--r-lg); padding: 20px;
 }
 .fb-label { font-size: 12px; color: var(--gold); font-weight: 700; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 8px; }
 .fb-card p { font-size: 15px; color: var(--text-secondary); line-height: 1.65; }
@@ -718,9 +728,9 @@ select.input option { background: #151D24; color: var(--text); }
 .lb-tab.active { color: var(--primary); border-bottom-color: var(--primary); }
 .you-row { background: var(--primary-subtle) !important; border-left: 2px solid var(--primary); }
 .podium-card { border-radius: var(--r-lg); overflow: hidden; margin: 0 20px 10px; }
-.podium-gold { background: linear-gradient(135deg, rgba(212,175,55,0.08) 0%, var(--surface-1) 100%); border: 1px solid rgba(212,175,55,0.2); }
-.podium-silver { background: linear-gradient(135deg, rgba(148,163,184,0.06) 0%, var(--surface-1) 100%); border: 1px solid rgba(148,163,184,0.12); }
-.podium-bronze { background: linear-gradient(135deg, rgba(180,83,9,0.06) 0%, var(--surface-1) 100%); border: 1px solid rgba(180,83,9,0.12); }
+.podium-gold { background: linear-gradient(135deg, rgba(212,175,55,0.08) 0%, var(--card-bg) 100%); border: 1px solid rgba(212,175,55,0.2); backdrop-filter: var(--card-blur); -webkit-backdrop-filter: var(--card-blur); }
+.podium-silver { background: linear-gradient(135deg, rgba(148,163,184,0.06) 0%, var(--card-bg) 100%); border: 1px solid rgba(148,163,184,0.12); backdrop-filter: var(--card-blur); -webkit-backdrop-filter: var(--card-blur); }
+.podium-bronze { background: linear-gradient(135deg, rgba(180,83,9,0.06) 0%, var(--card-bg) 100%); border: 1px solid rgba(180,83,9,0.12); backdrop-filter: var(--card-blur); -webkit-backdrop-filter: var(--card-blur); }
 
 /* ─── AUTH PAGES ─────────────────────────── */
 .auth-wrap {
@@ -730,7 +740,7 @@ select.input option { background: #151D24; color: var(--text); }
 .auth-logo { font-size: 44px; margin-bottom: 4px; }
 .auth-card {
   width: 100%; max-width: 380px;
-  background: rgba(15, 21, 27, 0.88); border: 1px solid var(--border-strong); border-radius: var(--r-xl);
+  background: var(--card-bg); backdrop-filter: var(--card-blur); -webkit-backdrop-filter: var(--card-blur); border: var(--card-border); border-radius: var(--r-lg);
   padding: 32px 24px; display: flex; flex-direction: column; gap: 14px;
 }
 .auth-title { font-family: var(--font-display); font-style: italic; font-size: 30px; font-weight: 900; color: var(--text); margin-bottom: 2px; line-height: 1.05; }
@@ -777,13 +787,13 @@ select.input option { background: #151D24; color: var(--text); }
 /* ─── FILMSTRIP ──────────────────────────── */
 .filmstrip { display: flex; gap: 10px; overflow-x: auto; padding: 0 20px 4px; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; }
 .filmstrip::-webkit-scrollbar { display: none; }
-.frame-card { flex-shrink: 0; width: 140px; border-radius: var(--r-md); background: var(--surface-1); border: 1px solid var(--border); overflow: hidden; scroll-snap-align: start; cursor: pointer; transition: border-color 0.2s; }
+.frame-card { flex-shrink: 0; width: 140px; border-radius: var(--r-md); background: var(--card-bg); backdrop-filter: var(--card-blur); -webkit-backdrop-filter: var(--card-blur); border: var(--card-border); overflow: hidden; scroll-snap-align: start; cursor: pointer; transition: border-color 0.2s; }
 .frame-card.active { border-color: var(--primary); }
 .frame-canvas { width: 100%; display: block; background: var(--surface-2); }
 .frame-label { padding: 6px 8px; font-size: 10px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.4px; }
 
 /* ─── TRAINING PLAN ──────────────────────── */
-.drill-card { background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--r-md); padding: 20px; margin: 0 20px 12px; }
+.drill-card { background: var(--card-bg); backdrop-filter: var(--card-blur); -webkit-backdrop-filter: var(--card-blur); border: var(--card-border); border-radius: var(--r-lg); padding: 20px; margin: 0 20px 12px; }
 .drill-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
 .drill-name { font-size: 14px; font-weight: 700; color: var(--text); flex: 1; }
 .drill-sets { font-size: 12px; font-weight: 700; color: var(--primary); background: var(--primary-subtle); padding: 2px 8px; border-radius: var(--r-full); border: 1px solid var(--primary-border); white-space: nowrap; margin-left: 8px; }
@@ -797,9 +807,9 @@ select.input option { background: #151D24; color: var(--text); }
 .settings-value { font-size: 14px; color: var(--sage); margin-right: 8px; }
 
 /* ─── PRICING ────────────────────────────── */
-.pricing-card { margin: 0 20px 16px; border: 1px solid var(--border-strong); border-radius: var(--r-xl); background: rgba(15, 21, 27, 0.88); overflow: hidden; }
+.pricing-card { margin: 0 20px 16px; border: var(--card-border); border-radius: var(--r-lg); background: var(--card-bg); backdrop-filter: var(--card-blur); -webkit-backdrop-filter: var(--card-blur); overflow: hidden; }
 .pricing-card.featured { border: 2px solid var(--gold-border); box-shadow: 0 0 24px rgba(212,160,23,0.12); }
-.pricing-card.current { background: linear-gradient(135deg, rgba(27,165,168,0.04) 0%, var(--surface-1) 100%); border-color: var(--primary-border); }
+.pricing-card.current { background: linear-gradient(135deg, rgba(27,165,168,0.04) 0%, var(--card-bg) 100%); border-color: var(--primary-border); }
 .pricing-badge { background: var(--gold-deep); color: #FFFFFF; font-size: 11px; font-weight: 700; padding: 7px 0; text-align: center; letter-spacing: 0.8px; text-transform: uppercase; }
 .pricing-body { padding: 24px; }
 .pricing-name { font-family: var(--font-display); font-style: italic; font-size: 30px; font-weight: 900; color: var(--text); }
@@ -808,7 +818,7 @@ select.input option { background: #151D24; color: var(--text); }
 .pricing-price-mo { font-family: var(--font-body); font-size: 14px; font-weight: 400; color: var(--sage); letter-spacing: 0; }
 
 /* ─── WEEKLY CARD ────────────────────────── */
-.weekly-card { margin: 20px 20px; background: linear-gradient(135deg, rgba(27,165,168,0.05) 0%, var(--surface-1) 100%); border: 1px solid var(--primary-border); border-radius: var(--r-xl); padding: 24px; }
+.weekly-card { margin: 20px 20px; background: linear-gradient(135deg, rgba(27,165,168,0.05) 0%, var(--card-bg) 100%); backdrop-filter: var(--card-blur); -webkit-backdrop-filter: var(--card-blur); border: 1px solid var(--primary-border); border-radius: var(--r-lg); padding: 24px; }
 
 /* ─── CAMERA OVERLAY ─────────────────────── */
 .camera-overlay { position: fixed; inset: 0; background: #000; z-index: 1000; display: flex; flex-direction: column; max-width: 430px; margin: 0 auto; }

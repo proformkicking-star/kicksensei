@@ -193,7 +193,7 @@ export default function CustomizeProfile({
                     }}
                   >
                     <BannerPreview id={banner.id} />
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', background: 'var(--surface-1)', borderTop: '1px solid var(--border)' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', background: 'var(--card-bg)', backdropFilter: 'var(--card-blur)', WebkitBackdropFilter: 'var(--card-blur)', borderTop: '1px solid var(--border)' }}>
                       <div style={{ flex: 1 }}>
                         <div style={{ fontSize: 14, fontWeight: 700, color: isEarned ? 'var(--text)' : 'var(--text-tertiary)' }}>{banner.label}</div>
                         <div style={{ fontSize: 11, color: isEarned ? 'var(--text-tertiary)' : '#F87171', marginTop: 2 }}>

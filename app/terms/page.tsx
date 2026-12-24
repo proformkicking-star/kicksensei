@@ -10,7 +10,7 @@ export default function Terms() {
     ul: { fontSize: 15, lineHeight: 1.75, color: 'var(--text-secondary)', paddingLeft: 24, marginTop: 8, marginBottom: 12 },
     li: { marginBottom: 6 },
     link: { color: 'var(--primary-alt)' },
-    box: { background: 'var(--surface-1)', border: '1px solid rgba(255,255,255,0.14)', borderRadius: 8, padding: '16px 20px', fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.7 },
+    box: { background: 'var(--card-bg)', backdropFilter: 'var(--card-blur)', WebkitBackdropFilter: 'var(--card-blur)', border: '1px solid rgba(255,255,255,0.14)', borderRadius: 8, padding: '16px 20px', fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.7 },
   }
 
   return (

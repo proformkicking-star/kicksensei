@@ -228,7 +228,7 @@ export default function RecruitingProfile() {
                 Your shareable recruiting card and weekly highlight reel — available on the Pro plan.
               </div>
             </div>
-            <div style={{ width: '100%', background: 'var(--surface-1)', border: '1px solid var(--gold-border)', borderRadius: 'var(--r-lg)', padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div style={{ width: '100%', background: 'var(--card-bg)', backdropFilter: 'var(--card-blur)', WebkitBackdropFilter: 'var(--card-blur)', border: '1px solid var(--gold-border)', borderRadius: 'var(--r-lg)', padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 10 }}>
               {['Shareable recruiting card with public URL', 'AI-generated recruiting bio', 'Weekly Highlight Reel builder', 'Shareable reel link for coaches'].map(f => (
                 <div key={f} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 15, color: 'var(--text)' }}>
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
@@ -261,7 +261,7 @@ export default function RecruitingProfile() {
           {/* ── RECRUITING CARD ── */}
           {stats && (
             <div style={{ padding: '0 20px 32px' }}>
-              <div style={{ background: 'rgba(15,21,27,0.9)', border: '1.5px solid var(--gold-border)', borderRadius: 'var(--r-xl)', overflow: 'hidden', marginBottom: 16, boxShadow: '0 0 30px rgba(212,160,23,0.08)' }}>
+              <div style={{ background: 'var(--card-bg)', backdropFilter: 'var(--card-blur)', WebkitBackdropFilter: 'var(--card-blur)', border: '1.5px solid var(--gold-border)', borderRadius: 'var(--r-xl)', overflow: 'hidden', marginBottom: 16, boxShadow: '0 0 30px rgba(212,160,23,0.08)' }}>
                 {/* Card header */}
                 <div style={{ background: 'linear-gradient(135deg, rgba(212,160,23,0.10) 0%, rgba(212,160,23,0.02) 100%)', borderBottom: '1px solid var(--gold-border)', padding: '20px 20px 16px' }}>
                   <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 4 }}>
@@ -333,7 +333,7 @@ export default function RecruitingProfile() {
             </div>
 
             {activeReelKicks.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: '40px 0', background: 'var(--surface-1)', border: '1px solid var(--border-strong)', borderRadius: 'var(--r-lg)', marginBottom: 16 }}>
+              <div style={{ textAlign: 'center', padding: '40px 0', background: 'var(--card-bg)', backdropFilter: 'var(--card-blur)', WebkitBackdropFilter: 'var(--card-blur)', border: '1px solid var(--border-strong)', borderRadius: 'var(--r-lg)', marginBottom: 16 }}>
                 <div style={{ width: 48, height: 48, borderRadius: 12, background: 'var(--surface-2)', border: '1px solid var(--border-strong)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px' }}>
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--text-tertiary)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
                 </div>
@@ -413,7 +413,7 @@ export default function RecruitingProfile() {
                     const ws = new Date(reel.week_start + 'T00:00:00')
                     const reelKicks = allKicks.filter(k => (reel.kick_ids as string[]).includes(k.id))
                     return (
-                      <div key={reel.id} style={{ background: 'var(--surface-1)', border: '1px solid var(--border-strong)', borderRadius: 'var(--r-md)', padding: '14px 16px' }}>
+                      <div key={reel.id} style={{ background: 'var(--card-bg)', backdropFilter: 'var(--card-blur)', WebkitBackdropFilter: 'var(--card-blur)', border: '1px solid var(--border-strong)', borderRadius: 'var(--r-md)', padding: '14px 16px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                           <div>
                             <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)' }}>{formatWeekLabel(ws)}</div>

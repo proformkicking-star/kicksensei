@@ -760,7 +760,7 @@ export default function Analyze() {
   /** "Downloading body tracking 45%" while the pose model loads (once per phone). */
   function poseLoadBar() {
     if (!isPro || !poseLoad || !clipView) return null
-    const box: React.CSSProperties = { fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.5, padding: '8px 12px', background: 'var(--surface-1)', border: '1px solid var(--border-strong)', borderRadius: 'var(--r-md)', textAlign: 'left' }
+    const box: React.CSSProperties = { fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.5, padding: '8px 12px', background: 'var(--card-bg)', backdropFilter: 'var(--card-blur)', WebkitBackdropFilter: 'var(--card-blur)', border: '1px solid var(--border-strong)', borderRadius: 'var(--r-md)', textAlign: 'left' }
     if (poseLoad.status === 'downloading') {
       const pct = Math.min(100, Math.round((100 * poseLoad.loaded) / (poseLoad.total || 1)))
       return (
@@ -779,7 +779,7 @@ export default function Analyze() {
 
   /** The Contact step: tap the ball, then "Is this the moment your foot hits the ball?" */
   function contactPanel() {
-    const box: React.CSSProperties = { padding: '14px', background: 'var(--surface-1)', border: '1px solid var(--primary-border)', borderRadius: 'var(--r-md)', display: 'flex', flexDirection: 'column', gap: 10 }
+    const box: React.CSSProperties = { padding: '14px', background: 'var(--card-bg)', backdropFilter: 'var(--card-blur)', WebkitBackdropFilter: 'var(--card-blur)', border: '1px solid var(--primary-border)', borderRadius: 'var(--r-md)', display: 'flex', flexDirection: 'column', gap: 10 }
     const link: React.CSSProperties = { background: 'none', border: 'none', color: 'var(--sage)', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'var(--font-body)', padding: 0, alignSelf: 'flex-start', textDecoration: 'underline' }
     const nudge: React.CSSProperties = { padding: '10px 4px', background: 'var(--surface-2)', border: '1px solid var(--border-strong)', borderRadius: 'var(--r-md)', fontSize: 12, fontWeight: 700, color: 'var(--text)', cursor: 'pointer', fontFamily: 'var(--font-mono)' }
     if (snap.status === 'tap') return (
@@ -981,12 +981,12 @@ export default function Analyze() {
                   </div>
                 </div>
               ) : videoFile && !videoThumbnail ? (
-                <div style={{ borderRadius: 16, background: 'var(--surface-1)', border: '1px solid var(--primary-border)', aspectRatio: '16/9', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12 }}>
+                <div style={{ borderRadius: 16, background: 'var(--card-bg)', backdropFilter: 'var(--card-blur)', WebkitBackdropFilter: 'var(--card-blur)', border: '1px solid var(--primary-border)', aspectRatio: '16/9', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12 }}>
                   <div style={{ width: 20, height: 20, border: '2px solid var(--primary-border)', borderTopColor: 'var(--primary)', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
                   <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--primary)' }}>{fileName}</div>
                 </div>
               ) : (
-                <div style={{ position: 'relative', borderRadius: 16, background: 'var(--surface-1)', border: '1px solid rgba(27,165,168,0.2)', overflow: 'hidden', aspectRatio: '16/9', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <div style={{ position: 'relative', borderRadius: 16, background: 'var(--card-bg)', backdropFilter: 'var(--card-blur)', WebkitBackdropFilter: 'var(--card-blur)', border: '1px solid rgba(27,165,168,0.2)', overflow: 'hidden', aspectRatio: '16/9', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   {/* Scan line */}
                   <div style={{ position: 'absolute', left: 0, right: 0, height: 2, background: 'linear-gradient(90deg, transparent, #1BA5A8, transparent)', top: 0, animation: 'scanLine 2.4s ease-in-out infinite', pointerEvents: 'none', zIndex: 1 }} />
                   {/* Corner brackets */}
@@ -1009,7 +1009,7 @@ export default function Analyze() {
               <input id="vid-upload" type="file" accept="video/*" style={{ display: 'none' }} onChange={e => { const f = e.target.files?.[0]; if (f) handleVideoSelect(f); (e.target as HTMLInputElement).value = '' }} />
             </div>
           ) : (
-            <div style={{ margin: '12px 20px', background: 'var(--surface-1)', border: '1px solid var(--border-strong)', borderRadius: 12, padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 12 }}>
+            <div style={{ margin: '12px 20px', background: 'var(--card-bg)', backdropFilter: 'var(--card-blur)', WebkitBackdropFilter: 'var(--card-blur)', border: '1px solid var(--border-strong)', borderRadius: 12, padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 12 }}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--sage)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
               <div style={{ flex: 1 }}>
                 <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text)' }}>Text-based analysis</div>
@@ -1383,7 +1383,7 @@ export default function Analyze() {
               <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5, marginBottom: 8 }}>{VIEW_LABEL[firstClip.view]} clip</div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 4 }}>
                 {firstClip.captures.map((c, i) => (
-                  <div key={i} title={PHASES[i]} style={{ aspectRatio: '1', borderRadius: 6, overflow: 'hidden', background: 'var(--surface-1)', border: '1px solid var(--border-strong)' }}>
+                  <div key={i} title={PHASES[i]} style={{ aspectRatio: '1', borderRadius: 6, overflow: 'hidden', background: 'var(--card-bg)', backdropFilter: 'var(--card-blur)', WebkitBackdropFilter: 'var(--card-blur)', border: '1px solid var(--border-strong)' }}>
                     {c && !c.skipped && <img src={c.thumbnailDataUrl} alt={PHASES[i]} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />}
                   </div>
                 ))}
@@ -1395,7 +1395,7 @@ export default function Analyze() {
             {PHASES.map((phase, i) => {
               const cap = phaseCaptures[i]
               if (!cap) return (
-                <div key={i} style={{ aspectRatio: '16/9', background: 'var(--surface-1)', border: '1px dashed var(--border)', borderRadius: 'var(--r-md)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3, padding: 8 }}>
+                <div key={i} style={{ aspectRatio: '16/9', background: 'var(--card-bg)', backdropFilter: 'var(--card-blur)', WebkitBackdropFilter: 'var(--card-blur)', border: '1px dashed var(--border)', borderRadius: 'var(--r-md)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3, padding: 8 }}>
                   <div style={{ fontSize: 12, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: 2, fontWeight: 700, textAlign: 'center' }}>{phase}</div>
                   <div style={{ fontSize: 10, color: 'var(--text-tertiary)' }}>not set</div>
                 </div>
@@ -1605,7 +1605,7 @@ export default function Analyze() {
               { label: 'FLW', value: result.followAttr },
               { label: 'CON', value: result.contactAttr },
             ].map(({ label, value }, i) => (
-              <div key={label} style={{ flex: 1, background: 'var(--surface-1)', border: '1px solid var(--border-strong)', borderRadius: 10, padding: '10px 2px', textAlign: 'center', opacity: i < revealedCount ? 1 : 0, transform: i < revealedCount ? 'none' : 'translateY(8px)', transition: 'opacity 0.3s ease, transform 0.3s ease' }}>
+              <div key={label} style={{ flex: 1, background: 'var(--card-bg)', backdropFilter: 'var(--card-blur)', WebkitBackdropFilter: 'var(--card-blur)', border: '1px solid var(--border-strong)', borderRadius: 10, padding: '10px 2px', textAlign: 'center', opacity: i < revealedCount ? 1 : 0, transform: i < revealedCount ? 'none' : 'translateY(8px)', transition: 'opacity 0.3s ease, transform 0.3s ease' }}>
                 <div style={{ fontFamily: 'var(--font-num)', fontSize: 24, fontWeight: 800, color: ac(value ?? 0), lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>{value ?? '—'}</div>
                 <div style={{ fontSize: 10, color: 'var(--text-secondary)', letterSpacing: 0.5, textTransform: 'uppercase', marginTop: 3 }}>{label}</div>
               </div>
@@ -1730,7 +1730,7 @@ export default function Analyze() {
                   const ratingBg = pa.rating === 'Good' ? 'rgba(74,222,128,0.12)' : pa.rating === 'Fix this' ? 'rgba(239,68,68,0.12)' : pa.rating === 'Not scored' ? 'var(--surface-1)' : 'rgba(251,191,36,0.12)'
                   const ratingBorder = pa.rating === 'Good' ? 'rgba(74,222,128,0.28)' : pa.rating === 'Fix this' ? 'rgba(239,68,68,0.28)' : pa.rating === 'Not scored' ? 'var(--border)' : 'rgba(251,191,36,0.28)'
                   return (
-                    <div style={{ background: 'var(--surface-1)', borderTop: '1px solid var(--border)', padding: '16px 20px 22px' }}>
+                    <div style={{ background: 'var(--card-bg)', backdropFilter: 'var(--card-blur)', WebkitBackdropFilter: 'var(--card-blur)', borderTop: '1px solid var(--border)', padding: '16px 20px 22px' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
                         <div>
                           <div style={{ fontFamily: 'var(--font-display)', fontSize: 19, fontWeight: 700, color: 'var(--text)', lineHeight: 1.1 }}>{cap.phase}</div>

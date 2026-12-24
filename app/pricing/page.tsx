@@ -160,7 +160,7 @@ export default function Pricing() {
           <div style={{ padding: '0 20px', display: 'flex', flexDirection: 'column', gap: 12 }}>
 
             {/* Pro — featured */}
-            <div style={{ background: 'var(--surface-1)', border: '2px solid var(--gold)', borderRadius: 'var(--r-lg)', overflow: 'hidden', boxShadow: '0 0 24px rgba(212,160,23,0.12)' }}>
+            <div style={{ background: 'var(--card-bg)', backdropFilter: 'var(--card-blur)', WebkitBackdropFilter: 'var(--card-blur)', border: '2px solid var(--gold)', borderRadius: 'var(--r-lg)', overflow: 'hidden', boxShadow: '0 0 24px rgba(212,160,23,0.12)' }}>
               <div style={{ background: 'var(--gold-deep)', padding: '7px 0', textAlign: 'center' }}>
                 <span style={{ fontSize: 12, fontWeight: 700, color: '#FFFFFF', letterSpacing: 2, textTransform: 'uppercase' }}>Most Popular</span>
               </div>
@@ -199,7 +199,7 @@ export default function Pricing() {
             </div>
 
             {/* Free tier */}
-            <div style={{ background: 'var(--surface-1)', border: '1px solid var(--border-strong)', borderRadius: 'var(--r-lg)', padding: '16px 20px' }}>
+            <div style={{ background: 'var(--card-bg)', backdropFilter: 'var(--card-blur)', WebkitBackdropFilter: 'var(--card-blur)', border: '1px solid var(--border-strong)', borderRadius: 'var(--r-lg)', padding: '16px 20px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
                 <div>
                   <div style={{ fontFamily: 'var(--font-display)', fontSize: 18, fontWeight: 700, color: 'var(--text)' }}>Free</div>
@@ -231,7 +231,7 @@ export default function Pricing() {
                 { label: 'Cancel anytime' },
                 { label: 'Instant access' },
               ].map(item => (
-                <div key={item.label} style={{ flex: 1, background: 'var(--surface-1)', border: '1px solid var(--border-strong)', borderRadius: 'var(--r-md)', padding: '10px 8px', textAlign: 'center' }}>
+                <div key={item.label} style={{ flex: 1, background: 'var(--card-bg)', backdropFilter: 'var(--card-blur)', WebkitBackdropFilter: 'var(--card-blur)', border: '1px solid var(--border-strong)', borderRadius: 'var(--r-md)', padding: '10px 8px', textAlign: 'center' }}>
                   <div style={{ fontSize: 10, fontWeight: 600, color: 'var(--sage)', lineHeight: 1.4 }}>{item.label}</div>
                 </div>
               ))}

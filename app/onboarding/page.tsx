@@ -286,7 +286,7 @@ export default function Onboarding() {
                   desc: 'Personalized drills to fix your specific weak spots'
                 },
               ].map(item => (
-                <div key={item.step} style={{ display: 'flex', gap: 14, alignItems: 'flex-start', background: 'var(--surface-1)', border: '1px solid var(--border-strong)', borderRadius: 12, padding: '12px 14px' }}>
+                <div key={item.step} style={{ display: 'flex', gap: 14, alignItems: 'flex-start', background: 'var(--card-bg)', backdropFilter: 'var(--card-blur)', WebkitBackdropFilter: 'var(--card-blur)', border: '1px solid var(--border-strong)', borderRadius: 12, padding: '12px 14px' }}>
                   <div style={{ width: 36, height: 36, borderRadius: 10, background: 'var(--primary-subtle)', border: '1px solid var(--primary-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, color: 'var(--primary)' }}>
                     {item.icon}
                   </div>

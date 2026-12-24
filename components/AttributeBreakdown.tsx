@@ -15,7 +15,7 @@ export function AttributeChips({ analysis, revealed = 99 }: { analysis: Breakdow
   return (
     <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, 1fr)`, gap: 6 }}>
       {items.map((it, i) => (
-        <div key={it.key} title={it.name} style={{ background: 'var(--surface-1)', border: '1px solid var(--border-strong)', borderRadius: 12, padding: '12px 2px', textAlign: 'center', opacity: i < revealed ? 1 : 0, transform: i < revealed ? 'none' : 'translateY(8px)', transition: 'opacity 0.3s ease, transform 0.3s ease' }}>
+        <div key={it.key} title={it.name} style={{ background: 'var(--card-bg)', backdropFilter: 'var(--card-blur)', WebkitBackdropFilter: 'var(--card-blur)', border: '1px solid var(--border-strong)', borderRadius: 12, padding: '12px 2px', textAlign: 'center', opacity: i < revealed ? 1 : 0, transform: i < revealed ? 'none' : 'translateY(8px)', transition: 'opacity 0.3s ease, transform 0.3s ease' }}>
           <div style={{ fontFamily: 'var(--font-num)', fontSize: 26, fontWeight: 800, color: it.score === null ? 'var(--text-tertiary)' : ac(it.score), lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>{it.score ?? '—'}</div>
           <div style={{ fontSize: 11, color: 'var(--text-secondary)', letterSpacing: 1.2, textTransform: 'uppercase', marginTop: 4 }}>{it.short}</div>
         </div>
@@ -91,7 +91,7 @@ export function UnlockTips({ analysis }: { analysis: BreakdownAnalysis }) {
   const tips = analysis.unlockTips ?? []
   if (!tips.length) return null
   return (
-    <div style={{ borderRadius: 'var(--r-lg)', border: '1px solid var(--border-strong)', background: 'var(--surface-1)', padding: '14px 18px' }}>
+    <div style={{ borderRadius: 'var(--r-lg)', border: '1px solid var(--border-strong)', background: 'var(--card-bg)', backdropFilter: 'var(--card-blur)', WebkitBackdropFilter: 'var(--card-blur)', padding: '14px 18px' }}>
       <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5, marginBottom: 6 }}>Unlock more feedback</div>
       {tips.map(t => <p key={t} style={{ fontSize: 15, color: 'var(--text-secondary)', lineHeight: 1.6, margin: '4px 0 0' }}>{t}</p>)}
     </div>

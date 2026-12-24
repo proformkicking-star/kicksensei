@@ -57,7 +57,7 @@ export default function VersionCheckin() {
           <div
             key={i}
             style={{
-              background: 'var(--surface-1)', border: '1px solid var(--border-strong)',
+              background: 'var(--card-bg)', backdropFilter: 'var(--card-blur)', WebkitBackdropFilter: 'var(--card-blur)', border: '1px solid var(--border-strong)',
               borderRadius: 'var(--r-lg)', padding: '20px',
               display: 'flex', gap: 16, alignItems: 'flex-start',
               animation: `pageIn 0.3s ease ${i * 0.08}s both`,
