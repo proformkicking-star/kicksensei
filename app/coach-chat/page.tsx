@@ -77,6 +77,8 @@ export default function CoachChat() {
   const [activeConvId, setActiveConvId] = useState<string | null>(null)
 
   const bottomRef = useRef<HTMLDivElement>(null)
+  // Shown under the conversation when the coach can't answer.
+  const [chatError, setChatError] = useState<string | null>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const sb = createClient()
 
@@ -90,7 +92,8 @@ export default function CoachChat() {
 
   async function loadMessages(convId: string) {
     const { data } = await sb.from('chat_messages').select('role, content').eq('conversation_id', convId).order('created_at', { ascending: true }).limit(200)
-    setMessages((data || []) as Message[])
+    // Messages saved before the rename still say KickSensei; show the current name.
+    setMessages(((data || []) as Message[]).map(m => m.role === 'assistant' ? { ...m, content: m.content.replace(/KickSensei/g, 'ProForm AI Lab') } : m))
   }
 
   const createConversation = useCallback(async (uid: string, firstMessage?: string): Promise<string> => {
@@ -208,6 +211,7 @@ export default function CoachChat() {
     const content = (text ?? input).trim()
     if (!content || sending || !userId) return
     setInput('')
+    setChatError(null)
 
     let convId = activeConvId
     if (!convId) {
@@ -245,8 +249,12 @@ export default function CoachChat() {
       if (data.message) {
         setMessages(m => [...m, { role: 'assistant', content: data.message }])
         await sb.from('chat_messages').insert({ user_id: userId, conversation_id: convId, chat_type: 'coach', role: 'assistant', content: data.message })
+      } else {
+        setChatError('Coach is unavailable right now, please try again.')
       }
-    } catch {}
+    } catch {
+      setChatError('Coach is unavailable right now, please try again.')
+    }
     setSending(false)
   }
 
@@ -402,6 +410,11 @@ export default function CoachChat() {
                     <div key={i} style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--sage)', animation: `bounce 1.2s ease-in-out ${i * 0.2}s infinite` }} />
                   ))}
                 </div>
+              </div>
+            )}
+            {chatError && !sending && (
+              <div role="alert" style={{ alignSelf: 'flex-start', fontSize: 14, color: '#F87171', background: 'rgba(248,113,113,0.08)', border: '1px solid rgba(248,113,113,0.3)', borderRadius: 12, padding: '10px 14px' }}>
+                {chatError}
               </div>
             )}
             <div ref={bottomRef} />

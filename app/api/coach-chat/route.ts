@@ -70,11 +70,16 @@ RESPONSE STYLE:
     })
 
     const data = await response.json()
-    if (!response.ok) return NextResponse.json({ error: data }, { status: 500 })
+    if (!response.ok) {
+      // Log why (never the key), so a failing AI provider shows up in the logs.
+      console.error(JSON.stringify({ event: 'ai_call_failed', route: 'coach-chat', status: response.status, type: data?.error?.type ?? null, error_code: data?.error?.details?.error_code ?? null, message: String(data?.error?.message ?? '').slice(0, 200) }))
+      return NextResponse.json({ error: 'Coach is unavailable right now' }, { status: 502 })
+    }
 
     const text = data.content?.[0]?.text || ''
     return NextResponse.json({ message: text })
   } catch (err: any) {
+    console.error(JSON.stringify({ event: 'coach_chat_error', message: String(err?.message ?? err).slice(0, 200) }))
     return NextResponse.json({ error: err.message }, { status: 500 })
   }
 }
