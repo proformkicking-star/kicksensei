@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
-import { calcOVR, getMilestones, avgScore as avgKickScore, scoredKicks } from '@/lib/kicker'
+import { calcOVR, getMilestones, avgScore as avgKickScore, scoredKicks, bestScore, bestDistance } from '@/lib/kicker'
 import { isV2Analysis } from '@/lib/attributes'
 import { isV3Analysis } from '@/lib/checks'
 import { breakdownDefs, breakdownScores } from '@/lib/breakdown'
@@ -94,9 +94,9 @@ function WeeklySummaryCard({ kicks }: { kicks: any[] }) {
   })
 
   const avgScore = avgKickScore(thisWeek, 0)
-  const avgDist = thisWeek.length ? Math.round(thisWeek.reduce((s, k) => s + k.distance, 0) / thisWeek.length) : 0
   const prevScore = avgKickScore(prevWeek, 0)
-  const prevDist = prevWeek.length ? Math.round(prevWeek.reduce((s, k) => s + k.distance, 0) / prevWeek.length) : 0
+  const bestForm = bestScore(thisWeek) ?? 0
+  const prevBest = bestScore(prevWeek) ?? 0
 
   function Delta({ cur, prev }: { cur: number; prev: number }) {
     if (!prev) return null
@@ -124,18 +124,17 @@ function WeeklySummaryCard({ kicks }: { kicks: any[] }) {
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
         <div style={{ background: 'var(--surface-2)', borderRadius: 10, padding: '10px 12px' }}>
-          <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 4 }}>Avg Score</div>
+          <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 4 }}>Avg Form Score</div>
           <div style={{ display: 'flex', alignItems: 'center' }}>
             <span style={{ fontFamily: 'var(--font-num)', fontSize: 30, fontWeight: 800, color: 'var(--text)', lineHeight: 1 }}>{avgScore || '—'}</span>
             {avgScore > 0 && <Delta cur={avgScore} prev={prevScore} />}
           </div>
         </div>
         <div style={{ background: 'var(--surface-2)', borderRadius: 10, padding: '10px 12px' }}>
-          <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 4 }}>Avg Distance</div>
+          <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 4 }}>Best Form Score</div>
           <div style={{ display: 'flex', alignItems: 'center' }}>
-            <span style={{ fontFamily: 'var(--font-num)', fontSize: 30, fontWeight: 800, color: 'var(--text)', lineHeight: 1 }}>{avgDist || '—'}</span>
-            {avgDist > 0 && <span style={{ fontSize: 13, color: 'var(--text-secondary)', marginLeft: 3 }}>yds</span>}
-            {avgDist > 0 && <Delta cur={avgDist} prev={prevDist} />}
+            <span style={{ fontFamily: 'var(--font-num)', fontSize: 30, fontWeight: 800, color: 'var(--text)', lineHeight: 1 }}>{bestForm || '—'}</span>
+            {bestForm > 0 && <Delta cur={bestForm} prev={prevBest} />}
           </div>
         </div>
       </div>
@@ -278,8 +277,8 @@ export default function Progress() {
     )
   }
 
-  const last8 = kicks.slice(-8)
   const scoredList = scoredKicks(kicks)
+  const lastScored = scoredList.slice(-8)
   const ovrs = scoredList.map((_, i) => calcOVR(scoredList.slice(0, i + 1))).slice(-8)
 
   const milestones = getMilestones(kicks)
@@ -289,9 +288,10 @@ export default function Progress() {
   const fgKicks = kicks.filter(k => k.kick_type === 'Field goal')
   const koKicks = kicks.filter(k => k.kick_type === 'Kickoff')
   const puntKicks = kicks.filter(k => k.kick_type === 'Punt')
-  const bestFG = fgKicks.length ? Math.max(...fgKicks.map(k => k.distance)) : null
-  const bestKO = koKicks.length ? Math.max(...koKicks.map(k => k.distance)) : null
-  const bestPunt = puntKicks.length ? Math.max(...puntKicks.map(k => k.distance)) : null
+  // Personal bests use only distances the kicker entered (optional).
+  const bestFG = bestDistance(fgKicks)
+  const bestKO = bestDistance(koKicks)
+  const bestPunt = bestDistance(puntKicks)
   const koWithHang = koKicks.filter(k => k.hang_time)
   const puntWithHang = puntKicks.filter(k => k.hang_time)
   const bestKOHang = koWithHang.length ? Math.max(...koWithHang.map(k => parseFloat(k.hang_time))) : null
@@ -348,7 +348,7 @@ export default function Progress() {
         {!isPro ? (
           <div style={{ background: 'var(--surface-1)', border: '1px solid var(--border-strong)', borderRadius: 16, overflow: 'hidden', marginBottom: 16 }}>
             <div style={{ filter: 'blur(4px)', pointerEvents: 'none', padding: '16px 16px 0' }}>
-              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5, marginBottom: 12 }}>Distance Chart</div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5, marginBottom: 12 }}>Form Score Chart</div>
               <div style={{ display: 'flex', gap: 6, alignItems: 'flex-end', height: 60 }}>
                 {[45, 50, 38, 55, 52, 58, 61, 65].map((h, i) => (
                   <div key={i} style={{ flex: 1, height: `${(h / 65) * 100}%`, background: 'linear-gradient(to top, var(--primary), var(--primary-alt))', borderRadius: '3px 3px 0 0', opacity: 0.7 }} />
@@ -363,7 +363,7 @@ export default function Progress() {
                 </svg>
                 <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)' }}>Charts are Pro only</span>
               </div>
-              <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginBottom: 14 }}>Track distance and OVR over time</div>
+              <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginBottom: 14 }}>Track your form score and OVR over time</div>
               <button onClick={() => router.push('/pricing')} className="btn-primary" style={{ fontSize: 13, padding: '10px 24px', maxWidth: 200 }}>
                 Upgrade to Pro
               </button>
@@ -377,9 +377,11 @@ export default function Progress() {
         ) : (
           <>
             <div style={{ background: 'var(--surface-1)', border: '1px solid var(--border-strong)', borderRadius: 'var(--r-lg)', padding: '16px', marginBottom: 12 }}>
-              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5, marginBottom: 2 }}>Kick Distance</div>
-              <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 12 }}>Last {last8.length} kicks (yards)</div>
-              <LineChart data={last8.map(k => k.distance)} color="var(--primary)" labels={last8.map((_, i) => `K${kicks.length - last8.length + i + 1}`)} />
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5, marginBottom: 2 }}>Form Score</div>
+              <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 12 }}>Last {lastScored.length} scored kicks</div>
+              {lastScored.length
+                ? <LineChart data={lastScored.map(k => k.score as number)} color="var(--primary)" labels={lastScored.map((_, i) => `K${scoredList.length - lastScored.length + i + 1}`)} />
+                : <div style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>Analyze a kick with video to see your form score here.</div>}
             </div>
             <div style={{ background: 'var(--surface-1)', border: '1px solid var(--border-strong)', borderRadius: 'var(--r-lg)', padding: '16px', marginBottom: 16 }}>
               <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5, marginBottom: 2 }}>OVR History</div>

@@ -3,7 +3,7 @@ import { useEffect, useState, useRef } from 'react'
 import { ScoreRing, Badge, Logo } from '@/components/ui'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
-import { calcOVR, getTier, avgScore } from '@/lib/kicker'
+import { calcOVR, getTier, avgScore, bestDistance, kickResultTag } from '@/lib/kicker'
 import AppShell from '@/components/AppShell'
 import { PAID_PLANS } from '@/lib/plans'
 
@@ -77,8 +77,6 @@ function autoSelectWeeklyReel(kicks: any[]): any[] {
     if (!ofType.length) continue
     const bestScore = ofType.reduce((a: any, b: any) => (a.score ?? -1) > (b.score ?? -1) ? a : b)
     selected.set(bestScore.id, bestScore)
-    const bestDist = ofType.reduce((a: any, b: any) => a.distance > b.distance ? a : b)
-    if (bestDist.id !== bestScore.id) selected.set(bestDist.id, bestDist)
   }
   for (const k of withVideo) { if (selected.size >= 6) break; if (!selected.has(k.id)) selected.set(k.id, k) }
   return Array.from(selected.values()).sort((a, b) => (b.score ?? -1) - (a.score ?? -1)).slice(0, 6)
@@ -90,14 +88,14 @@ function generateBio(profile: any, stats: RecruitStats): string {
   const age = profile?.age ? `${profile.age}-year-old ` : ''
   const state = profile?.state ? `from ${profile.state}` : ''
   const distLine = stats.bestFG || stats.bestKO || stats.bestPunt
-    ? `Best measurables: ${[
+    ? `Self-reported bests: ${[
         stats.bestFG ? `${stats.bestFG}-yd FG` : null,
         stats.bestKO ? `${stats.bestKO}-yd KO${stats.avgKOHang ? ` (${stats.avgKOHang}s hang)` : ''}` : null,
         stats.bestPunt ? `${stats.bestPunt}-yd punt${stats.avgPuntHang ? ` (${stats.avgPuntHang}s hang)` : ''}` : null,
       ].filter(Boolean).join(' · ')}.`
     : ''
   const trendLine = stats.trend === 'improving' ? ' Currently trending upward.' : stats.trend === 'consistent' ? ' Consistent performer.' : ''
-  return `${age}${pos} ${name} ${state}. OVR ${stats.ovr} (${stats.tier}) on ProForm AI Lab AI Analytics. ${distLine}${trendLine} ${stats.kickCount} kicks logged.`
+  return `${age}${pos} ${name} ${state}. Form-based OVR ${stats.ovr} (${stats.tier}) from ProForm AI Lab's AI technique analysis. ${distLine}${trendLine} ${stats.kickCount} kicks logged.`
 }
 
 export default function RecruitingProfile() {
@@ -150,9 +148,10 @@ export default function RecruitingProfile() {
       const koKicks = ks.filter((k: any) => k.kick_type === 'Kickoff')
       const puntKicks = ks.filter((k: any) => k.kick_type === 'Punt')
 
-      const bestFG = fgKicks.length ? Math.max(...fgKicks.map((k: any) => k.distance)) : null
-      const bestKO = koKicks.length ? Math.max(...koKicks.map((k: any) => k.distance)) : null
-      const bestPunt = puntKicks.length ? Math.max(...puntKicks.map((k: any) => k.distance)) : null
+      // Optional details: only distances the kicker entered. They are shown to coaches, never scored.
+      const bestFG = bestDistance(fgKicks)
+      const bestKO = bestDistance(koKicks)
+      const bestPunt = bestDistance(puntKicks)
       const koWithHang = koKicks.filter((k: any) => k.hang_time)
       const puntWithHang = puntKicks.filter((k: any) => k.hang_time)
       const avgKOHang = koWithHang.length ? Math.round(koWithHang.reduce((s: number, k: any) => s + parseFloat(k.hang_time), 0) / koWithHang.length * 10) / 10 : null
@@ -363,7 +362,7 @@ export default function RecruitingProfile() {
                   <div style={{ padding: '10px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <div>
                       <span style={{ fontFamily: 'var(--font-display)', fontSize: 13, fontWeight: 700, color: 'var(--text)' }}>{activeReelKicks[currentClipIndex]?.kick_type}</span>
-                      <span style={{ fontSize: 12, color: 'var(--text-tertiary)', marginLeft: 8 }}>{activeReelKicks[currentClipIndex]?.distance} yd · Score {activeReelKicks[currentClipIndex]?.score ?? '—'}</span>
+                      <span style={{ fontSize: 12, color: 'var(--text-tertiary)', marginLeft: 8 }}>Form {activeReelKicks[currentClipIndex]?.score ?? '—'}{kickResultTag(activeReelKicks[currentClipIndex]) ? ` · ${kickResultTag(activeReelKicks[currentClipIndex])}` : ''}</span>
                     </div>
                     <span style={{ fontFamily: 'var(--font-mono)', fontSize: 13, color: 'var(--text-secondary)' }}>{currentClipIndex + 1} / {activeReelKicks.length}</span>
                   </div>
@@ -380,7 +379,7 @@ export default function RecruitingProfile() {
                         </div>
                         <div style={{ flex: 1 }}>
                           <div style={{ fontSize: 15, fontWeight: 700, color: i === currentClipIndex ? 'var(--primary-alt)' : 'var(--text)' }}>{clip.kick_type}</div>
-                          <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{clip.distance} yd · {clip.score ?? '—'}/100</div>
+                          <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>Form {clip.score ?? '—'}{kickResultTag(clip) ? ` · ${kickResultTag(clip)}` : ''}</div>
                         </div>
                       </button>
                       {!finalized && (

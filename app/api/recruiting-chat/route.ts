@@ -37,7 +37,7 @@ export async function POST(req: NextRequest) {
     if (!apiKey) return NextResponse.json({ error: 'Missing API key' }, { status: 500 })
 
     const systemWithContext = userContext
-      ? `${SYSTEM_PROMPT}\n\nAthlete context:\n- Name: ${userContext.name || 'unknown'}\n- OVR: ${userContext.ovr || 'unknown'}\n- Best FG: ${userContext.bestFG ? `${userContext.bestFG} yds` : 'not logged'}\n- Best KO: ${userContext.bestKO ? `${userContext.bestKO} yds` : 'not logged'}\n- Best Punt: ${userContext.bestPunt ? `${userContext.bestPunt} yds` : 'not logged'}\n- State: ${userContext.state || 'unknown'}\n- Division target: ${userContext.divisionRecommendation || 'not yet assessed'}`
+      ? `${SYSTEM_PROMPT}\n\nAthlete context:\n- Name: ${userContext.name || 'unknown'}\n- OVR: ${userContext.ovr || 'unknown'} (from the AI form evaluation only; the distances below are optional, self-reported and never affect any score)\n- Best FG: ${userContext.bestFG ? `${userContext.bestFG} yds` : 'not logged'}\n- Best KO: ${userContext.bestKO ? `${userContext.bestKO} yds` : 'not logged'}\n- Best Punt: ${userContext.bestPunt ? `${userContext.bestPunt} yds` : 'not logged'}\n- State: ${userContext.state || 'unknown'}\n- Division target: ${userContext.divisionRecommendation || 'not yet assessed'}`
       : SYSTEM_PROMPT
 
     const history = (messages || []).slice(-20)

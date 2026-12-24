@@ -562,19 +562,18 @@ function finishTextAnalysis(v: any, inputs: CheckInputs): AnalysisV3 | string {
 // ─── Text-only analysis (free tier / no video) ───────────────────────────────
 // Nothing can be seen, so nothing is graded: every check is "Can't grade without
 // video" with what to check next time, and the kick is saved unscored.
+// Distance, made/missed and hang time are optional details the kicker may log; they are
+// never sent to the AI, so they can't influence the form evaluation.
 export async function textOnlyAnalysis(
-  kickType: string, distance: number, hangTime: number | null, apiKey: string, inputs: CheckInputs,
-  kickResult?: string | null, cfg: ModelConfig = {}
+  kickType: string, apiKey: string, inputs: CheckInputs, cfg: ModelConfig = {}
 ): Promise<AIResult<AnalysisV3>> {
-  const hangLine = hangTime ? ` with ${hangTime}s hang time` : ''
-  const resultLine = kickResult === 'missed' ? ' The kick was missed.' : kickResult === 'made' ? ' The kick was made.' : ''
   const list = CHECKS.map((c, i) => `${i + 1}. ${c.name} (key "${c.key}")`).join('\n')
 
-  const prompt = `A kicker logged a ${kickType} of ${distance} yards${hangLine}.${resultLine}
+  const prompt = `A kicker logged a ${kickType}.
 
 ${inputsText(inputs)}
 
-No video is available, so none of Coach Mike's 9 technique checks can be graded and nothing will be scored. Do not ask for video and do not refuse. For each check, write "check": 1-2 sentences on what this kicker should look for on their next filmed rep, in Mike's language, from the technique reference${kickResult === 'missed' ? ' (use the knowledge base\'s "Diagnosing misses" section)' : ''}:
+No video is available, so none of Coach Mike's 9 technique checks can be graded and nothing will be scored. Do not ask for video and do not refuse. For each check, write "check": 1-2 sentences on what this kicker should look for on their next filmed rep, in Mike's language, from the technique reference:
 ${list}
 
 Never cue finishing to a shoulder. Never tell the kicker to aim the ball or steer.
@@ -587,17 +586,15 @@ Never cue finishing to a shoulder. Never tell the kicker to aim the ball or stee
     content: [{ type: 'text', text: prompt }],
     schema: TEXT_SCHEMA,
     validate: v => finishTextAnalysis(v, inputs),
-    meta: { kickType, distance, kickResult: kickResult ?? null },
+    meta: { kickType },
   })
 }
 
 // ─── Video analysis (paid): the kicker's marked frames from 1 or 2 clips ────
 export async function visionAnalysisWithPhases(
-  kickType: string, distance: number, hangTime: number | null, phasedFrames: PhasedFrame[], apiKey: string,
-  inputs: CheckInputs, kickResult?: string | null, cfg: ModelConfig = {}
+  kickType: string, phasedFrames: PhasedFrame[], apiKey: string,
+  inputs: CheckInputs, cfg: ModelConfig = {}
 ): Promise<AIResult<AnalysisV3> | null> {
-  const hangLine = hangTime ? ` with ${hangTime}s hang time` : ''
-  const resultLine = kickResult === 'missed' ? ' The kick was missed.' : kickResult === 'made' ? ' The kick was made.' : ''
 
   // Interleave text labels + image blocks so the model knows which frame is which.
   // Only frames with a known moment, a view and a valid image are used.
@@ -620,7 +617,7 @@ export async function visionAnalysisWithPhases(
   const views = VIEWS.filter(v => usable.some(f => f.view === v))
   const prompt = `Compare each of the athlete's frames with Coach Mike's annotated reference photos for the same check and view, named as in the technique reference. The red lines and brackets exist only on Mike's photos; the athlete's frames have none.
 
-You are grading a ${distance}-yard ${kickType}${hangLine} against Coach Mike's technique reference.${resultLine}
+You are grading a ${kickType} against Coach Mike's technique reference.
 
 The kicker filmed ${views.map(v => `a ${VIEW_LABEL[v].toUpperCase()} clip`).join(' and ')} and marked each frame above with its moment and view; trust those labels.${views.length > 1 ? ' The two clips may be different reps, so do not compare positions across clips.' : ''}
 
@@ -635,13 +632,13 @@ ${checkRules(usable, inputs, kickType)}`
     content,
     schema: VIDEO_SCHEMA,
     validate: v => parseRun(v, usable, inputs, kickType),
-    meta: { kickType, distance, kickResult: kickResult ?? null, frameCount: usable.length, views, run: run + 1, of: n },
+    meta: { kickType, frameCount: usable.length, views, run: run + 1, of: n },
   })))
   const ok = results.flatMap(r => (r.ok ? [r.value] : []))
   if (!ok.length) return results[0] as AIResult<AnalysisV3>
   const analysis = voteRuns(ok, usable, inputs)
   if (analysis.review?.borderline.length) {
-    console.log(JSON.stringify({ event: 'analysis_borderline', kickType, distance, views, runs: ok.length, borderline: analysis.review.borderline }))
+    console.log(JSON.stringify({ event: 'analysis_borderline', kickType, views, runs: ok.length, borderline: analysis.review.borderline }))
   }
   return { ok: true, value: analysis }
 }

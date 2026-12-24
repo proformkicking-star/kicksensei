@@ -33,7 +33,8 @@ export async function GET(req: NextRequest) {
     ] = await Promise.all([
       supabase.from('profiles').select('id, plan, name, stripe_subscription_id'),
       supabase.from('kicks').select('kick_type, user_id'),
-      supabase.from('kicks').select('kick_type, distance, score, user_id').order('distance', { ascending: false }).limit(1),
+      // Distance is optional, so kicks without one are skipped.
+      supabase.from('kicks').select('kick_type, distance, score, user_id').not('distance', 'is', null).order('distance', { ascending: false }).limit(1),
       supabase.from('kicks').select('id, kick_type, user_id').gte('created_at', overnightCutoff),
       stripe.subscriptions.list({ status: 'active', limit: 100 }),
     ])

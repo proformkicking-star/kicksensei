@@ -3,7 +3,8 @@ import Glyph from '@/components/ui/Glyph'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
-import { calcOVR, getTier, avgScore, getAttributes } from '@/lib/kicker'
+import { calcOVR, getTier, avgScore, bestScore, getAttributes } from '@/lib/kicker'
+import RecentKickRow from '@/components/RecentKickRow'
 import ProfileHeader from '@/components/ProfileHeader'
 import AppShell from '@/components/AppShell'
 import { StatCard, ProgressBar, SectionHeading, PrimaryButton, BottomCTA, Logo, CheckCircleIcon, PulseIcon, BookmarkIcon, ClockIcon, ChevronRightIcon } from '@/components/ui'
@@ -30,6 +31,8 @@ export default function Home() {
   const router = useRouter()
   const [profile, setProfile] = useState<any>(null)
   const [kicks, setKicks] = useState<any[]>([])
+  // Form scores of every kick this season, for the stat cards.
+  const [seasonKicks, setSeasonKicks] = useState<any[]>([])
   const [streak, setStreak] = useState(0)
   const [loading, setLoading] = useState(true)
   const [email, setEmail] = useState('')
@@ -42,10 +45,11 @@ export default function Home() {
       const uid = data.session.user.id
       setEmail(data.session.user.email || '')
 
-      const [{ data: profRaw }, { data: ks }, { data: allDates }] = await Promise.all([
+      const [{ data: profRaw }, { data: ks }, { data: allDates }, { data: season }] = await Promise.all([
         sb.from('profiles').select('*').eq('id', uid).maybeSingle(),
         sb.from('kicks').select('*').eq('user_id', uid).eq('season', 2).order('created_at', { ascending: false }).limit(10),
         sb.from('kicks').select('created_at').eq('user_id', uid).order('created_at', { ascending: false }),
+        sb.from('kicks').select('score').eq('user_id', uid).eq('season', 2),
       ])
       setStreak(computeStreak((allDates || []).map((r: any) => r.created_at)))
 
@@ -68,6 +72,7 @@ export default function Home() {
 
       setProfile(prof)
       setKicks(ks || [])
+      setSeasonKicks(season || [])
 
       // Show training plan locked banner for free users who've set their goals
       const isFree = !prof.plan || prof.plan === 'free'
@@ -94,8 +99,9 @@ export default function Home() {
 
   const ovr = calcOVR(kicks)
   const tier = getTier(ovr)
-  const longest = kicks.length ? Math.max(...kicks.map(k => k.distance)) : 0
-  const avgTech = avgScore(kicks, 0)
+  // Stat cards: form scores only. Distance and made/missed never count.
+  const bestForm = bestScore(seasonKicks)
+  const avgForm = avgScore(seasonKicks, null)
   const recentKicks = kicks.slice(0, 3)
   const attrs = getAttributes(kicks)
   const subLine = ['Kicker', profile?.age ? `Age ${profile.age}` : null, profile?.state || null].filter(Boolean).join(' · ')
@@ -185,15 +191,15 @@ export default function Home() {
 
           {/* Stat cards */}
           <div className="stat-grid" style={{ padding: '20px 20px 0' }}>
-            <StatCard icon={<CheckCircleIcon />} label="Longest" value={longest || '—'} unit={longest ? 'yards' : 'no kicks'} />
-            <StatCard icon={<BookmarkIcon />} label="Sessions" value={kicks.length} unit="total kicks" />
-            <StatCard icon={<PulseIcon />} label="Tech Avg" value={avgTech > 0 ? avgTech : '—'} unit="score avg" />
+            <StatCard icon={<CheckCircleIcon />} label="Best Form Score" value={bestForm ?? '—'} unit={bestForm !== null ? 'form score' : 'no scores yet'} />
+            <StatCard icon={<PulseIcon />} label="Avg Form Score" value={avgForm ?? '—'} unit={avgForm !== null ? 'form avg' : 'no scores yet'} />
+            <StatCard icon={<BookmarkIcon />} label="Kicks Analyzed" value={seasonKicks.length} unit="this season" />
           </div>
 
           {/* Kicker attributes */}
           <div style={{ padding: '28px 20px 0' }}>
             <SectionHeading style={{ marginBottom: 0 }}>Kicker Attributes</SectionHeading>
-            <ProgressBar label="Accuracy" value={attrs.accuracy} />
+            <ProgressBar label="Form" value={attrs.form} />
             <ProgressBar label="Consistency" value={attrs.consistency} />
             <ProgressBar label="Technique" value={attrs.technique} />
           </div>
@@ -210,44 +216,18 @@ export default function Home() {
                 </button>
               }>Recent Activity</SectionHeading>
               <div style={{ padding: '0 20px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-                {recentKicks.map(k => {
-                  const sc = k.score
-                  const col = sc == null ? 'var(--text-tertiary)' : sc >= 80 ? 'var(--success)' : sc >= 65 ? 'var(--warning)' : 'var(--danger)'
-                  return (
-                    <div
-                      key={k.id}
-                      style={{
-                        background: 'rgba(15, 21, 27, 0.85)',
-                        border: '1px solid var(--border-strong)',
-                        borderRadius: 'var(--r-lg)',
-                        padding: '14px 16px',
-                        display: 'flex', alignItems: 'center', gap: 14,
-                      }}
-                    >
-                      <div className="pf-icon-tile">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/>
-                        </svg>
-                      </div>
-                      <div style={{ flex: 1 }}>
-                        <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--text)' }}>
-                          {k.kick_type}
-                        </div>
-                        <div style={{ fontSize: 14, color: 'var(--text-secondary)', marginTop: 2 }}>
-                          {k.distance} yd · {new Date(k.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-                        </div>
-                      </div>
-                      <div style={{ textAlign: 'right' }}>
-                        <div style={{ fontFamily: 'var(--font-num)', fontSize: 30, fontWeight: 800, color: col, lineHeight: 1 }}>
-                          {k.score ?? '—'}
-                        </div>
-                        <div style={{ fontSize: 11, color: 'var(--gold)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1.5, marginTop: 2 }}>
-                          score
-                        </div>
-                      </div>
-                    </div>
-                  )
-                })}
+                {recentKicks.map(k => (
+                  <RecentKickRow
+                    key={k.id}
+                    kick={k}
+                    style={{
+                      background: 'rgba(15, 21, 27, 0.85)',
+                      border: '1px solid var(--border-strong)',
+                      borderRadius: 'var(--r-lg)',
+                      padding: '14px 16px',
+                    }}
+                  />
+                ))}
               </div>
             </div>
           ) : (

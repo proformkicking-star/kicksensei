@@ -2,7 +2,8 @@
 import { useEffect, useState, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
-import { calcOVR, getTier, getAttributes, avgScore } from '@/lib/kicker'
+import { calcOVR, getTier, getAttributes, avgScore, bestScore } from '@/lib/kicker'
+import RecentKickRow from '@/components/RecentKickRow'
 import { BADGE_DEFS, TOTAL_BADGE_COUNT, CATEGORY_COLORS, SECRET_BADGE_ID, computeEarnedBadgeIds } from '@/lib/badges'
 import { computeEarnedBannerIds, computeEarnedTitleIds, getActiveBanner } from '@/lib/customization'
 import BadgeIcon from '@/components/BadgeIcon'
@@ -249,7 +250,7 @@ export default function Profile() {
       const { data: allProfiles } = await sb.from('profiles').select('id').eq('is_public', true)
       if (!allProfiles?.length) return
       const results = await Promise.all(allProfiles.map(async (p: any) => {
-        const { data: ks } = await sb.from('kicks').select('distance, score, kick_type').eq('user_id', p.id)
+        const { data: ks } = await sb.from('kicks').select('score, kick_type').eq('user_id', p.id)
         return { id: p.id, ovr: calcOVRFn(ks || []) }
       }))
       const sorted = results.sort((a, b) => b.ovr - a.ovr)
@@ -310,7 +311,7 @@ export default function Profile() {
   const ovr = calcOVR(kicks)
   const tier = getTier(ovr)
   const attrs = getAttributes(kicks)
-  const longest = kicks.length ? Math.max(...kicks.map(k => k.distance)) : 0
+  const bestForm = bestScore(kicks)
   const earnedBadgeIds = computeEarnedBadgeIds(kicks)
   const earnedCount = earnedBadgeIds.length
   const hasGoat = earnedCount >= TOTAL_BADGE_COUNT
@@ -325,8 +326,7 @@ export default function Profile() {
   const earnedBannerIds = computeEarnedBannerIds({ ovr, isTop3 })
   const earnedTitleIds  = computeEarnedTitleIds({ ovr, kickCount: kicks.length, isTop3, createdAt: user?.created_at })
   const activeBanner    = getActiveBanner(featuredBanner, earnedBannerIds)
-  const avgDist = kicks.length ? Math.round(kicks.reduce((s, k) => s + k.distance, 0) / kicks.length) : 0
-  const avgTech = avgScore(kicks, 0)
+  const avgForm = avgScore(kicks, null)
   const displayName = profile?.name || user?.email?.split('@')[0] || 'Kicker'
   const initials = displayName.slice(0, 2).toUpperCase()
   const recentKicks = kicks.slice(0, 3)
@@ -670,23 +670,23 @@ export default function Profile() {
             <div className="stat-icon">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
             </div>
-            <div className="stat-label">Longest</div>
-            <div className="stat-val">{longest ? `${longest}` : '—'}</div>
-            <div className="stat-sub">{longest ? 'yards' : 'no kicks yet'}</div>
+            <div className="stat-label">Best Form</div>
+            <div className="stat-val">{bestForm ?? '—'}</div>
+            <div className="stat-sub">{bestForm !== null ? 'form score' : 'no scores yet'}</div>
           </div>
           <div className="stat-card">
             <div className="stat-icon">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
             </div>
-            <div className="stat-label">Avg Dist</div>
-            <div className="stat-val">{avgDist ? `${avgDist}` : '—'}</div>
-            <div className="stat-sub">{avgDist ? 'yards avg' : 'no kicks yet'}</div>
+            <div className="stat-label">Avg Form</div>
+            <div className="stat-val">{avgForm ?? '—'}</div>
+            <div className="stat-sub">{avgForm !== null ? 'form avg' : 'no scores yet'}</div>
           </div>
           <div className="stat-card">
             <div className="stat-icon">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
             </div>
-            <div className="stat-label">Sessions</div>
+            <div className="stat-label">Kicks Analyzed</div>
             <div className="stat-val">{kicks.length}</div>
             <div className="stat-sub">total kicks</div>
           </div>
@@ -763,25 +763,9 @@ export default function Profile() {
         {recentKicks.length > 0 && (
           <>
             <div className="section-head" style={{ marginTop: 4 }}>Recent Activity</div>
-            {recentKicks.map(k => {
-              const sc = k.score
-              const color = sc == null ? 'var(--text-tertiary)' : sc >= 80 ? '#4ADE80' : sc >= 65 ? '#FCD34D' : '#F87171'
-              return (
-                <div key={k.id} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '14px 20px', borderBottom: '1px solid var(--border-strong)' }}>
-                  <div className="pf-icon-tile">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="6" width="15" height="12" rx="2"/><path d="M17 9l5-3v12l-5-3"/></svg>
-                  </div>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--text)' }}>{k.kick_type} · {k.distance} yd</div>
-                    <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 2 }}>{new Date(k.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</div>
-                  </div>
-                  <div style={{ textAlign: 'right' }}>
-                    <div style={{ fontFamily: 'var(--font-num)', fontSize: 30, fontWeight: 800, color, lineHeight: 1 }}>{k.score ?? '—'}</div>
-                    <div style={{ fontSize: 11, color: 'var(--gold)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1.5 }}>score</div>
-                  </div>
-                </div>
-              )
-            })}
+            {recentKicks.map(k => (
+              <RecentKickRow key={k.id} kick={k} style={{ padding: '14px 20px', borderBottom: '1px solid var(--border-strong)' }} />
+            ))}
             <div style={{ padding: '12px 20px' }}>
               <button onClick={() => router.push('/kicks')} className="btn-ghost" style={{ fontSize: 13 }}>View all kicks</button>
             </div>

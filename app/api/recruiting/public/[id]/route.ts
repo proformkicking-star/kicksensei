@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
-import { calcOVR, getTier, avgScore } from '@/lib/kicker'
+import { calcOVR, getTier, avgScore, bestDistance } from '@/lib/kicker'
 import { PAID_PLANS } from '@/lib/plans'
 
 export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
@@ -33,9 +33,10 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     const koKicks = ks.filter(k => k.kick_type === 'Kickoff')
     const puntKicks = ks.filter(k => k.kick_type === 'Punt')
 
-    const bestFG = fgKicks.length ? Math.max(...fgKicks.map(k => k.distance)) : null
-    const bestKO = koKicks.length ? Math.max(...koKicks.map(k => k.distance)) : null
-    const bestPunt = puntKicks.length ? Math.max(...puntKicks.map(k => k.distance)) : null
+    // Optional, self-reported: only distances the kicker entered.
+    const bestFG = bestDistance(fgKicks)
+    const bestKO = bestDistance(koKicks)
+    const bestPunt = bestDistance(puntKicks)
 
     const koWithHang = koKicks.filter(k => k.hang_time)
     const puntWithHang = puntKicks.filter(k => k.hang_time)

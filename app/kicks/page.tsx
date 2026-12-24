@@ -1,12 +1,12 @@
 'use client'
-import Glyph from '@/components/ui/Glyph'
 import { useEffect, useState, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import AppShell from '@/components/AppShell'
 import BadgeCelebration from '@/components/BadgeCelebration'
 import GoalpostOVR from '@/components/GoalpostOVR'
-import { getTier } from '@/lib/kicker'
+import { getTier, kickResultTag } from '@/lib/kicker'
+import KickTag from '@/components/KickTag'
 import { BADGE_DEFS, TOTAL_BADGE_COUNT, computeEarnedBadgeIds, getStoredBadgeIds, storeEarnedBadgeIds, type BadgeDef } from '@/lib/badges'
 import { PAID_PLANS } from '@/lib/plans'
 import { analysisVersion, breakdownDefs, breakdownItems, isBreakdownAnalysis } from '@/lib/breakdown'
@@ -248,11 +248,6 @@ export default function Kicks() {
                   }
                   <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to bottom, rgba(0,0,0,0.08) 0%, rgba(0,0,0,0) 25%, rgba(0,0,0,0.65) 65%, rgba(0,0,0,0.95) 100%)' }} />
 
-                  {/* OVR */}
-                  <div style={{ position: 'absolute', top: 8, right: 8, background: 'rgba(0,0,0,0.6)', borderRadius: 8, padding: '4px 8px', backdropFilter: 'blur(4px)' }}>
-                    <span style={{ fontFamily: 'var(--font-num)', fontSize: 22, fontWeight: 800, color: ovrColor, lineHeight: 1 }}>{ovr ?? '—'}</span>
-                  </div>
-
                   {/* Frame count badge */}
                   {frames.length > 0 && (
                     <div style={{ position: 'absolute', top: 8, left: 8, background: 'rgba(0,0,0,0.55)', borderRadius: 6, padding: '3px 7px', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', gap: 3 }}>
@@ -264,14 +259,14 @@ export default function Kicks() {
                   {/* Info */}
                   <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '10px 11px 12px' }}>
                     <div style={{ fontSize: 11, color: 'var(--gold)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1.5, marginBottom: 2 }}>{k.kick_type}</div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-                      <div style={{ fontFamily: 'var(--font-num)', fontSize: 30, fontWeight: 800, color: '#fff', lineHeight: 1 }}>{k.distance}<span style={{ fontFamily: 'var(--font-body)', fontSize: 13, fontWeight: 600, marginLeft: 3, color: 'var(--gold)' }}>yd</span></div>
-                      {k.result && (
-                        <span role="img" aria-label={k.result === 'made' ? 'Made' : 'Missed'} style={{ width: 18, height: 18, borderRadius: '50%', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: '#0A0A0F', background: k.result === 'made' ? 'var(--success)' : '#F87171' }}>
-                          <Glyph name={k.result === 'made' ? 'check' : 'x'} size={11} strokeWidth={3.5} />
-                        </span>
-                      )}
+                    {/* Form score leads; the optional result is a small tag */}
+                    <div style={{ display: 'flex', alignItems: 'baseline', gap: 5 }}>
+                      <div style={{ fontFamily: 'var(--font-num)', fontSize: 30, fontWeight: 800, color: ovrColor, lineHeight: 1 }}>{ovr ?? '—'}</div>
+                      <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 1.5 }}>{ovr === null ? 'Unscored' : 'Form'}</span>
                     </div>
+                    {kickResultTag(k) && (
+                      <div style={{ fontSize: 11, fontWeight: 600, color: 'rgba(255,255,255,0.75)', marginTop: 4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{kickResultTag(k)}</div>
+                    )}
                     <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.7)', marginTop: 4 }}>{fmtDate(k.created_at)}</div>
                   </div>
 
@@ -312,7 +307,7 @@ export default function Kicks() {
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
               </button>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)', lineHeight: 1.1 }}>{selectedKick.kick_type} · {selectedKick.distance} yd</div>
+                <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)', lineHeight: 1.1 }}>{selectedKick.kick_type}</div>
                 <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{fmtDate(selectedKick.created_at)}</div>
               </div>
               <button
@@ -418,8 +413,8 @@ export default function Kicks() {
                 ? <GoalpostOVR ovr={selectedKick.analysis?.ovr ?? selectedKick.score} tier={getTier(selectedKick.analysis?.ovr ?? selectedKick.score)} size="lg" />
                 : <div style={{ fontSize: 13, color: 'var(--text-tertiary)', maxWidth: 180, lineHeight: 1.5 }}>Unscored: no video. Doesn&apos;t count toward OVR.</div>}
               <div style={{ textAlign: 'right' }}>
-                <div style={{ fontFamily: 'var(--font-num)', fontSize: 32, fontWeight: 800, color: 'var(--text)', letterSpacing: -0.5 }}>{selectedKick.distance} yd</div>
-                <div style={{ fontSize: 13, color: 'var(--text-secondary)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 2, marginTop: 4 }}>{selectedKick.kick_type}</div>
+                <div style={{ fontSize: 13, color: 'var(--text-secondary)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 2 }}>{selectedKick.kick_type}</div>
+                <KickTag kick={selectedKick} style={{ marginTop: 8 }} />
               </div>
             </div>
 
@@ -516,8 +511,8 @@ export default function Kicks() {
                   {[k1, k2].map((k: any, i: number) => (
                     <div key={i} style={{ background: 'var(--surface-1)', border: '1px solid var(--primary-border)', borderRadius: 14, padding: '14px 12px' }}>
                       <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text)', marginBottom: 6 }}>{k.kick_type}</div>
-                      <div style={{ fontSize: 22, fontWeight: 900, color: 'var(--primary)', letterSpacing: -0.5, lineHeight: 1 }}>{k.distance}<span style={{ fontSize: 10, fontWeight: 600, marginLeft: 2 }}>yds</span></div>
-                      <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)', marginTop: 4 }}>{k.score ?? '—'}<span style={{ fontSize: 10, color: 'var(--text-tertiary)' }}>/100</span></div>
+                      <div style={{ fontSize: 22, fontWeight: 900, color: 'var(--primary)', letterSpacing: -0.5, lineHeight: 1 }}>{k.score ?? '—'}<span style={{ fontSize: 10, fontWeight: 600, marginLeft: 3, color: 'var(--text-tertiary)' }}>{k.score == null ? 'unscored' : 'form'}</span></div>
+                      {kickResultTag(k) && <div style={{ fontSize: 11, color: 'var(--text-secondary)', marginTop: 4 }}>{kickResultTag(k)}</div>}
                       <div style={{ fontSize: 10, color: 'var(--text-tertiary)', marginTop: 6 }}>{fmtDate(k.created_at)}</div>
                     </div>
                   ))}

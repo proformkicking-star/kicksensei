@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase'
 import AppShell from '@/components/AppShell'
 import ChatSidebar, { type Conversation } from '@/components/ChatSidebar'
 import { PAID_PLANS } from '@/lib/plans'
+import { kickResultTag } from '@/lib/kicker'
 
 type Message = { role: 'user' | 'assistant'; content: string }
 type View = 'chat' | 'recovery'
@@ -109,7 +110,7 @@ export default function CoachChat() {
 
       const [{ data: prof }, { data: kicks }] = await Promise.all([
         sb.from('profiles').select('plan, name, goal_improve, goal_blocker, goal_outcome').eq('id', uid).maybeSingle(),
-        sb.from('kicks').select('kick_type, distance, score, analysis, created_at').eq('user_id', uid).order('created_at', { ascending: false }).limit(20),
+        sb.from('kicks').select('kick_type, distance, result, hang_time, score, analysis, created_at').eq('user_id', uid).order('created_at', { ascending: false }).limit(20),
       ])
 
       const userPlan = prof?.plan || 'free'
@@ -118,7 +119,6 @@ export default function CoachChat() {
       if (kicks?.length) {
         setConsecutiveKickDays(getConsecutiveKickDays(kicks))
         const kickCount = kicks.length
-        const avgDistance = Math.round(kicks.reduce((s: number, k: any) => s + k.distance, 0) / kickCount)
         const typeCounts: Record<string, number> = {}
         kicks.forEach((k: any) => { typeCounts[k.kick_type] = (typeCounts[k.kick_type] || 0) + 1 })
         const topKickType = Object.entries(typeCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || null
@@ -130,10 +130,10 @@ export default function CoachChat() {
           goal_blocker: prof?.goal_blocker,
           goal_outcome: prof?.goal_outcome,
           kickCount,
-          avgDistance,
           topKickType,
           weaknesses: Array.from(weakSet).slice(0, 4),
-          recentKicks: kicks.slice(0, 5).map((k: any) => ({ kick_type: k.kick_type, distance: k.distance, score: k.score })),
+          // Form score first; the optional result only if the kicker entered one.
+          recentKicks: kicks.slice(0, 5).map((k: any) => ({ kick_type: k.kick_type, score: k.score, result: kickResultTag(k) || null })),
         })
       } else if (prof) {
         setUserContext({ name: prof.name, goal_improve: prof.goal_improve, goal_blocker: prof.goal_blocker, goal_outcome: prof.goal_outcome })

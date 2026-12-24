@@ -11,7 +11,7 @@ import {
 import BadgeCelebration from '@/components/BadgeCelebration'
 import AppShell from '@/components/AppShell'
 import GoalpostOVR from '@/components/GoalpostOVR'
-import { getTier } from '@/lib/kicker'
+import { getTier, kickResultTag } from '@/lib/kicker'
 import { PAID_PLANS } from '@/lib/plans'
 import { MOMENTS, MOMENT_DESCRIPTIONS, VIEWS, VIEW_LABEL, type View } from '@/lib/checks'
 import { isBreakdownAnalysis, type BreakdownAnalysis } from '@/lib/breakdown'
@@ -73,8 +73,9 @@ export default function Analyze() {
 
   // Form fields
   const [kickType, setKickType] = useState('Field goal')
-  const [distance, setDistance] = useState(45)
-  const [hangTime, setHangTime] = useState(4.0)
+  // Optional result details: blank by default, never sent to the AI, never scored.
+  const [distance, setDistance] = useState('')
+  const [hangTime, setHangTime] = useState('')
   const [kickResult, setKickResult] = useState<'made' | 'missed' | null>(null)
   // "Filmed from" of the current clip: the only source of camera-view information for the analysis.
   const [clipView, setClipView] = useState<View | null>(null)
@@ -157,6 +158,12 @@ export default function Analyze() {
   const sb = createClient()
   const showHangTime = kickType === 'Kickoff' || kickType === 'Punt'
   const maxDistance = kickType === 'Kickoff' ? 100 : kickType === 'Punt' ? 90 : 75
+  const showMadeMissed = kickType === 'Field goal'
+  // Parsed optional details: null when blank or out of range.
+  const distanceYd = (() => { const n = Math.round(Number(distance)); return distance.trim() && n >= 1 && n <= maxDistance ? n : null })()
+  const hangSec = (() => { const n = Math.round(Number(hangTime) * 10) / 10; return showHangTime && hangTime.trim() && n > 0 && n <= 10 ? n : null })()
+  const resultEntered = showMadeMissed ? kickResult : null
+  const resultTag = kickResultTag({ distance: distanceYd, hang_time: hangSec, result: resultEntered })
   const isPro = PAID_PLANS.includes(profile?.plan || '')
 
   // Start loading body tracking as soon as a Pro kicker picks a clip: the model (about 9 MB)
@@ -586,9 +593,9 @@ export default function Analyze() {
     let s = 0
     const interval = setInterval(() => { s++; setLoadStep(s); if (s >= STEPS.length) clearInterval(interval) }, 900)
 
-    const body: any = { kickType, distance }
-    if (showHangTime) body.hangTime = hangTime
-    if (kickResult) body.kickResult = kickResult
+    // Only the kick type goes with the frames. Distance is logged server-side for reference;
+    // made/missed and hang time aren't sent at all.
+    const body: any = { kickType, distance: distanceYd }
     if (kickType !== 'Punt' && teeHeight !== null) {
       body.teeHeightIn = teeHeight
       try { localStorage.setItem(TEE_KEY, String(teeHeight)) } catch {}
@@ -669,8 +676,9 @@ export default function Analyze() {
 
           const { data: inserted, error: insertError } = await insertKick(sb, {
             id: kickId,
-            user_id: userId, kick_type: kickType, distance, score: data.score ?? null, analysis: data,
-            result: kickResult,
+            user_id: userId, kick_type: kickType, distance: distanceYd, score: data.score ?? null, analysis: data,
+            result: resultEntered,
+            ...(hangSec !== null ? { hang_time: hangSec } : {}),
             ...(videoUrl ? { video_url: videoUrl } : {}),
           }, data)
           if (insertError || !inserted?.id) {
@@ -708,7 +716,7 @@ export default function Analyze() {
   async function checkBadgesAfterSave() {
     if (!userId) return
     try {
-      const { data: allKicks } = await sb.from('kicks').select('distance, score, kick_type').eq('user_id', userId)
+      const { data: allKicks } = await sb.from('kicks').select('score, kick_type').eq('user_id', userId)
       if (!allKicks?.length) return
       const earned = computeEarnedBadgeIds(allKicks)
       const prev = getStoredBadgeIds(userId)
@@ -808,7 +816,7 @@ export default function Analyze() {
     setRevealedCount(0); setTechRevealed(0); setCopiedShare(false)
     setSavedKickId(null); setPhaseCaptures(Array(N_PHASES).fill(null)); setActivePhase(0)
     setSlideshowIndex(0); setFrameTimeDisplay(0); setExpandedUpgrade(null); setAnalyzeError(null)
-    setKickResult(null); setClipView(null); setResultCaptures([]); setBall(null)
+    setKickResult(null); setDistance(''); setHangTime(''); setClipView(null); setResultCaptures([]); setBall(null)
     if (firstClip) URL.revokeObjectURL(firstClip.objectUrl)
     setFirstClip(null)
     attrAnimStarted.current = false; techAnimStarted.current = false
@@ -821,7 +829,7 @@ export default function Analyze() {
 
   // Video analysis (Pro + video) needs to know where the clip was filmed from.
   const needsAngles = isPro && !!videoFile
-  const canSubmit = !!kickResult && (!needsAngles || clipView !== null)
+  const canSubmit = !needsAngles || clipView !== null
   const resultV2: BreakdownAnalysis | null = isBreakdownAnalysis(result) ? result : null
   const resultOvr: number | null = typeof (result?.ovr ?? result?.score) === 'number' ? (result.ovr ?? result.score) : null
 
@@ -992,48 +1000,6 @@ export default function Analyze() {
             </div>
           )}
 
-          {/* Made / Missed */}
-          <div style={{ padding: '16px 20px 4px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5 }}>Result</div>
-              {!kickResult && <span style={{ fontSize: 10, color: '#F87171', fontWeight: 700, background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: 'var(--r-full)', padding: '2px 8px' }}>Required</span>}
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-              {(['made', 'missed'] as const).map(r => {
-                const isSelected = kickResult === r
-                const isMade = r === 'made'
-                return (
-                  <button
-                    key={r}
-                    onClick={() => setKickResult(r)}
-                    style={{
-                      padding: '18px 10px',
-                      minHeight: 64,
-                      background: isSelected ? (isMade ? 'rgba(74,222,128,0.1)' : 'rgba(239,68,68,0.09)') : 'var(--surface-1)',
-                      border: `2px solid ${isSelected ? (isMade ? '#4ADE80' : '#F87171') : 'var(--border)'}`,
-                      borderRadius: 16,
-                      cursor: 'pointer',
-                      fontFamily: 'var(--font-display)',
-                      fontSize: 17,
-                      fontWeight: 800,
-                      color: isSelected ? (isMade ? '#4ADE80' : '#F87171') : 'var(--text-secondary)',
-                      display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
-                      transition: 'border-color 0.15s, color 0.15s, background 0.15s',
-                      animation: isSelected ? (isMade ? 'madeGlow 2s ease-in-out infinite' : 'missedGlow 2s ease-in-out infinite') : 'none',
-                      letterSpacing: 0.5,
-                    }}
-                  >
-                    {isMade
-                      ? <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="8 12 11 15 16 9"/></svg>
-                      : <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
-                    }
-                    {isMade ? 'MADE' : 'MISSED'}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-
           {/* Kick Type */}
           <div style={{ padding: '16px 20px 4px' }}>
             <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5, marginBottom: 10 }}>Kick Type</div>
@@ -1048,7 +1014,7 @@ export default function Analyze() {
                 return (
                   <button
                     key={type}
-                    onClick={() => { setKickType(type); setDistance(type === 'Kickoff' ? 55 : type === 'Punt' ? 45 : 40) }}
+                    onClick={() => setKickType(type)}
                     style={{
                       padding: '16px 8px',
                       background: isSelected ? 'rgba(27,165,168,0.1)' : 'var(--surface-1)',
@@ -1068,41 +1034,63 @@ export default function Analyze() {
             </div>
           </div>
 
-          {/* Distance */}
+          {/* Optional result: never sent to the AI and never part of any score */}
           <div style={{ padding: '16px 20px 4px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 12 }}>
-              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5 }}>{kickType === 'Punt' ? 'Gross Distance' : 'Distance'}</div>
-              <div style={{ fontFamily: 'var(--font-mono)', fontSize: 40, fontWeight: 900, color: '#fff', letterSpacing: -1.5, lineHeight: 1 }}>{distance}<span style={{ fontSize: 18, fontWeight: 600, color: 'var(--text-secondary)', marginLeft: 3 }}>yd</span></div>
+            <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5 }}>Optional: add your result</div>
+            <div style={{ fontSize: 13, color: 'var(--text-tertiary)', margin: '4px 0 12px', lineHeight: 1.4 }}>
+              For your records only. Your score comes from your form, so you can leave these blank.
             </div>
-            <input
-              type="range"
-              min={10}
-              max={maxDistance}
-              step={1}
-              value={distance}
-              onChange={e => setDistance(Number(e.target.value))}
-              className="ks-range"
-              style={{ backgroundImage: `linear-gradient(to right, #1BA5A8 0%, #1BA5A8 ${((distance - 10) / (maxDistance - 10)) * 100}%, #1C1C26 ${((distance - 10) / (maxDistance - 10)) * 100}%, #1C1C26 100%)` }}
-            />
-          </div>
-
-          {/* Hang Time — slides in/out */}
-          <div style={{ overflow: 'hidden', maxHeight: showHangTime ? '120px' : '0px', opacity: showHangTime ? 1 : 0, transition: 'max-height 0.35s cubic-bezier(0.4,0,0.2,1), opacity 0.25s ease' }}>
-            <div style={{ padding: '16px 20px 4px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 12 }}>
-                <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5 }}>Hang Time</div>
-                <div style={{ fontFamily: 'var(--font-mono)', fontSize: 40, fontWeight: 900, color: '#fff', letterSpacing: -1.5, lineHeight: 1 }}>{hangTime.toFixed(1)}<span style={{ fontSize: 18, fontWeight: 600, color: 'var(--text-secondary)', marginLeft: 3 }}>s</span></div>
-              </div>
-              <input
-                type="range"
-                min={2.0}
-                max={6.0}
-                step={0.1}
-                value={hangTime}
-                onChange={e => setHangTime(Number(e.target.value))}
-                className="ks-range"
-                style={{ backgroundImage: `linear-gradient(to right, #1BA5A8 0%, #1BA5A8 ${((hangTime - 2) / 4) * 100}%, #1C1C26 ${((hangTime - 2) / 4) * 100}%, #1C1C26 100%)` }}
-              />
+            {showMadeMissed && (<div style={{ marginBottom: 14 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+              {(['made', 'missed'] as const).map(r => {
+                const isSelected = kickResult === r
+                const isMade = r === 'made'
+                return (
+                  <button
+                    key={r}
+                    onClick={() => setKickResult(isSelected ? null : r)}
+                    aria-pressed={isSelected}
+                    style={{
+                      padding: '12px 10px',
+                      minHeight: 48,
+                      background: isSelected ? (isMade ? 'rgba(74,222,128,0.1)' : 'rgba(239,68,68,0.09)') : 'var(--surface-1)',
+                      border: `2px solid ${isSelected ? (isMade ? '#4ADE80' : '#F87171') : 'var(--border)'}`,
+                      borderRadius: 16,
+                      cursor: 'pointer',
+                      fontFamily: 'var(--font-display)',
+                      fontSize: 15,
+                      fontWeight: 800,
+                      color: isSelected ? (isMade ? '#4ADE80' : '#F87171') : 'var(--text-secondary)',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
+                      transition: 'border-color 0.15s, color 0.15s, background 0.15s',
+                      animation: isSelected ? (isMade ? 'madeGlow 2s ease-in-out infinite' : 'missedGlow 2s ease-in-out infinite') : 'none',
+                      letterSpacing: 0.5,
+                    }}
+                  >
+                    {isMade
+                      ? <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="8 12 11 15 16 9"/></svg>
+                      : <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+                    }
+                    {isMade ? 'MADE' : 'MISSED'}
+                  </button>
+                )
+              })}
+            </div>
+            </div>)}
+            <div style={{ display: 'grid', gridTemplateColumns: showHangTime ? '1fr 1fr' : '1fr', gap: 10 }}>
+              <label style={{ display: 'block' }}>
+                <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: 1.5, marginBottom: 6 }}>{kickType === 'Punt' ? 'Gross distance' : 'Distance'} (yd)</div>
+                <input className="input" type="number" inputMode="numeric" min={1} max={maxDistance} step={1}
+                  placeholder={kickType === 'Kickoff' ? 'e.g. 60' : kickType === 'Punt' ? 'e.g. 45' : 'e.g. 40'}
+                  value={distance} onChange={e => setDistance(e.target.value)} />
+              </label>
+              {showHangTime && (
+                <label style={{ display: 'block' }}>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: 1.5, marginBottom: 6 }}>Hang time (s)</div>
+                  <input className="input" type="number" inputMode="decimal" min={0.1} max={10} step={0.1}
+                    placeholder="e.g. 4.2" value={hangTime} onChange={e => setHangTime(e.target.value)} />
+                </label>
+              )}
             </div>
           </div>
 
@@ -1207,9 +1195,7 @@ export default function Analyze() {
                 )}
               </span>
             </button>
-            {!kickResult ? (
-              <div style={{ textAlign: 'center', fontSize: 12, color: 'var(--text-tertiary)', marginTop: 8 }}>Select Made or Missed to continue</div>
-            ) : needsAngles && clipView === null ? (
+            {needsAngles && clipView === null ? (
               <div style={{ textAlign: 'center', fontSize: 12, color: 'var(--text-tertiary)', marginTop: 8 }}>Choose where the clip was filmed from to continue</div>
             ) : null}
           </div>
@@ -1551,11 +1537,11 @@ export default function Analyze() {
           {/* Phase 1: Tier badge */}
           <div style={{ padding: '28px 20px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', opacity: revealPhase >= 1 ? 1 : 0, transform: revealPhase >= 1 ? 'none' : 'translateY(-8px)', transition: 'opacity 0.4s ease, transform 0.4s ease', animation: revealPhase === 1 ? 'badgeIn 0.6s cubic-bezier(0.34,1.56,0.64,1) forwards' : 'none' }}>
             <div>
-              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5, marginBottom: 4 }}>{kickType} · {distance} yd{showHangTime ? ` · ${hangTime.toFixed(1)}s` : ''}</div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5, marginBottom: 4 }}>{kickType}{resultTag ? ` · ${resultTag}` : ''}</div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 <div style={{ fontFamily: 'var(--font-display)', fontSize: 32, fontWeight: 900, color: 'var(--text)', lineHeight: 1.05 }}>{resultOvr === null ? 'Unscored' : getTier(resultOvr)}</div>
-                {kickResult && (
-                  kickResult === 'made'
+                {resultEntered && (
+                  resultEntered === 'made'
                     ? <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4ADE80" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="8 12 11 15 16 9"/></svg>
                     : <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F87171" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
                 )}
@@ -1577,7 +1563,7 @@ export default function Analyze() {
                 {resultOvr ?? '—'}
               </div>
               <div style={{ paddingBottom: 10 }}>
-                <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5 }}>OVR</div>
+                <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5 }}>Form score</div>
               </div>
             </div>
             {resultV2?.noVideo && (
@@ -1788,8 +1774,8 @@ export default function Analyze() {
             {saved && (
               <button
                 onClick={() => {
-                  const scorePart = resultOvr === null ? '' : ` — OVR ${resultOvr} (${getTier(resultOvr)})`
-                  const text = `${kickResult === 'made' ? 'Made: ' : kickResult === 'missed' ? 'Missed: ' : ''}${distance} yd ${kickType}${scorePart} | ProForm AI Lab`
+                  const scorePart = resultOvr === null ? ' (not scored)' : `: Form ${resultOvr} (${getTier(resultOvr)})`
+                  const text = `${kickType}${scorePart}${resultTag ? ` · ${resultTag}` : ''} | ProForm AI Lab`
                   navigator.clipboard.writeText(text).then(() => { setCopiedShare(true); setTimeout(() => setCopiedShare(false), 2500) }).catch(() => {})
                 }}
                 style={{ width: '100%', padding: '14px', background: 'var(--surface-1)', border: '1px solid var(--border-strong)', borderRadius: 'var(--r-lg)', fontSize: 14, fontWeight: 700, color: copiedShare ? '#4ADE80' : 'var(--text)', cursor: 'pointer', fontFamily: 'var(--font-display)', marginBottom: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, transition: 'color 0.2s, border-color 0.2s', borderColor: copiedShare ? 'rgba(74,222,128,0.4)' : 'var(--border)' }}

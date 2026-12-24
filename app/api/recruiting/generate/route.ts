@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
-import { calcOVR, avgScore as avgKickScore } from '@/lib/kicker'
+import { calcOVR, avgScore as avgKickScore, bestDistance } from '@/lib/kicker'
 import { PAID_PLANS } from '@/lib/plans'
 
 
@@ -11,9 +11,10 @@ function buildStats(kicks: any[], profile: any) {
   const koKicks = kicks.filter(k => k.kick_type === 'Kickoff')
   const puntKicks = kicks.filter(k => k.kick_type === 'Punt')
 
-  const bestFG = fgKicks.length ? Math.max(...fgKicks.map(k => k.distance)) : null
-  const bestKO = koKicks.length ? Math.max(...koKicks.map(k => k.distance)) : null
-  const bestPunt = puntKicks.length ? Math.max(...puntKicks.map(k => k.distance)) : null
+  // Optional, self-reported details: only distances the kicker entered. Never part of OVR.
+  const bestFG = bestDistance(fgKicks)
+  const bestKO = bestDistance(koKicks)
+  const bestPunt = bestDistance(puntKicks)
 
   const avgKOHang = koKicks.filter(k => k.hang_time).length
     ? Math.round(koKicks.filter(k => k.hang_time).reduce((s, k) => s + parseFloat(k.hang_time), 0) / koKicks.filter(k => k.hang_time).length * 10) / 10
@@ -47,15 +48,15 @@ function buildStats(kicks: any[], profile: any) {
   } else if (ovr >= 80) {
     divisionRecommendation = 'D1 FCS and D2 programs'
     nextDivision = 'D1 FBS'
-    ovrGap = `Raise your OVR to 90+ (currently ${ovr}) for D1 FBS consideration. Focus on adding distance and consistency.`
+    ovrGap = `Raise your OVR to 90+ (currently ${ovr}) for D1 FBS consideration. Focus on cleaning up your form checks and repeating them every rep.`
   } else if (ovr >= 70) {
     divisionRecommendation = 'D2 and D3 programs'
     nextDivision = 'D1 FCS'
-    ovrGap = `Raise your OVR to 80+ (currently ${ovr}) for D1 FCS consideration. Key gap: consistency and distance.`
+    ovrGap = `Raise your OVR to 80+ (currently ${ovr}) for D1 FCS consideration. Key gap: consistent form across every rep.`
   } else if (ovr >= 60) {
     divisionRecommendation = 'D3, NAIA, and JUCO programs'
     nextDivision = 'D2'
-    ovrGap = `Raise your OVR to 70+ (currently ${ovr}) for D2 consideration. Focus on technique and adding yards.`
+    ovrGap = `Raise your OVR to 70+ (currently ${ovr}) for D2 consideration. Focus on your Top Fix from each analysis.`
   } else {
     divisionRecommendation = 'JUCO and development programs'
     nextDivision = 'D3/NAIA'
@@ -93,8 +94,9 @@ Athlete profile:
 - Position: ${stats.dominantPosition}
 - Goal: ${stats.goalOutcome || 'not specified'}
 - Total kicks logged: ${stats.kickCount}
-- Average technique score: ${stats.avgScore}/100
-- Current OVR: ${stats.ovr}
+- Average form score: ${stats.avgScore}/100
+- Current OVR: ${stats.ovr} (based only on the AI evaluation of the athlete's form; distances and makes never count)
+Optional, self-reported details (may be blank; never use them to judge or change the OVR):
 - Best field goal: ${stats.bestFG ? `${stats.bestFG} yards` : 'not logged'}
 - Best kickoff: ${stats.bestKO ? `${stats.bestKO} yards` : 'not logged'}
 - Best punt: ${stats.bestPunt ? `${stats.bestPunt} yards` : 'not logged'}
@@ -109,7 +111,7 @@ OVR-based division targets (these are estimates, not guarantees):
 - OVR 60-69: Target D3, NAIA, and JUCO programs
 - OVR below 60: Focus on JUCO and development programs
 
-College recruiting benchmarks (approximate minimums):
+College recruiting benchmarks (approximate minimums; compare only against distances the athlete actually logged):
 - D1 FBS: 55+ FG, 65+ KO with 4.0s+ hang, OVR 90+
 - D1 FCS: 50+ FG, 62+ KO with 3.8s+ hang, OVR 85+
 - D2: 47+ FG, 58+ KO with 3.6s+ hang, OVR 78+
@@ -127,18 +129,18 @@ Respond with ONLY this JSON, no markdown:
   "divisionRecommendation": "${stats.divisionRecommendation}",
   "summary": "<2-3 sentences. Must start with: 'Based on your current OVR of ${stats.ovr}, we recommend starting your outreach with ${stats.divisionRecommendation}.' Then explain why and what to focus on.>",
   "strengths": ["<recruiting strength 1>", "<recruiting strength 2>"],
-  "specificGap": "<one concrete sentence: what single metric they need to hit and by how much to reach the next level — use real numbers from the athlete's stats>",
+  "specificGap": "<one concrete sentence: how far their OVR (form) needs to rise to reach the next level, using real numbers from the athlete's stats>",
   "outreachChecklist": [
-    "Include your current OVR (${stats.ovr}) and best distances in every message",
+    "Include your form-based OVR (${stats.ovr}) in every message, plus your best distances if you've logged them",
     "Link to your ProForm AI Lab recruiting profile (shows live stats)",
-    "${stats.bestFG ? `Highlight your ${stats.bestFG}-yard best field goal specifically` : 'Log and share your best field goal distance'}",
-    "${stats.bestKO ? `Mention your ${stats.bestKO}-yard kickoff with hang time` : 'Track kickoff distance and hang time'}",
+    "Share your AI form breakdown: your strongest checks and the Top Fix you're working on",
+    "${stats.bestFG ? `Mention your ${stats.bestFG}-yard best field goal` : stats.bestKO ? `Mention your ${stats.bestKO}-yard kickoff${stats.avgKOHang ? ` and ${stats.avgKOHang}s hang time` : ''}` : 'Optional: add your results (distance, hang time) when you log kicks, so coaches can see them'}",
     "Include graduation year and academic information",
     "Attach or link a highlight reel (2-3 min max, best kicks first)",
     "State your academic GPA if 3.0+ — coaches care about eligibility",
     "Keep the message under 200 words — coaches skim quickly"
   ],
-  "disclaimer": "These are estimates based on measurable stats only (not a guarantee of recruiting interest). Intangibles like film quality, academics, work ethic, and camp performance also significantly affect recruiting outcomes."
+  "disclaimer": "These are estimates based on your AI form analysis and any results you logged (not a guarantee of recruiting interest). Intangibles like film quality, academics, work ethic, and camp performance also significantly affect recruiting outcomes."
 }`
 
   const res = await fetch('https://api.anthropic.com/v1/messages', {

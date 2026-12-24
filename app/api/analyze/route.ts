@@ -105,7 +105,7 @@ async function saveReview(review: AnalysisReview, ctx: { userId: string | null; 
   try {
     const { error } = await sbService().from('analysis_reviews').insert({
       id, user_id: ctx.userId, kick_type: typeof ctx.kickType === 'string' ? ctx.kickType : null,
-      distance: Number.isFinite(Number(ctx.distance)) ? Number(ctx.distance) : null,
+      distance: ctx.distance != null && Number.isFinite(Number(ctx.distance)) ? Number(ctx.distance) : null,
       views: Array.isArray(ctx.views) ? ctx.views : null, runs: review.runs, borderline: review.borderline,
     })
     if (!error) return id
@@ -134,7 +134,9 @@ async function toResponse(result: AIResult<any>, videoAnalyzed: boolean, ctx: { 
 // ─── Main handler ─────────────────────────────────────────────────────────────
 export async function POST(req: NextRequest) {
   try {
-    const { kickType, distance, hangTime, phasedFrames, kickResult, teeHeightIn, pose } = await req.json()
+    // distance is optional context for logs and the review table only; it, made/missed and
+    // hang time are never passed to the AI and never affect any score.
+    const { kickType, distance, phasedFrames, teeHeightIn, pose } = await req.json()
 
     const apiKey = process.env.ANTHROPIC_API_KEY
     if (!apiKey) {
@@ -179,13 +181,12 @@ export async function POST(req: NextRequest) {
     // Plant skip: measured from the side Contact and Plant Skip frames, only with a still camera.
     const sideSkip = hasPhaseFrames && phasedFrames.find((f: any) => f?.phase === 'Plant Skip' && cleanView(f?.view) === 'side')
     if (hasSideContact && sideSkip && sideSkip.cameraMoved !== true) inputs.plantSkip = skipFromBody(pose, inputs)
-    const hang = hangTime ?? null
     if (isPaid && hasPhaseFrames) {
-      const r = await visionAnalysisWithPhases(kickType, distance, hang, phasedFrames, apiKey, inputs, kickResult)
+      const r = await visionAnalysisWithPhases(kickType, phasedFrames, apiKey, inputs)
       if (r) return toResponse(r, true, { userId, kickType, distance })
     }
     // No usable frames (or free plan): text-only analysis
-    return toResponse(await textOnlyAnalysis(kickType, distance, hang, apiKey, inputs, kickResult), false, { userId, kickType, distance })
+    return toResponse(await textOnlyAnalysis(kickType, apiKey, inputs), false, { userId, kickType, distance })
   } catch (err: any) {
     console.error(JSON.stringify({ event: 'analyze_unhandled_error', error: err?.message, stack: err?.stack?.slice(0, 1000) }))
     return NextResponse.json({ error: 'Analysis failed. Please try again.' }, { status: 500 })
