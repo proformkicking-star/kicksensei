@@ -7,28 +7,12 @@ import BadgeCelebration from '@/components/BadgeCelebration'
 import GoalpostOVR from '@/components/GoalpostOVR'
 import { getTier, kickResultTag } from '@/lib/kicker'
 import KickTag from '@/components/KickTag'
+import KickThumb from '@/components/KickThumb'
+import { THUMB_PHASES } from '@/lib/thumbnail'
 import { BADGE_DEFS, TOTAL_BADGE_COUNT, computeEarnedBadgeIds, getStoredBadgeIds, storeEarnedBadgeIds, type BadgeDef } from '@/lib/badges'
 import { PAID_PLANS } from '@/lib/plans'
 import { analysisVersion, breakdownDefs, breakdownItems, isBreakdownAnalysis } from '@/lib/breakdown'
 import { AttributeChips, AttributeCards, UnlockTips } from '@/components/AttributeBreakdown'
-
-// Lazy video thumbnail — lets the browser show the native first-frame poster, no canvas/CORS needed
-function GalleryThumb({ url }: { url: string }) {
-  const ref = useRef<HTMLDivElement>(null)
-  const [show, setShow] = useState(false)
-
-  useEffect(() => {
-    const el = ref.current; if (!el) return
-    const obs = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setShow(true); obs.disconnect() } }, { rootMargin: '200px' })
-    obs.observe(el); return () => obs.disconnect()
-  }, [])
-
-  return (
-    <div ref={ref} style={{ position: 'absolute', inset: 0, background: '#111' }}>
-      {show && <video src={url} preload="metadata" muted playsInline style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
-    </div>
-  )
-}
 
 function RatingPill({ rating, label }: { rating: string; label?: string }) {
   const map: Record<string, [string, string, string]> = {
@@ -228,7 +212,8 @@ export default function Kicks() {
             {visibleKicks.map(k => {
               const isSelected = selectedForCompare.includes(k.id)
               const frames = frameAnalyses[k.id] || []
-              const firstThumb = frames.find((f: any) => f.thumbnail_data_url)?.thumbnail_data_url
+              // Until a kick has a saved thumbnail, use its saved Contact (or Backswing Top) frame.
+              const firstThumb = THUMB_PHASES.map(p => frames.find((f: any) => f.thumbnail_data_url && String(f.phase_name).startsWith(p))).find(Boolean)?.thumbnail_data_url
               const ovrRaw = k.analysis?.ovr ?? k.score
               const ovr = typeof ovrRaw === 'number' ? ovrRaw : null
               const ovrColor = ovr === null ? 'rgba(255,255,255,0.5)' : ovr >= 88 ? '#FBBF24' : ovr >= 75 ? '#4ADE80' : ovr >= 60 ? '#60A5FA' : '#F87171'
@@ -238,14 +223,8 @@ export default function Kicks() {
                   onClick={() => openKick(k)}
                   style={{ position: 'relative', aspectRatio: '4/5', borderRadius: 'var(--r-lg)', overflow: 'hidden', border: `2px solid ${isSelected ? 'var(--gold)' : 'var(--border-strong)'}`, padding: 0, background: '#0c0c0c', cursor: 'pointer', display: 'block', width: '100%' }}
                 >
-                  {firstThumb
-                    ? <img src={firstThumb} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
-                    : k.video_url
-                    ? <GalleryThumb url={k.video_url} />
-                    : <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(135deg, #111 0%, #1a1a2e 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
-                      </div>
-                  }
+                  {/* Thumbnail from the kick's own video, or a kick type placeholder */}
+                  <KickThumb kick={k} fallbackSrc={firstThumb} />
                   <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to bottom, rgba(0,0,0,0.08) 0%, rgba(0,0,0,0) 25%, rgba(0,0,0,0.65) 65%, rgba(0,0,0,0.95) 100%)' }} />
 
                   {/* Frame count badge */}

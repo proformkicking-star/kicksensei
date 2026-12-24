@@ -1,4 +1,5 @@
 import KickTag, { formScoreColor } from './KickTag'
+import KickThumb from './KickThumb'
 
 /** One kick in Recent Activity: the form score leads; the optional result is a small tag. */
 export default function RecentKickRow({ kick, style }: { kick: any; style?: React.CSSProperties }) {
@@ -19,6 +20,10 @@ export default function RecentKickRow({ kick, style }: { kick: any; style?: Reac
           </span>
           <KickTag kick={kick} />
         </div>
+      </div>
+      {/* The kick's thumbnail, or its kick type icon */}
+      <div style={{ position: 'relative', width: 56, height: 56, borderRadius: 12, overflow: 'hidden', flexShrink: 0, border: '1px solid var(--border-strong)' }}>
+        <KickThumb kick={kick} iconSize={22} />
       </div>
     </div>
   )

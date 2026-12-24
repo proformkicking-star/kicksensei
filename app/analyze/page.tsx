@@ -20,6 +20,7 @@ import { detectKickerPose, poseLoadState, preloadPose, subscribePoseLoad, type P
 import { cameraMovedBetween, findContactFrame, seekVideo } from '@/lib/videoFrames'
 import { contactPoseProblem, timingIssues, type FramePoint } from '@/lib/momentChecks'
 import { AttributeChips, AttributeCards, UnlockTips } from '@/components/AttributeBreakdown'
+import { makeThumbnail, pickThumbnailCapture } from '@/lib/thumbnail'
 
 const KICK_TYPES = ['Field goal', 'Kickoff', 'Punt']
 const STEPS = [
@@ -393,6 +394,23 @@ export default function Analyze() {
     }
   }
 
+  /** Saves the kick's card thumbnail (Contact frame, else Backswing Top) next to its video. */
+  async function uploadThumbnail(captures: PhaseCapture[], kickId: string): Promise<string | null> {
+    try {
+      const cap = pickThumbnailCapture(captures)
+      if (!cap) return null
+      const blob = await makeThumbnail(cap.analysisDataUrl || cap.thumbnailDataUrl)
+      if (!blob) return null
+      const path = `${userId}/${kickId}-thumb.jpg`
+      const { error } = await sb.storage.from('kick-videos').upload(path, blob, { upsert: true, contentType: 'image/jpeg' })
+      if (error) { console.error('[uploadThumbnail] Storage upload failed:', { kickId, error }); return null }
+      return sb.storage.from('kick-videos').getPublicUrl(path).data.publicUrl
+    } catch (err) {
+      console.error('[uploadThumbnail] Unexpected error:', { kickId, err })
+      return null
+    }
+  }
+
   // Frame for AI analysis: keep aspect ratio, max 1024px on the long side, never upscale.
   function captureAnalysisFrame(vid: HTMLVideoElement): string | null {
     const w = vid.videoWidth, h = vid.videoHeight
@@ -672,7 +690,10 @@ export default function Analyze() {
           const kickId = crypto.randomUUID()
           // With two clips, the first one is saved as the kick's video.
           const mainVideo = firstClip?.file ?? videoFile
-          const videoUrl = mainVideo ? await uploadVideo(mainVideo, kickId) : null
+          const [videoUrl, thumbnailUrl] = await Promise.all([
+            mainVideo ? uploadVideo(mainVideo, kickId) : Promise.resolve(null),
+            mainVideo ? uploadThumbnail(allCaptures, kickId) : Promise.resolve(null),
+          ])
 
           const { data: inserted, error: insertError } = await insertKick(sb, {
             id: kickId,
@@ -680,6 +701,7 @@ export default function Analyze() {
             result: resultEntered,
             ...(hangSec !== null ? { hang_time: hangSec } : {}),
             ...(videoUrl ? { video_url: videoUrl } : {}),
+            ...(thumbnailUrl ? { thumbnail_url: thumbnailUrl } : {}),
           }, data)
           if (insertError || !inserted?.id) {
             console.error('[saveKick] INSERT failed:', JSON.stringify({ error: insertError, kickId, userId, videoUrl: !!videoUrl }))
