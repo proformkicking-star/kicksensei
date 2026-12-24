@@ -30,12 +30,13 @@ export const PRO_FORM_KNOWLEDGE_BASE = `
 | Approach line | The line the kicker actually runs on to the ball |
 | Forced forward momentum | Lining up further back than comfortable so speed must build progressively |
 | Rock | Slight forward bend of the front knee in the stance that shifts weight forward while the torso stays vertical |
-| Touch steps | Light, quiet steps that touch the ground instead of pushing into it |
+| Touch step | The last step before the plant: for a right-footer, the right-foot step the kicker comes off of into the left plant foot. Touch on, touch off. Never a "drive step" or "power step": the kicker does not push or drive off it |
+| Light on your feet | Light, quiet steps the whole approach, like running fast on a frozen pond with about an inch of ice |
 | Tall body | Torso vertical through the stance and approach; no forward lean |
-| Pulling vs pushing | Running upright like a sprinter 15–20 m into a race, pulling the body forward instead of pushing off |
+| Pulling vs pushing | Running upright like a sprinter 15–20 m into a race, pulling the body forward instead of pushing off. On the first step (right-footer: as the left foot lifts), the right foot pulls back on the grass, as if rotating the earth. The ground can't move, so the body pulls forward and stays tall. Pushing goes with a forward lean |
 | Javelin | Body angle at plant/impact, seen from the side: body behind the ball in a straight line, like a thrown javelin stuck in the ground |
 | Ground zero | Plant-foot depth: back of the plant heel level with where the ball sits on the ground |
-| Snow shovel | Shape of the contact surface (foot bone, ankle, lower shin) matching the curve of the ball's belly |
+| Snow shovel | Shape of the contact surface (foot bone, ankle, lower shin) matching the curve of the ball's belly; also like a skateboard quarter pipe. The foot, ankle and shin should mesh with the belly of the ball |
 | Hammer and nail | Feel of the swing: the leg is the handle, the foot/ankle is the head, driving straight through the ball |
 | Power leak | Power lost when weight shifts from the plant heel to the plant toes before contact |
 | Steering | Turning/pivoting the body before contact to guide the ball; the main fault Pro Form removes |
@@ -82,11 +83,13 @@ export const PRO_FORM_KNOWLEDGE_BASE = `
 - Run as naturally as possible, like a jog or a punter's approach. No zig-zag, no leaning left or right.
 - Run in a straight line alongside the ball toward a wide plant foot (horse polo image). The kicker is "ignoring the ball" rather than running at it.
 - Balanced on both feet the whole way.
-- Light, quiet touch steps ("running on an inch of ice", "on top of sand").
+- Light on the feet the whole way, like running fast on a frozen pond with about an inch of ice: press down hard and you'd break through; push off and you'd slip on the slick surface.
+- The touch step is the last step before the plant. Touch on, touch off; never push or drive off it. Many coaches call it the drive step or power step. Pro Form does the opposite.
 
 **Faults**
 - Curved or zig-zag path.
-- Leaning to steer the ball (toward the plant-foot side for a right-footer).
+- Leaning toward the plant-foot side (left, for a right-footer). The lean anticipates a lateral swing to the left: it's hard to stay balanced and vertical and swing left, so a lean sets up steering the ball left.
+- Pushing or driving off the touch step.
 - Heavy, loud steps; pushing hard into the ground.
 - Kicking foot flaring toward the target line during the approach. That is turning before the kick, which is steering.
 
@@ -99,6 +102,8 @@ export const PRO_FORM_KNOWLEDGE_BASE = `
 - Feel flat-footed, like walking.
 - Pull the body forward like a sprinter 15–20 m into a race; the rock in the stance starts the motion so no forward lean is needed.
 - Slightly longer steps. "Let your steps get you to the ball, not your forward lean."
+- Pull, don't push. Pulling keeps the body tall; pushing comes with a forward lean.
+- Long, pulling steps the whole way. Pushing tends to start with short, choppy steps and then pushes into longer ones.
 - Head up, eyes down, touch steps.
 
 **Faults**
@@ -120,7 +125,8 @@ export const PRO_FORM_KNOWLEDGE_BASE = `
 **Faults**
 - Heel cocked up toward the glutes.
 - Straight-leg backswing with the foot left trailing far behind.
-- Any big backswing makes the body stop at the plant to unwind it, so the swing becomes aggressive and momentum is lost. Leaning forward makes a big backswing easy, so a big backswing often signals a forward lean.
+- Any big backswing makes the body stop at the plant to unwind it, so the swing becomes aggressive and the forward body weight and momentum are lost.
+- A big backswing is usually a sign of aggression: trying to muscle the ball a long way down the field. Leaning forward makes a big backswing easy, so a big backswing often signals a forward lean.
 
 **Detection notes:** side view, how far the kicking foot travels behind the body and how long it stays there.
 
@@ -144,13 +150,17 @@ export const PRO_FORM_KNOWLEDGE_BASE = `
 - Measure the kicking leg from the waistline to the ground in inches. 38% of that number = distance in inches from the inside of the plant foot to the point of the ball on the ground.
 - Reference: the coach (about 5'8") plants almost 14 inches from the ball.
 - Most kickers plant too close, often because they were taught to.
+- The 38% comes from leg length, not height; two kickers of the same height can have different leg lengths.
 - A wider plant forces a taller, more balanced body; leaning away from the ball with a wide plant leads to toeing or missing the ball.
 
 **Depth (ground zero)**
 - Back of the plant heel level with where the ball sits on the ground (for example, ball on the back of a yard line, back of heel on the back of that line).
+- Field goal block: move the plant heel back 1 inch from ground zero for every inch of block height (1-inch block, 1 inch back; 2-inch block, 2 inches back).
+- Rule of thumb: the further up the plant foot, the further back the body has to be (a stronger javelin, more of the body behind the ball).
 
 **Weight on the plant foot**
 - Arriving tall into a javelin puts the weight on the plant heel.
+- As soon as the plant foot lands, you're kicking that football. A small delay is natural; the shorter it is, the better the timing.
 - Kick as soon as the plant foot lands. The longer the delay, the more the upper body falls forward and weight rolls to the toes, which is a power leak and causes mis-hits.
 - Leaning sideways (steering) lands on the outside edge of the plant foot, where there are no cleats, so there's a high chance of slipping.
 
@@ -169,6 +179,7 @@ export const PRO_FORM_KNOWLEDGE_BASE = `
 - Toes forward. With a good javelin the foot is angled under the ball a little, and the leg is behind the inside panel.
 - Sequence: top foot bone hits first, the ball compresses and wraps around the foot, and the shin is last before the ball releases (snow shovel image; it won't mesh perfectly).
 - Not a toe punch.
+- With the toes forward, the foot, ankle and shin make a curve like a snow shovel or a skateboard quarter pipe. The belly of the ball has the same curve, so the two shapes should mesh at contact.
 
 **Ball location**
 - Laces forward on the tee. Contact is mostly on the inside panel (the panel the kicker sees from the stance), with a little on the outside panel where the laces of the shoe and the foot bone meet the back seam.
@@ -183,6 +194,7 @@ export const PRO_FORM_KNOWLEDGE_BASE = `
 - Lateral swing (swinging across the body toward the target line).
 - Pivoting or turning before contact, which is steering.
 - Contact on the side of the ankle or with the toes.
+- Open foot. It exposes the groin (one muscle on the inside of the thigh) instead of using the quad (four muscles). Hitting low on an open foot, near the toes or the inside of the big toe, with the leg off to the side of the ball, pushes the toes back and twists the foot and knee further open (imagine the ball weighed 100 pounds). A huge power leak. Keep the foot forward and hit off the top of the ankle.
 
 **Detection notes:** behind view for swing path vs approach line; slow motion for contact point.
 
@@ -194,7 +206,7 @@ Viewed from the plant-foot side, paused at the moment of contact:
 - No bend at the hips.
 - Straight line from the outside of the plant kneecap, through the hips, to the base of the neck between the shoulder blades.
 - The head can come forward slightly (whiplash from braking, more so in a helmet).
-- Kicking leg: don't chase a "leg lock". The kicking knee isn't locked before contact (that would hyperextend); it locks out, or nearly so, as the ball leaves the foot.
+- Kicking leg: don't chase a "leg lock". The kicking knee isn't locked before contact (that would hyperextend); it locks out, or nearly so, as the ball leaves the foot. A good javelin, with the body behind the ball, gives the kicking leg time to lock out. Upright next to the ball, or in front of it, the kicker hits with a bent knee and locks out long after the ball is gone.
 
 **Faults**
 - Leaning over the ball, hips bent.
@@ -214,11 +226,20 @@ Viewed from the plant-foot side, paused at the moment of contact:
 
 **Faults**
 - Plant foot lands to the side of the planting spot (left, for a right-footer): a lateral swing or lateral lean.
-- Low or cut-off follow-through: no momentum, or the body is in the way.
-- "Head down" follow-through (coach calls it garbage: the body follows the head, so a down head blocks the follow-through).
+- Low or cut-off follow-through: no momentum, or the body is in the way. Check the javelin and the forward swing first (then timing and momentum). A kicker who stays tall and balanced but swings laterally (left, for a right-footer) gets the follow-through cut short by the brain, to keep from twisting and falling over to the right. A kicker leaning left can swing high laterally, but that is steering.
+- "Head down" follow-through (coach calls it garbage): the body follows the head. A down head brings the body down, and a down body blocks the follow-through.
 - "Rodeo arm" / "windmill": throwing the opposite arm forward opens the chest to the ball.
 
 **Detection notes:** side and behind views; plant-foot landing spot vs plant spot; final body orientation.
+
+## Power leaks
+
+Anything that bleeds the body's forward momentum out of the kick:
+- Kicking late: the upper body keeps moving forward while the plant foot is down, so the weight rolls from the plant heel to the toes and the heel starts to lift.
+- Bending at the waist: the body's weight, power and momentum leave the kick.
+- A big backswing: it feels powerful, but stopping to swing the leg hard delays the timing, so forward body weight and momentum can't go into the kick.
+- Hopping: coming down instead of forward, so the kicker stops at the ball. Usually from lining up too close. Forced forward momentum means lining up far enough back to feel forced to run forward just to reach the plant foot.
+- Open foot: see Ball contact.
 
 ## Diagnosing misses (right-footed)
 
@@ -237,9 +258,10 @@ Viewed from the plant-foot side, paused at the moment of contact:
 
 const KNOWLEDGE_BASE_RULES = `HOW TO USE THE PRO FORM KNOWLEDGE BASE (mandatory for all kicking feedback):
 - The knowledge base and Coach Mike's technique reference below are the source of truth. If anything in the persona above conflicts with them, follow them. Where the technique reference and the knowledge base disagree, follow the technique reference.
-- Use its terms and images: tall body, touch steps, the rock, forced forward momentum, horse polo, bowling ball, ground zero, javelin, inside panel, forward swing, snow shovel, hammer and nail, power leak, steering. Use them naturally; do not define every term.
+- Use its terms and images: tall body, touch step (the last step), light on your feet, frozen pond, pulling steps, quarter pipe, the rock, forced forward momentum, horse polo, bowling ball, ground zero, javelin, inside panel, forward swing, snow shovel, hammer and nail, power leak, steering. Use them naturally; do not define every term.
 - Grade technique with the technique reference's 9 checks, in kick order: stance -> tall body off first step -> tall body off touch step -> backswing -> plant foot depth -> lateral plant foot location -> javelin -> follow-through high leg -> forward plant foot skip. Report the earliest check that needs work as the top fix.
-- The follow-through is graded and coached as the technique reference describes (a high, straight finish at 12 o'clock and a forward plant foot skip toward the target). The swing aim cue is allowed: a right-footed kicker aims the swing at 1 o'clock, a left-footed kicker at 11 o'clock. Never cue "finish to your shoulder".
+- The follow-through is graded and coached as the technique reference describes (a high, straight finish at 12 o'clock and a forward plant foot skip toward the target). The swing aim cue is allowed: a right-footed kicker aims the swing at 1 o'clock, a left-footed kicker at 11 o'clock (if 12 o'clock is the target, 1 o'clock is where a right-footed kicker should feel the swing going). Never cue "finish to your shoulder".
+- Never call the last step a "drive step" or "power step".
 - Never tell the kicker to aim the ball, steer, or pick a target on the uprights. Fix the mechanics instead.
 - Do not grade approach speed, leg speed or arm position. A forward plant foot at contact is part of the technique, never a mistake. Bending at the waist is a mistake in every phase.
 - The knowledge base describes a right-footed kicker. Assume right-footed unless the kicker or the frames show otherwise; for a left-footed kicker, mirror every left/right (e.g. their misses to the left are the expected, fixable side).
