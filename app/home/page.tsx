@@ -3,11 +3,13 @@ import Glyph from '@/components/ui/Glyph'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
-import { calcOVR, getTier, avgScore, bestScore, getAttributes } from '@/lib/kicker'
+import { calcOVR, getTier, avgScore, bestScore } from '@/lib/kicker'
+import { getKickerAttributes, loadAttributeActivity, type KickerAttributes } from '@/lib/attributeScores'
+import AttributeBars from '@/components/AttributeBars'
 import RecentKickRow from '@/components/RecentKickRow'
 import ProfileHeader from '@/components/ProfileHeader'
 import AppShell from '@/components/AppShell'
-import { StatCard, ProgressBar, SectionHeading, PrimaryButton, BottomCTA, Logo, CheckCircleIcon, PulseIcon, BookmarkIcon, ClockIcon, ChevronRightIcon } from '@/components/ui'
+import { StatCard, SectionHeading, PrimaryButton, BottomCTA, Logo, CheckCircleIcon, PulseIcon, BookmarkIcon, ClockIcon, ChevronRightIcon } from '@/components/ui'
 
 const CURRENT_APP_VERSION = '2.0'
 
@@ -33,6 +35,8 @@ export default function Home() {
   const [kicks, setKicks] = useState<any[]>([])
   // Form scores of every kick this season, for the stat cards.
   const [seasonKicks, setSeasonKicks] = useState<any[]>([])
+  // Kicker Attributes: recent kicks plus chat questions and result views.
+  const [attrs, setAttrs] = useState<KickerAttributes | null>(null)
   const [streak, setStreak] = useState(0)
   const [loading, setLoading] = useState(true)
   const [email, setEmail] = useState('')
@@ -73,6 +77,11 @@ export default function Home() {
       setProfile(prof)
       setKicks(ks || [])
       setSeasonKicks(season || [])
+      Promise.all([
+        sb.from('kicks').select('kick_type, score, created_at, camera_angles').eq('user_id', uid).order('created_at', { ascending: false }).limit(300),
+        loadAttributeActivity(sb, uid),
+      ]).then(([{ data: recent }, activity]) => setAttrs(getKickerAttributes(recent || [], activity)))
+        .catch(err => console.error('[attributes] load failed:', err))
 
       // Show training plan locked banner for free users who've set their goals
       const isFree = !prof.plan || prof.plan === 'free'
@@ -103,7 +112,6 @@ export default function Home() {
   const bestForm = bestScore(seasonKicks)
   const avgForm = avgScore(seasonKicks, null)
   const recentKicks = kicks.slice(0, 3)
-  const attrs = getAttributes(kicks)
   const subLine = ['Kicker', profile?.age ? `Age ${profile.age}` : null, profile?.state || null].filter(Boolean).join(' · ')
 
   // Find current weakness from recent analyses
@@ -199,9 +207,7 @@ export default function Home() {
           {/* Kicker attributes */}
           <div style={{ padding: '28px 20px 0' }}>
             <SectionHeading style={{ marginBottom: 0 }}>Kicker Attributes</SectionHeading>
-            <ProgressBar label="Form" value={attrs.form} />
-            <ProgressBar label="Consistency" value={attrs.consistency} />
-            <ProgressBar label="Technique" value={attrs.technique} />
+            <AttributeBars attrs={attrs} />
           </div>
 
           {/* Recent Activity */}

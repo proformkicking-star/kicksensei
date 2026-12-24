@@ -21,6 +21,7 @@ import { cameraMovedBetween, findContactFrame, seekVideo } from '@/lib/videoFram
 import { contactPoseProblem, timingIssues, type FramePoint } from '@/lib/momentChecks'
 import { AttributeChips, AttributeCards, UnlockTips } from '@/components/AttributeBreakdown'
 import { makeThumbnail, pickThumbnailCapture, uploadKickThumbnail } from '@/lib/thumbnail'
+import { logResultView } from '@/lib/attributeScores'
 
 const KICK_TYPES = ['Field goal', 'Kickoff', 'Punt']
 const STEPS = [
@@ -124,6 +125,8 @@ export default function Analyze() {
   // Save / result state
   const [saved, setSaved] = useState(false)
   const [savedKickId, setSavedKickId] = useState<string | null>(null)
+  // Seeing the results of a saved kick counts toward Drive.
+  useEffect(() => { if (savedKickId) logResultView(sb, userId, savedKickId) }, [savedKickId]) // eslint-disable-line react-hooks/exhaustive-deps
   const [revealPhase, setRevealPhase] = useState(0)
   const [revealedCount, setRevealedCount] = useState(0)
   const [techRevealed, setTechRevealed] = useState(0)

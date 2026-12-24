@@ -36,48 +36,7 @@ export function getTier(ovr: number) {
   return 'Prospect'
 }
 
-/** The last `n` kicks with a form score, newest first. */
-function recentScored(allKicks: any[], n = 10): any[] {
-  return scoredKicks(allKicks)
-    .slice()
-    .sort((a: any, b: any) => (b.created_at ?? '').localeCompare(a.created_at ?? ''))
-    .slice(0, n)
-}
-
-/**
- * The three bars on the home page. All come only from the AI form evaluation;
- * distance, made/missed and hang time never count.
- * - form: average form score of the last 10 scored kicks.
- * - consistency: 100 - 2.5 x the standard deviation of those scores (0-99);
- *   with fewer than 3 scored kicks it equals form.
- * - technique: share of graded form checks rated "Correct" in those kicks, as a percentage;
- *   kicks without the 9 checks (older analyses) count with their form score instead.
- */
-export function getAttributes(allKicks: any[]) {
-  const recent = recentScored(allKicks)
-  if (!recent.length) return { form: 60, consistency: 60, technique: 60 }
-  const scores = recent.map((k: any) => k.score as number)
-  const mean = scores.reduce((s, v) => s + v, 0) / scores.length
-  const form = Math.min(99, Math.round(mean))
-
-  let consistency = form
-  if (scores.length >= 3) {
-    const sd = Math.sqrt(scores.reduce((s, v) => s + (v - mean) ** 2, 0) / scores.length)
-    consistency = Math.max(0, Math.min(99, Math.round(100 - 2.5 * sd)))
-  }
-
-  // Each kick adds its graded checks (1 = Correct, 0 = Needs work);
-  // an older kick without checks adds one value: its form score as a fraction.
-  const parts: number[] = []
-  for (const k of recent) {
-    const checks = Array.isArray(k.analysis?.checks) ? k.analysis.checks.filter((c: any) => c?.gradable && c?.grade) : []
-    if (checks.length) checks.forEach((c: any) => parts.push(c.grade === 'Correct' ? 1 : 0))
-    else parts.push(k.score / 100)
-  }
-  const technique = Math.min(99, Math.round(100 * parts.reduce((s, v) => s + v, 0) / parts.length))
-
-  return { form, consistency, technique }
-}
+// Kicker Attributes (Technique, Consistency, Drive) live in lib/attributeScores.ts.
 
 /** Highest form score, or null when no kick has one. */
 export function bestScore(kicks: any[]): number | null {

@@ -9,6 +9,7 @@ import { getTier, kickResultTag } from '@/lib/kicker'
 import KickTag from '@/components/KickTag'
 import KickThumb from '@/components/KickThumb'
 import { THUMB_PHASES, backfillKickThumbnails } from '@/lib/thumbnail'
+import { logResultView } from '@/lib/attributeScores'
 import { BADGE_DEFS, TOTAL_BADGE_COUNT, computeEarnedBadgeIds, getStoredBadgeIds, storeEarnedBadgeIds, type BadgeDef } from '@/lib/badges'
 import { PAID_PLANS } from '@/lib/plans'
 import { analysisVersion, breakdownDefs, breakdownItems, isBreakdownAnalysis } from '@/lib/breakdown'
@@ -135,6 +136,7 @@ export default function Kicks() {
   }
 
   function openKick(k: any) {
+    logResultView(sb, userId, k.id) // counts toward Drive
     if (compareMode) {
       setSelectedForCompare(prev => {
         if (prev.includes(k.id)) return prev.filter(x => x !== k.id)
