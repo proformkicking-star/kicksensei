@@ -1,3 +1,5 @@
+'use client'
+import { useState } from 'react'
 import type { CSSProperties } from 'react'
 
 /** Kick type icon, drawn like the ones on the upload screen. */
@@ -9,19 +11,29 @@ export function KickTypeIcon({ type, size = 26, color = 'currentColor' }: { type
 }
 
 /**
- * A kick's picture, filling its box: the saved thumbnail (or a saved frame), lazy-loaded.
- * Kicks without one (text-only analyses) get a clean placeholder with the kick type icon.
+ * A kick's picture, filling its box: its own thumbnail (or saved frame), lazy-loaded.
+ * Without one it shows a neutral placeholder: the kick type icon on the dark card, with
+ * "No video" when the kick truly has no video. An image that fails to load falls back too.
  */
-export default function KickThumb({ kick, fallbackSrc, iconSize = 30, style }: {
-  kick: any; fallbackSrc?: string | null; iconSize?: number; style?: CSSProperties
+export default function KickThumb({ kick, fallbackSrc, iconSize = 30, showLabel = true, style }: {
+  kick: any; fallbackSrc?: string | null; iconSize?: number; showLabel?: boolean; style?: CSSProperties
 }) {
-  const src: string | null = kick?.thumbnail_url || fallbackSrc || null
+  const sources = [kick?.thumbnail_url, fallbackSrc].filter(Boolean) as string[]
+  const [failed, setFailed] = useState<string[]>([])
+  const src = sources.find(s => !failed.includes(s)) ?? null
+  const hasVideo = !!kick?.video_url
   return (
     <div style={{ position: 'absolute', inset: 0, overflow: 'hidden', background: 'linear-gradient(145deg, #12262A 0%, #0D1519 60%, #0A0F13 100%)', ...style }}>
       {src
-        ? <img src={src} alt="" loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-        : <div style={{ position: 'absolute', inset: '0 0 22% 0', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--primary-alt)', opacity: 0.55 }}>
-            <KickTypeIcon type={kick?.kick_type} size={iconSize} />
+        ? <img key={src} src={src} alt="" loading="lazy" decoding="async" onError={() => setFailed(f => [...f, src])}
+            // An image that already failed before the page took over (onError missed) counts as failed too.
+            ref={el => { if (el && el.complete && el.naturalWidth === 0) setFailed(f => f.includes(src) ? f : [...f, src]) }}
+            style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+        : <div style={{ position: 'absolute', inset: '0 0 22% 0', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8, color: 'var(--primary-alt)' }}>
+            <span style={{ opacity: 0.55, display: 'flex' }}><KickTypeIcon type={kick?.kick_type} size={iconSize} /></span>
+            {showLabel && !hasVideo && (
+              <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: 1.5, textTransform: 'uppercase', color: 'var(--text-tertiary)' }}>No video</span>
+            )}
           </div>}
     </div>
   )

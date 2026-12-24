@@ -20,7 +20,7 @@ import { detectKickerPose, poseLoadState, preloadPose, subscribePoseLoad, type P
 import { cameraMovedBetween, findContactFrame, seekVideo } from '@/lib/videoFrames'
 import { contactPoseProblem, timingIssues, type FramePoint } from '@/lib/momentChecks'
 import { AttributeChips, AttributeCards, UnlockTips } from '@/components/AttributeBreakdown'
-import { makeThumbnail, pickThumbnailCapture } from '@/lib/thumbnail'
+import { makeThumbnail, pickThumbnailCapture, uploadKickThumbnail } from '@/lib/thumbnail'
 
 const KICK_TYPES = ['Field goal', 'Kickoff', 'Punt']
 const STEPS = [
@@ -401,10 +401,7 @@ export default function Analyze() {
       if (!cap) return null
       const blob = await makeThumbnail(cap.analysisDataUrl || cap.thumbnailDataUrl)
       if (!blob) return null
-      const path = `${userId}/${kickId}-thumb.jpg`
-      const { error } = await sb.storage.from('kick-videos').upload(path, blob, { upsert: true, contentType: 'image/jpeg' })
-      if (error) { console.error('[uploadThumbnail] Storage upload failed:', { kickId, error }); return null }
-      return sb.storage.from('kick-videos').getPublicUrl(path).data.publicUrl
+      return userId ? await uploadKickThumbnail(sb, userId, kickId, blob) : null
     } catch (err) {
       console.error('[uploadThumbnail] Unexpected error:', { kickId, err })
       return null

@@ -8,7 +8,7 @@ import GoalpostOVR from '@/components/GoalpostOVR'
 import { getTier, kickResultTag } from '@/lib/kicker'
 import KickTag from '@/components/KickTag'
 import KickThumb from '@/components/KickThumb'
-import { THUMB_PHASES } from '@/lib/thumbnail'
+import { THUMB_PHASES, backfillKickThumbnails } from '@/lib/thumbnail'
 import { BADGE_DEFS, TOTAL_BADGE_COUNT, computeEarnedBadgeIds, getStoredBadgeIds, storeEarnedBadgeIds, type BadgeDef } from '@/lib/badges'
 import { PAID_PLANS } from '@/lib/plans'
 import { analysisVersion, breakdownDefs, breakdownItems, isBreakdownAnalysis } from '@/lib/breakdown'
@@ -97,6 +97,10 @@ export default function Kicks() {
           frameMap[f.kick_id].push(f)
         }
         setFrameAnalyses(frameMap)
+        // Kicks saved before thumbnails existed get one from their own video, in the background.
+        backfillKickThumbnails(sb, uid, kickList, frameMap, (kickId, url) => {
+          setKicks(prev => prev.map(k => k.id === kickId ? { ...k, thumbnail_url: url } : k))
+        }).catch(err => console.error('[thumbnail] backfill failed:', err))
       }
       setLoading(false)
       fetch('/api/notifications/count', { method: 'PATCH', headers: { Authorization: `Bearer ${data.session.access_token}` } }).catch(() => {})

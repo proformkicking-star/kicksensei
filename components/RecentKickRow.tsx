@@ -23,7 +23,7 @@ export default function RecentKickRow({ kick, style }: { kick: any; style?: Reac
       </div>
       {/* The kick's thumbnail, or its kick type icon */}
       <div style={{ position: 'relative', width: 56, height: 56, borderRadius: 12, overflow: 'hidden', flexShrink: 0, border: '1px solid var(--border-strong)' }}>
-        <KickThumb kick={kick} iconSize={22} />
+        <KickThumb kick={kick} iconSize={22} showLabel={false} />
       </div>
     </div>
   )

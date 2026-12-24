@@ -3,6 +3,7 @@
 //
 //   node scripts/backfill-thumbnails.mjs           # dry run: counts only, changes nothing
 //   node scripts/backfill-thumbnails.mjs --apply   # make, upload and save the thumbnails
+//   node scripts/backfill-thumbnails.mjs --apply --redo  # also remake kicks that already have one
 //
 // Needs NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_KEY (env or .env.local), and
 // TOOLS_DIR: a folder whose node_modules has `sharp` and `ffmpeg-static`
@@ -21,6 +22,7 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { createRequire } from 'node:module'
 
 const APPLY = process.argv.includes('--apply')
+const REDO = process.argv.includes('--redo')
 const PHASES = ['Contact', 'Backswing Top']
 const WIDTH = 400
 const BUCKET = 'kick-videos'
@@ -54,7 +56,14 @@ function pickFrame(frames) {
   return null
 }
 
-const kicks = await getAll('kicks', 'id,user_id,kick_type,video_url,thumbnail_url,created_at', '&thumbnail_url=is.null')
+const allKicks = await getAll('kicks', 'id,user_id,kick_type,video_url,thumbnail_url,created_at')
+const withThumb = allKicks.filter(k => k.thumbnail_url)
+const kicks = REDO ? allKicks : allKicks.filter(k => !k.thumbnail_url)
+console.log(`Kicks: ${allKicks.length}; with a video: ${allKicks.filter(k => k.video_url).length}; with thumbnail_url: ${withThumb.length}`)
+// Each thumbnail should be that kick's own file; the same URL on several kicks means a wrong one.
+const dupes = withThumb.length - new Set(withThumb.map(k => k.thumbnail_url)).size
+const foreign = withThumb.filter(k => !k.thumbnail_url.includes(k.id)).length
+console.log(`  thumbnail URLs shared by more than one kick: ${dupes}; not named after their kick: ${foreign}`)
 const frames = await getAll('kick_frame_analyses', 'kick_id,phase_name,timestamp_sec,thumbnail_data_url,created_at')
 const framesByKick = new Map()
 for (const f of frames) { if (!framesByKick.has(f.kick_id)) framesByKick.set(f.kick_id, []); framesByKick.get(f.kick_id).push(f) }
@@ -67,7 +76,7 @@ const plan = kicks.map(k => {
   return { k, frame, source }
 })
 const counts = plan.reduce((m, p) => (m[p.source] = (m[p.source] || 0) + 1, m), {})
-console.log(`Kicks without a thumbnail: ${kicks.length}`)
+console.log(`${REDO ? 'Kicks to (re)make' : 'Kicks without a thumbnail'}: ${kicks.length}`)
 for (const [s, n] of Object.entries(counts)) console.log(`  ${s}: ${n}`)
 if (!APPLY) { console.log('\nDry run: nothing changed. Re-run with --apply to backfill.'); process.exit(0) }
 
@@ -108,12 +117,16 @@ for (const { k, frame, source } of plan) {
     } else {
       jpg = await frameFromDataUrl(frame.thumbnail_data_url)
     }
-    const objectPath = `${k.user_id}/${k.id}-thumb.jpg`
-    const up = await fetch(`${URL_}/storage/v1/object/${BUCKET}/${objectPath}`, {
-      method: 'POST', headers: { ...H, 'Content-Type': 'image/jpeg', 'x-upsert': 'true' }, body: jpg,
-    })
-    if (!up.ok) throw new Error(`upload ${up.status} ${await up.text()}`)
-    const publicUrl = `${URL_}/storage/v1/object/public/${BUCKET}/${objectPath}`
+    // Same places as the app (lib/thumbnail.ts): next to the video, else the avatars bucket.
+    let publicUrl = null, lastErr = ''
+    for (const [bucket, objectPath] of [[BUCKET, `${k.user_id}/${k.id}-thumb.jpg`], ['avatars', `${k.user_id}/kick-thumbs/${k.id}.jpg`]]) {
+      const up = await fetch(`${URL_}/storage/v1/object/${bucket}/${objectPath}`, {
+        method: 'POST', headers: { ...H, 'Content-Type': 'image/jpeg', 'x-upsert': 'true' }, body: jpg,
+      })
+      if (up.ok) { publicUrl = `${URL_}/storage/v1/object/public/${bucket}/${objectPath}`; break }
+      lastErr = `upload to ${bucket} ${up.status} ${await up.text()}`
+    }
+    if (!publicUrl) throw new Error(lastErr)
     const patch = await fetch(`${URL_}/rest/v1/kicks?id=eq.${k.id}`, {
       method: 'PATCH', headers: { ...H, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
       body: JSON.stringify({ thumbnail_url: publicUrl }),
