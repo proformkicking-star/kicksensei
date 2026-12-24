@@ -178,7 +178,7 @@ function Kicks() {
 
   if (loading) return (
     <div className="app">
-      <AppShell plan={plan} activeTab="kicks">
+      <AppShell plan={plan} activeTab="kicks" hideAnalyzeButton={compareMode}>
         <div style={{ padding: '24px 20px 0' }}>
           <div className="skeleton" style={{ height: 26, width: 160, borderRadius: 8, marginBottom: 20 }} />
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
@@ -201,7 +201,7 @@ function Kicks() {
         <BadgeCelebration badges={newBadges} goat={showGoat} onDismiss={() => { setNewBadges([]); setShowGoat(false) }} />
       )}
 
-      <AppShell plan={plan} activeTab="kicks">
+      <AppShell plan={plan} activeTab="kicks" hideAnalyzeButton={compareMode}>
 
         {/* ── HEADER ── */}
         <div style={{ padding: '24px 20px 0', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>

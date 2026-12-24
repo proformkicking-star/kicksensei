@@ -268,7 +268,7 @@ export default function CoachChat() {
   if (loading) {
     return (
       <div className="app">
-        <AppShell plan={plan || 'free'}>
+        <AppShell plan={plan || 'free'} hideNav hideAnalyzeButton>
           <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <div className="spinner" style={{ width: 36, height: 36 }} />
           </div>
@@ -280,7 +280,7 @@ export default function CoachChat() {
   if (!isPro) {
     return (
       <div className="app">
-        <AppShell plan={plan || 'free'}>
+        <AppShell plan={plan || 'free'} hideNav hideAnalyzeButton>
           <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '0 32px 80px', gap: 20, textAlign: 'center' }}>
             <div style={{ width: 72, height: 72, borderRadius: '50%', background: 'rgba(27,165,168,0.06)', border: '1px solid rgba(27,165,168,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">

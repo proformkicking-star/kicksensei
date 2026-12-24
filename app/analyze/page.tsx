@@ -945,7 +945,8 @@ export default function Analyze() {
 
   return (
     <div className="app">
-      <AppShell plan={profile?.plan || 'free'} activeTab="analyze" rightElement={usageEl}>
+      {/* Trimming, marking frames, review and the analysis itself are full screen: no bottom nav. */}
+      <AppShell plan={profile?.plan || 'free'} hideAnalyzeButton hideNav={step !== 'form' && step !== 'result'} rightElement={usageEl}>
 
       {/* ── FORM ── */}
       {step === 'form' && (

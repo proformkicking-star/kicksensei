@@ -120,7 +120,7 @@ export default function Pricing() {
 
   return (
     <div className="app">
-      <AppShell plan={currentPlan}>
+      <AppShell plan={currentPlan} hideAnalyzeButton>
         <div className="scroll-body" style={{ paddingBottom: 40 }}>
 
           {/* Hero */}

@@ -694,17 +694,6 @@ select.input option { background: #151D24; color: var(--text); }
 .bar-x { font-size: 9px; color: var(--sage); font-weight: 500; }
 .bar-y { font-family: var(--font-mono); font-size: 10px; color: var(--text-secondary); font-weight: 700; }
 
-/* ─── MILESTONES ─────────────────────────── */
-.milestone { display: flex; align-items: center; gap: 14px; padding: 16px 20px; border-bottom: 1px solid var(--border); }
-.ms-icon { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-.ms-icon.done { background: var(--primary-subtle); border: 1px solid var(--primary-border); }
-.ms-icon.locked { background: var(--surface-2); border: 1px solid var(--border); opacity: 0.5; }
-.ms-title { font-size: 14px; font-weight: 700; color: var(--text); }
-.ms-desc { font-size: 12px; color: var(--sage); margin-top: 2px; }
-.ms-badge { font-size: 11px; padding: 3px 10px; border-radius: var(--r-full); font-weight: 700; }
-.ms-done { background: var(--primary-subtle); color: var(--primary); border: 1px solid var(--primary-border); }
-.ms-lock { background: var(--surface-2); color: var(--sage); border: 1px solid var(--border); }
-
 /* ─── AUTH PAGES ─────────────────────────── */
 .auth-wrap {
   display: flex; flex-direction: column; align-items: center; justify-content: center;

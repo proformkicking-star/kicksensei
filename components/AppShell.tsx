@@ -10,12 +10,16 @@ import { PAID_PLANS } from '@/lib/plans'
 interface Props {
   plan?: string
   children: React.ReactNode
+  /** Hide the gold "Analyze a Kick" bar (Pricing, Analyze, Coach Chat). */
   hideAnalyzeButton?: boolean
+  /** Hide the bottom nav (full-screen steps and Coach Chat). */
+  hideNav?: boolean
   rightElement?: React.ReactNode
+  /** Which bottom nav tab is highlighted: home | kicks | progress | profile. */
   activeTab?: string
   /** Show the faint kicker silhouette art behind the page (main pages). */
   heroArt?: boolean
-  /** What the header gear does. Defaults to opening /profile. */
+  /** What the header gear does on the Profile page itself. Elsewhere it opens /profile?settings=1. */
   onSettings?: () => void
 }
 
@@ -38,7 +42,7 @@ function useIsAdmin() {
   return admin
 }
 
-export default function AppShell({ plan = 'free', children, hideAnalyzeButton, rightElement, activeTab, heroArt = true, onSettings }: Props) {
+export default function AppShell({ plan = 'free', children, hideAnalyzeButton, hideNav, rightElement, activeTab, heroArt = true, onSettings }: Props) {
   const [menuOpen, setMenuOpen] = useState(false)
   // Small message at the bottom of the screen (e.g. "Couldn't save, try again"), from showToast().
   const [toast, setToast] = useState<string | null>(null)
@@ -77,12 +81,20 @@ export default function AppShell({ plan = 'free', children, hideAnalyzeButton, r
 
   const menuItems = [
     { href: '/home', label: 'Home', icon: <HomeIcon /> },
+    { href: '/kicks', label: 'My Kicks', icon: <KicksIcon /> },
     { href: '/kicks?tab=favorites', label: 'Favorites', icon: <StarIcon /> },
-    { href: '/profile', label: 'Profile / Settings', icon: <PersonIcon /> },
+    { href: '/progress', label: 'Progress', icon: <ProgressIcon /> },
     { href: '/coach-chat', label: 'AI Coach Chat', icon: <ChatIcon />, locked: !isPro, lockLabel: 'Pro' },
     { href: '/recruiting-profile', label: 'Recruiting Profile', icon: <RecruitIcon />, locked: !isPro, lockLabel: 'Pro' },
-    { href: '/pricing', label: 'Pricing / Upgrade', icon: <UpgradeIcon /> },
+    { href: '/profile', label: 'Profile', icon: <PersonIcon /> },
+    { href: '/pricing', label: 'Pricing', icon: <UpgradeIcon /> },
   ]
+
+  // The gear always opens Settings: in place on Profile, otherwise via /profile?settings=1.
+  function openSettings() {
+    if (pathname === '/profile' && onSettings) onSettings()
+    else router.push('/profile?settings=1')
+  }
 
   return (
     <>
@@ -184,7 +196,7 @@ export default function AppShell({ plan = 'free', children, hideAnalyzeButton, r
         <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 6 }}>
           {rightElement}
           {isAdmin && <Link href="/admin" className="pill-btn">Admin</Link>}
-          <button className="icon-btn" onClick={onSettings ?? (() => router.push('/profile'))} aria-label="Settings">
+          <button className="icon-btn" onClick={openSettings} aria-label="Settings">
             <GearIcon />
           </button>
           <button className="icon-btn" onClick={() => setMenuOpen(true)} aria-label="Open menu">
@@ -203,12 +215,13 @@ export default function AppShell({ plan = 'free', children, hideAnalyzeButton, r
       {/* Page content */}
       {children}
 
-      {/* Floating Analyze Button — only when no bottom nav */}
-      {!activeTab && !hideAnalyzeButton && <BottomCTA onClick={() => router.push('/analyze')} />}
+      {/* Gold "Analyze a Kick" bar: sticks to the bottom (above the nav) and sits after the
+          page content, so at the end of a page it never covers anything. */}
+      {!hideAnalyzeButton && <BottomCTA onClick={() => router.push('/analyze')} />}
 
       {/* Bottom nav spacer + nav */}
-      {activeTab && <div className="nav-spacer" />}
-      {activeTab && <Nav activeTab={activeTab} />}
+      {!hideNav && <div className="nav-spacer" />}
+      {!hideNav && <Nav activeTab={activeTab} />}
     </>
   )
 }

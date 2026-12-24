@@ -14,7 +14,7 @@ import { toggleFavoriteIn } from '@/lib/favorites'
 import { backfillKickThumbnails } from '@/lib/thumbnail'
 import ProfileHeader from '@/components/ProfileHeader'
 import AppShell from '@/components/AppShell'
-import { StatCard, SectionHeading, PrimaryButton, BottomCTA, Logo, CheckCircleIcon, PulseIcon, BookmarkIcon, ClockIcon, ChevronRightIcon } from '@/components/ui'
+import { StatCard, SectionHeading, Logo, CheckCircleIcon, PulseIcon, BookmarkIcon, ClockIcon, ChevronRightIcon } from '@/components/ui'
 
 const CURRENT_APP_VERSION = '2.0'
 
@@ -202,9 +202,11 @@ export default function Home() {
                 <span className="pf-label" style={{ color: 'var(--primary-alt)', marginRight: 8 }}>Current focus</span>
                 <span style={{ color: 'var(--text)', fontWeight: 600 }}>{weakness}</span>
               </div>
-              <PrimaryButton icon={<ClockIcon />} onClick={() => router.push('/analyze')}>
-                Work on it
-              </PrimaryButton>
+              {/* Secondary: the gold "Analyze a Kick" bar is the page's one main button */}
+              <button className="btn-outline" onClick={() => router.push('/analyze')}
+                style={{ width: 'auto', minHeight: 0, padding: '8px 16px', fontSize: 14, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                <ClockIcon size={16} /> Work on it
+              </button>
             </div>
           )}
 
@@ -215,12 +217,13 @@ export default function Home() {
             <StatCard icon={<BookmarkIcon />} label="Analyzed" value={stats.analyzed} unit="kicks" />
           </div>
 
-          {/* Kicker attributes */}
+          {/* Kicker attributes, then the Knowledge Check that raises Knowledge */}
           <div style={{ padding: '28px 20px 0' }}>
+            <SectionHeading style={{ marginBottom: 0, marginTop: 0 }}>Kicker Attributes</SectionHeading>
+            <AttributeBars attrs={attrs} />
+            {knowledgeAnswers && <div style={{ height: 28 }} />}
             <KnowledgeCard sb={sb} userId={userId} answers={knowledgeAnswers} topFixKey={topFixKey}
               onAnswersChange={fn => setKnowledgeAnswers(prev => fn(prev ?? []))} />
-            <SectionHeading style={{ marginBottom: 0, marginTop: knowledgeAnswers ? 28 : 0 }}>Kicker Attributes</SectionHeading>
-            <AttributeBars attrs={attrs} />
           </div>
 
           {/* Recent Activity */}
@@ -251,9 +254,6 @@ export default function Home() {
 
           <div style={{ height: 24 }} />
         </div>
-
-        {/* Bottom CTA - always visible */}
-        <BottomCTA onClick={() => router.push('/analyze')} />
       </AppShell>
     </div>
   )

@@ -11,6 +11,7 @@ const TABS = [
   { id: 'home',     href: '/home',     label: 'Home' },
   { id: 'kicks',    href: '/kicks',    label: 'My Kicks' },
   { id: 'progress', href: '/progress', label: 'Progress' },
+  { id: 'profile',  href: '/profile',  label: 'Profile' },
 ]
 
 export default function Nav({ activeTab }: Props) {
@@ -98,6 +99,12 @@ function TabIcon({ id, active }: { id: string; active: boolean }) {
   if (id === 'progress') return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round">
       <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+    </svg>
+  )
+  if (id === 'profile') return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="8" r="4"/>
+      <path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/>
     </svg>
   )
   return null

@@ -285,7 +285,7 @@ export default function CustomizeProfile({
         </button>
       </div>
 
-      <Nav />
+      <Nav activeTab="profile" />
     </div>
   )
 }

@@ -2,7 +2,8 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
-import { calcOVR, kickerStats, getMilestones, avgScore as avgKickScore, scoredKicks, bestScore, bestDistance } from '@/lib/kicker'
+import { calcOVR, kickerStats, avgScore as avgKickScore, scoredKicks, bestScore, bestDistance } from '@/lib/kicker'
+import { Card, SectionHeading, StatCard } from '@/components/ui'
 import { isV2Analysis } from '@/lib/attributes'
 import { isV3Analysis } from '@/lib/checks'
 import { breakdownDefs, breakdownScores } from '@/lib/breakdown'
@@ -62,13 +63,15 @@ function AttributeTrendsCard({ kicks }: { kicks: any[] }) {
   })
   const color = (v: number) => v >= 80 ? '#4ADE80' : v >= 60 ? '#FBBF24' : '#F87171'
   return (
-    <div style={{ background: 'var(--card-bg)', backdropFilter: 'var(--card-blur)', WebkitBackdropFilter: 'var(--card-blur)', border: '1px solid var(--border-strong)', borderRadius: 'var(--r-lg)', padding: '16px', marginBottom: 16 }}>
+    <Card style={{ padding: 16, marginBottom: 16 }}>
       <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5, marginBottom: 2 }}>{version === 3 ? 'Technique Check Trends' : 'Attribute Trends'}</div>
       <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 12 }}>Average of your last 5 graded reps per {version === 3 ? 'check' : 'attribute'}</div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         {rows.map(r => (
-          <div key={r.key} style={{ display: 'grid', gridTemplateColumns: '120px 1fr 34px 36px', alignItems: 'center', gap: 8 }}>
-            <div style={{ fontSize: 12, color: 'var(--text)', fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={r.name}>{r.name}</div>
+          <div key={r.key}>
+            {/* Full name on its own line, so long names are never cut off */}
+            <div style={{ fontSize: 13, color: 'var(--text)', fontWeight: 600, lineHeight: 1.3, marginBottom: 5 }}>{r.name}</div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 34px 36px', alignItems: 'center', gap: 8 }}>
             <div style={{ height: 6, borderRadius: 3, background: 'var(--surface-3)', overflow: 'hidden' }}>
               {r.cur !== null && <div style={{ width: `${r.cur}%`, height: '100%', background: color(r.cur), borderRadius: 3 }} />}
             </div>
@@ -76,11 +79,12 @@ function AttributeTrendsCard({ kicks }: { kicks: any[] }) {
             <div style={{ fontSize: 10, fontWeight: 700, textAlign: 'right', color: r.cur !== null && r.prev !== null ? (r.cur >= r.prev ? '#4ADE80' : '#F87171') : 'var(--text-tertiary)' }}>
               {r.cur !== null && r.prev !== null ? `${r.cur >= r.prev ? '+' : ''}${r.cur - r.prev}` : ''}
             </div>
+            </div>
           </div>
         ))}
       </div>
       <div style={{ fontSize: 10, color: 'var(--text-tertiary)', marginTop: 10 }}>&mdash; = not graded yet in your videos. Film from the side and from behind to cover all {version === 3 ? 9 : 10}.</div>
-    </div>
+    </Card>
   )
 }
 
@@ -110,7 +114,7 @@ function WeeklySummaryCard({ kicks }: { kicks: any[] }) {
   }
 
   return (
-    <div style={{ background: 'var(--card-bg)', backdropFilter: 'var(--card-blur)', WebkitBackdropFilter: 'var(--card-blur)', border: '1px solid var(--border-strong)', borderRadius: 'var(--r-lg)', padding: '18px 20px', marginBottom: 16 }}>
+    <Card style={{ padding: '18px 20px', marginBottom: 16 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
         <div>
           <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5, marginBottom: 2 }}>This Week</div>
@@ -138,7 +142,7 @@ function WeeklySummaryCard({ kicks }: { kicks: any[] }) {
           </div>
         </div>
       </div>
-    </div>
+    </Card>
   )
 }
 
@@ -281,9 +285,6 @@ export default function Progress() {
   const lastScored = scoredList.slice(-8)
   const ovrs = scoredList.map((_, i) => calcOVR(scoredList.slice(0, i + 1))).slice(-8)
 
-  const milestones = getMilestones(kicks)
-  const unlockedCount = milestones.filter(m => m.done).length
-
   const currentOvr = kickerStats(kicks).ovr
   const fgKicks = kicks.filter(k => k.kick_type === 'Field goal')
   const koKicks = kicks.filter(k => k.kick_type === 'Kickoff')
@@ -324,29 +325,12 @@ export default function Progress() {
         </p>
       </div>
 
-      <div className="scroll-body" style={{ padding: '0 20px 100px' }}>
+      <div className="scroll-body" style={{ padding: '0 20px 24px' }}>
         <WeeklySummaryCard kicks={kicks} />
-
-        {/* All-time summary */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10, marginBottom: 16 }}>
-          {[
-            { label: 'Best FG', value: bestFG ? `${bestFG}` : '—', unit: bestFG ? 'yds' : '' },
-            { label: 'Best KO', value: bestKO ? `${bestKO}` : '—', unit: bestKO ? 'yds' : '' },
-            { label: 'Milestones', value: `${unlockedCount}`, unit: `/${milestones.length}` },
-          ].map(stat => (
-            <div key={stat.label} className="stat-card">
-              <div className="stat-label">{stat.label}</div>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: 1 }}>
-                <span style={{ fontFamily: 'var(--font-num)', fontSize: 28, fontWeight: 800, color: 'var(--text)', lineHeight: 1 }}>{stat.value}</span>
-                {stat.unit && <span style={{ fontSize: 10, color: 'var(--text-tertiary)' }}>{stat.unit}</span>}
-              </div>
-            </div>
-          ))}
-        </div>
 
         {/* Charts */}
         {!isPro ? (
-          <div style={{ background: 'var(--card-bg)', backdropFilter: 'var(--card-blur)', WebkitBackdropFilter: 'var(--card-blur)', border: '1px solid var(--border-strong)', borderRadius: 16, overflow: 'hidden', marginBottom: 16 }}>
+          <Card style={{ padding: 0, overflow: 'hidden', marginBottom: 16 }}>
             <div style={{ filter: 'blur(4px)', pointerEvents: 'none', padding: '16px 16px 0' }}>
               <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5, marginBottom: 12 }}>Form Score Chart</div>
               <div style={{ display: 'flex', gap: 6, alignItems: 'flex-end', height: 60 }}>
@@ -368,26 +352,26 @@ export default function Progress() {
                 Upgrade to Pro
               </button>
             </div>
-          </div>
+          </Card>
         ) : kicks.length === 0 ? (
-          <div style={{ background: 'var(--card-bg)', backdropFilter: 'var(--card-blur)', WebkitBackdropFilter: 'var(--card-blur)', border: '1px solid var(--border-strong)', borderRadius: 'var(--r-lg)', padding: '40px 20px', textAlign: 'center', marginBottom: 16 }}>
+          <Card style={{ padding: '40px 20px', textAlign: 'center', marginBottom: 16 }}>
             <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)', marginBottom: 8 }}>No kicks yet</div>
             <div style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>Analyze kicks to see your progression charts.</div>
-          </div>
+          </Card>
         ) : (
           <>
-            <div style={{ background: 'var(--card-bg)', backdropFilter: 'var(--card-blur)', WebkitBackdropFilter: 'var(--card-blur)', border: '1px solid var(--border-strong)', borderRadius: 'var(--r-lg)', padding: '16px', marginBottom: 12 }}>
+            <Card style={{ padding: 16, marginBottom: 12 }}>
               <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5, marginBottom: 2 }}>Form Score</div>
               <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 12 }}>Last {lastScored.length} scored kicks</div>
               {lastScored.length
                 ? <LineChart data={lastScored.map(k => k.score as number)} color="var(--primary)" labels={lastScored.map((_, i) => `K${scoredList.length - lastScored.length + i + 1}`)} />
                 : <div style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>Analyze a kick with video to see your form score here.</div>}
-            </div>
-            <div style={{ background: 'var(--card-bg)', backdropFilter: 'var(--card-blur)', WebkitBackdropFilter: 'var(--card-blur)', border: '1px solid var(--border-strong)', borderRadius: 'var(--r-lg)', padding: '16px', marginBottom: 16 }}>
+            </Card>
+            <Card style={{ padding: 16, marginBottom: 16 }}>
               <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5, marginBottom: 2 }}>OVR History</div>
               <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 12 }}>Rating over time</div>
               <LineChart data={ovrs} color="var(--gold)" labels={ovrs.map((_, i) => `K${scoredList.length - ovrs.length + i + 1}`)} />
-            </div>
+            </Card>
             <AttributeTrendsCard kicks={kicks} />
           </>
         )}
@@ -395,8 +379,8 @@ export default function Progress() {
         {/* Goals */}
         {isPro && (
           <div style={{ marginBottom: 16 }}>
-            <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 3, marginBottom: 12 }}>Personal Goals</div>
-            <div style={{ background: 'var(--card-bg)', backdropFilter: 'var(--card-blur)', WebkitBackdropFilter: 'var(--card-blur)', border: '1px solid var(--border-strong)', borderRadius: 'var(--r-lg)', padding: '20px 18px 4px' }}>
+            <SectionHeading>Personal Goals</SectionHeading>
+            <Card style={{ padding: '20px 18px 4px' }}>
               {goalConfigs.map(goal => (
                 <GoalRow
                   key={goal.key}
@@ -414,51 +398,23 @@ export default function Progress() {
                   {goalSaved ? 'Saved!' : savingGoal ? 'Saving...' : 'Save Goals'}
                 </button>
               </div>
-            </div>
+            </Card>
           </div>
         )}
 
-        {/* Milestones */}
-        <div style={{ marginBottom: 12 }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-            <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 3 }}>Milestones</div>
-            <div style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>{unlockedCount}/{milestones.length}</div>
-          </div>
-
-          {!isPro ? (
-            <div style={{ background: 'var(--card-bg)', backdropFilter: 'var(--card-blur)', WebkitBackdropFilter: 'var(--card-blur)', border: '1px solid var(--border-strong)', borderRadius: 'var(--r-lg)', padding: '20px', textAlign: 'center' }}>
-              <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)', marginBottom: 6 }}>Milestones are Pro only</div>
-              <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginBottom: 16, lineHeight: 1.5 }}>
-                Unlock achievements and track your journey as a kicker.
-              </div>
-              <button onClick={() => router.push('/pricing')} className="btn-primary" style={{ fontSize: 13, padding: '10px 24px', maxWidth: 200 }}>
-                Upgrade to Pro
-              </button>
-            </div>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {milestones.map(m => (
-                <div key={m.title} style={{ background: m.done ? 'var(--primary-subtle)' : 'var(--surface-1)', border: `1px solid ${m.done ? 'var(--primary-border)' : 'var(--border)'}`, borderRadius: 12, padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 14 }}>
-                  <div style={{ width: 36, height: 36, borderRadius: 10, background: m.done ? 'var(--primary-strong)' : 'var(--surface-3)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                    {m.done
-                      ? <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                      : <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-tertiary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                    }
-                  </div>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 13, fontWeight: 700, color: m.done ? 'var(--text)' : 'var(--text-secondary)', marginBottom: 2 }}>{m.title}</div>
-                    <div style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.4 }}>{m.desc}</div>
-                  </div>
-                  {m.done && (
-                    <span className="pf-badge" style={{ marginTop: 0, fontSize: 12, padding: '2px 10px', flexShrink: 0 }}>
-                      Done
-                    </span>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
+        {/* Personal bests: only distances and hang times the kicker entered */}
+        <SectionHeading>Personal Bests</SectionHeading>
+        <div className="stat-grid" style={{ padding: 0, marginBottom: 10 }}>
+          <StatCard label="Field Goal" value={bestFG ?? '—'} unit={bestFG ? 'yds' : undefined} />
+          <StatCard label="Kickoff" value={bestKO ?? '—'} unit={bestKO ? 'yds' : undefined} />
+          <StatCard label="Punt" value={bestPunt ?? '—'} unit={bestPunt ? 'yds' : undefined} />
         </div>
+        <div className="stat-grid-2" style={{ marginBottom: 12 }}>
+          <StatCard label="Kickoff Hang" value={bestKOHang ?? '—'} unit={bestKOHang ? 'sec' : undefined} />
+          <StatCard label="Punt Hang" value={bestPuntHang ?? '—'} unit={bestPuntHang ? 'sec' : undefined} />
+        </div>
+        <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginBottom: 12 }}>From the distances and hang times you enter when you log a kick.</div>
+
       </div>
       </AppShell>
     </div>

@@ -80,22 +80,3 @@ export function kickResultTag(k: any): string {
   else if (k?.result === 'missed') parts.push('Missed')
   return parts.join(' · ')
 }
-
-export function getMilestones(kicks: any[]) {
-  const ovr = calcOVR(kicks)
-  return [
-    // Kick count milestones
-    { title: 'First kick logged', desc: 'Welcome to ProForm AI Lab', done: kicks.length >= 1 },
-    { title: '5 kicks logged', desc: 'Building consistency', done: kicks.length >= 5 },
-    { title: '25 kicks logged', desc: 'Dedicated kicker', done: kicks.length >= 25 },
-    { title: '50 kicks logged', desc: 'Half a century', done: kicks.length >= 50 },
-    { title: '100 kicks logged', desc: 'Century club', done: kicks.length >= 100 },
-    // OVR milestones
-    { title: 'OVR 70', desc: 'Developing status', done: ovr >= 70 },
-    { title: 'OVR 75', desc: 'Starter status', done: ovr >= 75 },
-    { title: 'OVR 80', desc: 'Elite status', done: ovr >= 80 },
-    { title: 'OVR 85', desc: 'Elite+ status', done: ovr >= 85 },
-    { title: 'OVR 90', desc: 'Legend status', done: ovr >= 90 },
-    { title: 'OVR 95', desc: 'GOAT status', done: ovr >= 95 },
-  ]
-}

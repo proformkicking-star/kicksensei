@@ -4,10 +4,6 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import { SCHEMES, DEFAULT_SCHEME, normalizeScheme, applyScheme } from '@/lib/colorScheme'
 import { calcOVR, getTier, kickerStats } from '@/lib/kicker'
-import { getKickerAttributes, loadKnowledgeAnswers } from '@/lib/attributeScores'
-import type { KnowledgeAnswer } from '@/lib/knowledgeQuestions'
-import AttributeBars from '@/components/AttributeBars'
-import RecentKickRow from '@/components/RecentKickRow'
 import { BADGE_DEFS, TOTAL_BADGE_COUNT, CATEGORY_COLORS, SECRET_BADGE_ID, computeEarnedBadgeIds } from '@/lib/badges'
 import { computeEarnedBannerIds, computeEarnedTitleIds, getActiveBanner } from '@/lib/customization'
 import BadgeIcon from '@/components/BadgeIcon'
@@ -20,6 +16,7 @@ import {
   LegendParticles, LegendTag, EliteRotatingRings, EliteStatusBadge, EliteAuroraBanner,
 } from '@/components/EliteEffects'
 import AppShell from '@/components/AppShell'
+import { SectionHeading } from '@/components/ui'
 import { PAID_PLANS } from '@/lib/plans'
 
 const US_STATES = ['Alabama','Alaska','Arizona','Arkansas','California','Colorado','Connecticut','Delaware','Florida','Georgia','Hawaii','Idaho','Illinois','Indiana','Iowa','Kansas','Kentucky','Louisiana','Maine','Maryland','Massachusetts','Michigan','Minnesota','Mississippi','Missouri','Montana','Nebraska','Nevada','New Hampshire','New Jersey','New Mexico','New York','North Carolina','North Dakota','Ohio','Oklahoma','Oregon','Pennsylvania','Rhode Island','South Carolina','South Dakota','Tennessee','Texas','Utah','Vermont','Virginia','Washington','West Virginia','Wisconsin','Wyoming']
@@ -34,7 +31,6 @@ export default function Profile() {
   const [newPlan, setNewPlan] = useState<string | null>(null)
   const [user, setUser] = useState<any>(null)
   const [kicks, setKicks] = useState<any[]>([])
-  const [knowledgeAnswers, setKnowledgeAnswers] = useState<KnowledgeAnswer[] | null>(null)
   const [profile, setProfile] = useState<any>(null)
   const [loading, setLoading] = useState(true)
   const [editing, setEditing] = useState(false)
@@ -71,6 +67,8 @@ export default function Profile() {
     const isPaymentSuccess = params.get('success') === '1'
     setPaymentSuccess(isPaymentSuccess)
     setNewPlan(params.get('plan'))
+    // The header gear on other pages opens /profile?settings=1.
+    if (params.get('settings') === '1') setEditing(true)
     sb.auth.getSession().then(async ({ data }) => {
       if (!data.session) { router.push('/login'); return }
       const uid = data.session.user.id
@@ -80,7 +78,6 @@ export default function Profile() {
         sb.from('profiles').select('*').eq('id', uid).maybeSingle()
       ])
       setKicks(ks || [])
-      loadKnowledgeAnswers(sb, uid).then(setKnowledgeAnswers)
       if (prof) {
         if (!prof.onboarding_complete && !prof.name) { router.push('/onboarding'); return }
         setProfile(prof)
@@ -176,6 +173,11 @@ export default function Profile() {
     if (res.ok) { await sb.auth.signOut(); router.push('/login') }
   }
 
+  function closeSettings() {
+    setEditing(false); setActiveField(null)
+    if (new URLSearchParams(window.location.search).get('settings')) router.replace('/profile')
+  }
+
   async function signOut() { await sb.auth.signOut(); router.push('/login') }
 
   async function saveFeatured(badgeId: string | null, banner: string | null, title: string | null) {
@@ -228,7 +230,7 @@ export default function Profile() {
   if (loading) {
     return (
       <div className="app">
-        <AppShell plan={profile?.plan || 'free'}>
+        <AppShell plan={profile?.plan || 'free'} activeTab="profile">
           <div style={{ flex: 1, padding: '20px' }}>
             <div className="skeleton" style={{ height: 200, marginBottom: 16 }} />
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
@@ -243,7 +245,6 @@ export default function Profile() {
   const stats = kickerStats(kicks)
   const ovr = stats.ovr
   const tier = getTier(ovr)
-  const attrs = loading || !knowledgeAnswers ? null : getKickerAttributes(kicks, knowledgeAnswers)
   const earnedBadgeIds = computeEarnedBadgeIds(kicks)
   const earnedCount = earnedBadgeIds.length
   const hasGoat = earnedCount >= TOTAL_BADGE_COUNT
@@ -254,7 +255,6 @@ export default function Profile() {
   const activeBanner    = getActiveBanner(featuredBanner, earnedBannerIds)
   const displayName = profile?.name || user?.email?.split('@')[0] || 'Kicker'
   const initials = displayName.slice(0, 2).toUpperCase()
-  const recentKicks = kicks.slice(0, 3)
 
   const row = (label: string, value: React.ReactNode, onClick?: () => void, danger = false) => (
     <div onClick={onClick} className="settings-row" style={{ cursor: onClick ? 'pointer' : 'default' }}>
@@ -283,7 +283,7 @@ export default function Profile() {
     return (
       <div className="app">
         <div className="top-bar">
-          <button onClick={() => { setEditing(false); setActiveField(null) }}
+          <button onClick={closeSettings}
             style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--primary-alt)', fontSize: 16, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4, padding: '8px 0', fontFamily: 'var(--font-body)' }}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
             Back
@@ -467,7 +467,7 @@ export default function Profile() {
   // ── PROFILE VIEW ──
   return (
     <div className="app">
-      <AppShell plan={profile?.plan || 'free'} onSettings={() => setEditing(true)}>
+      <AppShell plan={profile?.plan || 'free'} activeTab="profile" onSettings={() => setEditing(true)}>
 
       <div className="scroll-body">
         {paymentSuccess && (
@@ -505,13 +505,6 @@ export default function Profile() {
               ? <FeaturedBadgeDot badgeId={featuredBadgeId} />
               : undefined,
           }
-          const trainBtn = (
-            <button onClick={() => router.push('/analyze')} className="btn-primary">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 3"/></svg>
-              Start Training
-            </button>
-          )
-
           const titleEl = featuredTitle && earnedTitleIds.includes(featuredTitle)
             ? <FeaturedTitleLabel titleId={featuredTitle} />
             : null
@@ -531,7 +524,6 @@ export default function Profile() {
                       </div>
                     </div>
                   } />
-                <div style={{ marginTop: 16 }}>{trainBtn}</div>
               </div>
             </EliteAuroraBanner>
           )
@@ -551,7 +543,6 @@ export default function Profile() {
                   </div>
                   <LegendTag />
                 </>} />
-              {trainBtn}
             </div>
           )
 
@@ -565,50 +556,16 @@ export default function Profile() {
                   boxShadow: ovrRevealed ? '0 0 22px var(--primary-glow), 0 0 44px rgba(27,165,168,0.15)' : 'none',
                   transition: 'box-shadow 0.6s ease',
                 }} />
-              {trainBtn}
             </div>
           )
         })()}
 
-        {/* Stats */}
-        <div className="stat-grid">
-          <div className="stat-card">
-            <div className="stat-icon">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-            </div>
-            <div className="stat-label">Best</div>
-            <div className="stat-val">{stats.best ?? '—'}</div>
-            <div className="stat-sub">form score</div>
-          </div>
-          <div className="stat-card">
-            <div className="stat-icon">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-            </div>
-            <div className="stat-label">Average</div>
-            <div className="stat-val">{stats.average ?? '—'}</div>
-            <div className="stat-sub">form score</div>
-          </div>
-          <div className="stat-card">
-            <div className="stat-icon">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
-            </div>
-            <div className="stat-label">Analyzed</div>
-            <div className="stat-val">{stats.analyzed}</div>
-            <div className="stat-sub">kicks</div>
-          </div>
-        </div>
-
-        {/* Kicker attributes */}
-        <div className="section-head">Kicker Attributes</div>
-        <AttributeBars attrs={attrs} style={{ padding: '0 20px' }} />
-
         {/* Badges */}
-        <div className="section-head" style={{ marginTop: 4 }}>
-          Badges
-          <span style={{ marginLeft: 'auto', fontSize: 14, color: 'var(--text-secondary)', fontWeight: 600, letterSpacing: 0, textTransform: 'none' }}>
+        <SectionHeading style={{ padding: '28px 20px 0', marginBottom: 12 }} action={
+          <span style={{ fontSize: 14, color: 'var(--text-secondary)', fontWeight: 600, letterSpacing: 0, textTransform: 'none' }}>
             {earnedCount}/{TOTAL_BADGE_COUNT} earned
           </span>
-        </div>
+        }>Badges</SectionHeading>
 
         {/* Secret GOAT badge — only shown once earned */}
         {hasGoat && (
@@ -649,25 +606,14 @@ export default function Profile() {
           })}
         </div>
 
-        {/* Recent kicks */}
-        {recentKicks.length > 0 && (
-          <>
-            <div className="section-head" style={{ marginTop: 4 }}>Recent Activity</div>
-            {recentKicks.map(k => (
-              <RecentKickRow key={k.id} kick={k} style={{ padding: '14px 20px', borderBottom: '1px solid var(--border-strong)' }} />
-            ))}
-            <div style={{ padding: '12px 20px' }}>
-              <button onClick={() => router.push('/kicks')} className="btn-ghost" style={{ fontSize: 13 }}>View all kicks</button>
-            </div>
-          </>
-        )}
-
-        {kicks.length === 0 && (
-          <div style={{ padding: '40px 20px', textAlign: 'center' }}>
-            <div style={{ fontSize: 15, color: 'var(--text-tertiary)', marginBottom: 16 }}>No kicks yet. Analyze your first kick to start building your profile.</div>
-            <button className="btn-primary" onClick={() => router.push('/analyze')} style={{ maxWidth: 280, margin: '0 auto' }}>Analyze First Kick</button>
-          </div>
-        )}
+        {/* Customize, recruiting, plan and settings */}
+        <SectionHeading style={{ padding: '8px 20px 0', marginBottom: 12 }}>Account</SectionHeading>
+        <div style={{ borderTop: '1px solid var(--border-strong)' }}>
+          {row('Customize Profile', 'Badges · Banners · Titles', () => setShowCustomize(true))}
+          {row('Recruiting Profile', isPro ? (isPublic ? 'Public' : 'Private') : 'Pro', () => router.push('/recruiting-profile'))}
+          {row('Plan', <>{({ free: 'Free', pro: 'Pro', unlimited: 'Unlimited' } as Record<string, string>)[profile?.plan || 'free'] ?? 'Free'}{isPro ? '' : ' · Upgrade'}</>, () => router.push('/pricing'))}
+          {row('Settings', null, () => setEditing(true))}
+        </div>
 
         <div style={{ height: 20 }} />
       </div>
