@@ -670,25 +670,25 @@ export default function Profile() {
             <div className="stat-icon">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
             </div>
-            <div className="stat-label">Best Form</div>
+            <div className="stat-label">Best</div>
             <div className="stat-val">{bestForm ?? '—'}</div>
-            <div className="stat-sub">{bestForm !== null ? 'form score' : 'no scores yet'}</div>
+            <div className="stat-sub">form score</div>
           </div>
           <div className="stat-card">
             <div className="stat-icon">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
             </div>
-            <div className="stat-label">Avg Form</div>
+            <div className="stat-label">Average</div>
             <div className="stat-val">{avgForm ?? '—'}</div>
-            <div className="stat-sub">{avgForm !== null ? 'form avg' : 'no scores yet'}</div>
+            <div className="stat-sub">form score</div>
           </div>
           <div className="stat-card">
             <div className="stat-icon">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
             </div>
-            <div className="stat-label">Kicks Analyzed</div>
+            <div className="stat-label">Analyzed</div>
             <div className="stat-val">{kicks.length}</div>
-            <div className="stat-sub">total kicks</div>
+            <div className="stat-sub">kicks</div>
           </div>
           {isPro && leaderboardRank !== null && leaderboardRank >= 0 && (
             <div className="stat-card">

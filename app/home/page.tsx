@@ -191,9 +191,9 @@ export default function Home() {
 
           {/* Stat cards */}
           <div className="stat-grid" style={{ padding: '20px 20px 0' }}>
-            <StatCard icon={<CheckCircleIcon />} label="Best Form Score" value={bestForm ?? '—'} unit={bestForm !== null ? 'form score' : 'no scores yet'} />
-            <StatCard icon={<PulseIcon />} label="Avg Form Score" value={avgForm ?? '—'} unit={avgForm !== null ? 'form avg' : 'no scores yet'} />
-            <StatCard icon={<BookmarkIcon />} label="Kicks Analyzed" value={seasonKicks.length} unit="this season" />
+            <StatCard icon={<CheckCircleIcon />} label="Best" value={bestForm ?? '—'} unit="form score" />
+            <StatCard icon={<PulseIcon />} label="Average" value={avgForm ?? '—'} unit="form score" />
+            <StatCard icon={<BookmarkIcon />} label="Analyzed" value={seasonKicks.length} unit="kicks" />
           </div>
 
           {/* Kicker attributes */}
