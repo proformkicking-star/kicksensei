@@ -3,7 +3,7 @@ import { useEffect, useState, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import { calcOVR, getTier, avgScore, bestScore } from '@/lib/kicker'
-import { getKickerAttributes, loadAttributeActivity, type AttributeActivity } from '@/lib/attributeScores'
+import { getKickerAttributes } from '@/lib/attributeScores'
 import AttributeBars from '@/components/AttributeBars'
 import RecentKickRow from '@/components/RecentKickRow'
 import { BADGE_DEFS, TOTAL_BADGE_COUNT, CATEGORY_COLORS, SECRET_BADGE_ID, computeEarnedBadgeIds } from '@/lib/badges'
@@ -37,7 +37,6 @@ export default function Profile() {
   const [newPlan, setNewPlan] = useState<string | null>(null)
   const [user, setUser] = useState<any>(null)
   const [kicks, setKicks] = useState<any[]>([])
-  const [activity, setActivity] = useState<AttributeActivity | null>(null)
   const [profile, setProfile] = useState<any>(null)
   const [loading, setLoading] = useState(true)
   const [editing, setEditing] = useState(false)
@@ -85,7 +84,6 @@ export default function Profile() {
         sb.from('profiles').select('*').eq('id', uid).maybeSingle()
       ])
       setKicks(ks || [])
-      loadAttributeActivity(sb, data.session.user.id).then(setActivity).catch(err => console.error('[attributes] load failed:', err))
       if (prof) {
         if (!prof.onboarding_complete && !prof.name) { router.push('/onboarding'); return }
         setProfile(prof)
@@ -314,7 +312,7 @@ export default function Profile() {
 
   const ovr = calcOVR(kicks)
   const tier = getTier(ovr)
-  const attrs = activity ? getKickerAttributes(kicks, activity) : null
+  const attrs = loading ? null : getKickerAttributes(kicks)
   const bestForm = bestScore(kicks)
   const earnedBadgeIds = computeEarnedBadgeIds(kicks)
   const earnedCount = earnedBadgeIds.length

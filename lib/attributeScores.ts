@@ -1,5 +1,15 @@
-// Kicker Attributes: Technique, Consistency and Drive, each 0-100.
+// Kicker Attributes: Technique, Consistency and Application, each 0-100.
 // None of them uses distance, made/missed or hang time.
+//
+// Application = how well the athlete fixes their Top Fix (saved analyses only, no AI calls).
+//               Analyzed kicks (video analyses with at least one graded check), oldest to newest.
+//               For each back-to-back pair, the first kick's Top Fix check on the next kick:
+//                 graded Correct -> 100; still Needs work -> 4 x score gain, 0 to 60;
+//                 not graded on the next kick, or no Top Fix -> pair skipped.
+//               Application = average of the last 8 scored pairs (an average, so more uploads alone never raise it).
+//               Fewer than 2 analyzed kicks: "Building — analyze 2 kicks";
+//               no scored pair yet: "Building — film your Top Fix again".
+// Drive (no longer shown; kept for its data) is described below.
 //
 // Technique   = weighted average of the last 10 AI form scores (newest weighted 10, then 9 ... 1).
 //               Fewer than 3 scored kicks: null ("Building — analyze 3 kicks").
@@ -19,6 +29,7 @@ export const ATTRIBUTE_TIPS = {
   technique: 'Work on the Top Fix from your latest analysis, then film again.',
   consistency: 'Upload at least once every week; 1–3 sessions a week is ideal.',
   drive: 'Film your Top Fix again, ask Coach Chat about it, and review your results.',
+  application: 'Work on your Top Fix before your next video.',
 } as const
 
 export type AttributeActivity = {
@@ -28,7 +39,7 @@ export type AttributeActivity = {
   resultViews: { created_at: string; kick_id: string | null }[]
 }
 
-export type KickerAttributes = { technique: number | null; consistency: number; drive: number }
+export type KickerAttributes = { technique: number | null; consistency: number; application: number | null; applicationBuilding: ApplicationResult['building'] }
 
 /** Whole days between `iso` and `now` (0 = today). */
 function ageDays(iso: string, now: number) {
@@ -106,8 +117,44 @@ export function driveScore(kicks: any[], activity: AttributeActivity, now = Date
   return Math.min(99, Math.round(100 * (1 - Math.exp(-points / 40))))
 }
 
-export function getKickerAttributes(kicks: any[], activity: AttributeActivity, now = Date.now()): KickerAttributes {
-  return { technique: techniqueScore(kicks), consistency: consistencyScore(kicks, now), drive: driveScore(kicks, activity, now) }
+const APPLICATION_PAIRS = 8
+
+/** A kick's saved analysis, if it is a video analysis with at least one graded check. */
+function analyzed(k: any): { checks: any[]; topFixKey: string | null } | null {
+  const a = k?.analysis
+  if (!a || a.version !== 3 || a.noVideo || !Array.isArray(a.checks)) return null
+  if (!a.checks.some((c: any) => c?.gradable && typeof c.score === 'number')) return null
+  return { checks: a.checks, topFixKey: a.topFixKey ?? null }
+}
+
+export type ApplicationResult = { value: number | null; building: 'analyze2' | 'filmTopFix' | null }
+
+export function applicationScore(kicks: any[]): ApplicationResult {
+  const seq = kicks
+    .map(k => ({ at: k.created_at ?? '', a: analyzed(k) }))
+    .filter((x): x is { at: string; a: NonNullable<ReturnType<typeof analyzed>> } => x.a !== null)
+    .sort((x, y) => x.at.localeCompare(y.at))
+  if (seq.length < 2) return { value: null, building: 'analyze2' }
+  const points: number[] = []
+  for (let i = 1; i < seq.length; i++) {
+    const key = seq[i - 1].a.topFixKey
+    if (!key) continue
+    const before = seq[i - 1].a.checks.find((c: any) => c.key === key)
+    const after = seq[i].a.checks.find((c: any) => c.key === key)
+    if (!before?.gradable || !after?.gradable) continue
+    if (after.grade === 'Correct') { points.push(100); continue }
+    if (typeof before.score !== 'number' || typeof after.score !== 'number') continue
+    points.push(Math.max(0, Math.min(60, 4 * (after.score - before.score))))
+  }
+  const recent = points.slice(-APPLICATION_PAIRS)
+  if (!recent.length) return { value: null, building: 'filmTopFix' }
+  return { value: Math.round(recent.reduce((s, p) => s + p, 0) / recent.length), building: null }
+}
+
+/** Kicker Attributes as shown on home and profile. `kicks` need created_at, score and analysis. */
+export function getKickerAttributes(kicks: any[], now = Date.now()): KickerAttributes {
+  const app = applicationScore(kicks)
+  return { technique: techniqueScore(kicks), consistency: consistencyScore(kicks, now), application: app.value, applicationBuilding: app.building }
 }
 
 /**

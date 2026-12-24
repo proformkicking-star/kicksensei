@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import { calcOVR, getTier, avgScore, bestScore } from '@/lib/kicker'
-import { getKickerAttributes, loadAttributeActivity, type KickerAttributes } from '@/lib/attributeScores'
+import { getKickerAttributes, type KickerAttributes } from '@/lib/attributeScores'
 import AttributeBars from '@/components/AttributeBars'
 import KickCard from '@/components/KickCard'
 import { toggleFavoriteIn } from '@/lib/favorites'
@@ -96,11 +96,9 @@ export default function Home() {
           })
           .catch((err: any) => console.error('[thumbnail] recent activity:', err))
       }
-      Promise.all([
-        sb.from('kicks').select('kick_type, score, created_at, camera_angles').eq('user_id', uid).order('created_at', { ascending: false }).limit(300),
-        loadAttributeActivity(sb, uid),
-      ]).then(([{ data: recent }, activity]) => setAttrs(getKickerAttributes(recent || [], activity)))
-        .catch(err => console.error('[attributes] load failed:', err))
+      Promise.resolve(sb.from('kicks').select('kick_type, score, created_at, analysis').eq('user_id', uid).order('created_at', { ascending: false }).limit(200))
+        .then(({ data: recent }: any) => setAttrs(getKickerAttributes(recent || [])))
+        .catch((err: any) => console.error('[attributes] load failed:', err))
 
       // Show training plan locked banner for free users who've set their goals
       const isFree = !prof.plan || prof.plan === 'free'
