@@ -70,7 +70,6 @@ export function calcLeaderboardOVR(allKicks: any[]) {
 }
 
 export function getMilestones(kicks: any[]) {
-  const longest = kicks.length ? Math.max(...kicks.map(k => k.distance)) : 0
   const ovr = calcOVR(kicks)
   return [
     // Kick count milestones
@@ -79,15 +78,6 @@ export function getMilestones(kicks: any[]) {
     { title: '25 kicks logged', desc: 'Dedicated kicker', done: kicks.length >= 25 },
     { title: '50 kicks logged', desc: 'Half a century', done: kicks.length >= 50 },
     { title: '100 kicks logged', desc: 'Century club', done: kicks.length >= 100 },
-    // Distance milestones (any kick type)
-    { title: '40-yard club', desc: 'Hit a kick of 40+ yards', done: longest >= 40 },
-    { title: '45-yard club', desc: 'Hit a kick of 45+ yards', done: longest >= 45 },
-    { title: '50-yard club', desc: 'Hit a kick of 50+ yards', done: longest >= 50 },
-    { title: '55-yard club', desc: 'Hit a kick of 55+ yards', done: longest >= 55 },
-    { title: '60-yard club', desc: 'Elite range unlocked', done: longest >= 60 },
-    { title: '65-yard club', desc: 'D1-level distance', done: longest >= 65 },
-    { title: '70-yard club', desc: 'Cannon leg', done: longest >= 70 },
-    { title: '75-yard club', desc: 'All-time elite', done: longest >= 75 },
     // OVR milestones
     { title: 'OVR 70', desc: 'Developing status', done: ovr >= 70 },
     { title: 'OVR 75', desc: 'Starter status', done: ovr >= 75 },

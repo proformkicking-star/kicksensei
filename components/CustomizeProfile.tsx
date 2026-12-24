@@ -69,7 +69,9 @@ export default function CustomizeProfile({
   onSave, onBack,
 }: Props) {
   const [tab, setTab] = useState<Tab>('badges')
-  const [selectedBadge, setSelectedBadge] = useState<string | null>(currentBadgeId)
+  // A badge that no longer exists (e.g. a removed distance club badge) starts as no selection.
+  const [selectedBadge, setSelectedBadge] = useState<string | null>(
+    currentBadgeId && BADGE_DEFS.some(b => b.id === currentBadgeId) ? currentBadgeId : null)
   const [selectedBanner, setSelectedBanner] = useState<string | null>(currentBanner ?? 'default')
   const [selectedTitle, setSelectedTitle] = useState<string | null>(currentTitle)
   const [saving, setSaving] = useState(false)

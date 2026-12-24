@@ -21,16 +21,6 @@ export default function BadgeIcon({
       </svg>
     )
   }
-  if (category === 'distance') {
-    return (
-      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z"/>
-        <path d="M8 12c0-2.21 1.79-4 4-4s4 1.79 4 4-1.79 4-4 4"/>
-        <path d="M12 8v1M12 15v1M8 12H9M15 12h1"/>
-        <circle cx="12" cy="12" r="1.5" fill={color}/>
-      </svg>
-    )
-  }
   if (category === 'ovr') {
     return (
       <svg width={size} height={size} viewBox="0 0 24 24" fill={color} stroke={color} strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round">
