@@ -184,15 +184,15 @@ export default function Terms() {
       </section>
 
       <section style={s.section}>
-        <h2 style={s.h2}>9. Recruiting Profile and Leaderboard</h2>
+        <h2 style={s.h2}>9. Recruiting Profile</h2>
         <p style={s.p}>
-          Pro plan users may generate a recruiting profile and appear on the ProForm AI Lab leaderboard. By enabling these features, you consent to your username, performance stats, and recruiting profile being visible to other users or, in the case of public recruiting profiles, to any person with the link.
+          Pro plan users may generate a recruiting profile. By making it public, you consent to your name, performance stats, and recruiting profile being visible to any person with the link.
         </p>
         <p style={s.p}>
           ProForm AI Lab does not guarantee that any recruiting profile will be viewed by college programs, scouts, or coaches, nor does it guarantee any athletic opportunity or outcome. Recruiting profiles are tools for self-promotion only; we make no warranty as to their effectiveness.
         </p>
         <p style={s.p}>
-          You may request removal from the leaderboard or set your recruiting profile to private at any time through your account settings.
+          You may set your recruiting profile to private at any time through your account settings.
         </p>
       </section>
 

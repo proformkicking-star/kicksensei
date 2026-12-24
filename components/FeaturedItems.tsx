@@ -37,7 +37,7 @@ export function FeaturedTitleLabel({ titleId, style }: { titleId: string; style?
       background: `${def.color}18`, border: `1px solid ${def.color}35`,
       borderRadius: 6, padding: '2px 8px',
       fontSize: 10, fontWeight: 800, color: def.color,
-      letterSpacing: def.id === 'transcendent' ? 1.5 : 0.3,
+      letterSpacing: 0.3,
       ...style,
     }}>
       {def.label}

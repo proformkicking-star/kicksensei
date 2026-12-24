@@ -94,7 +94,7 @@ export default function Privacy() {
               <td style={s.td}>Email, password hash, session tokens, IP address</td>
             </tr>
             <tr>
-              <td style={s.td}>Power leaderboards and recruiting profiles (opt-in features)</td>
+              <td style={s.td}>Power recruiting profiles (opt-in feature)</td>
               <td style={s.td}>Username, performance stats, recruiting assessment</td>
             </tr>
             <tr>
@@ -135,7 +135,7 @@ export default function Privacy() {
 
         <h3 style={s.h3}>4b. Public Features</h3>
         <p style={s.p}>
-          If you enable a public recruiting profile, that profile is accessible to anyone with the link. If you participate in the leaderboard, your username and rank are visible to other logged-in users. You control these settings in your account.
+          If you enable a public recruiting profile, that profile is accessible to anyone with the link. You control these settings in your account.
         </p>
 
         <h3 style={s.h3}>4c. Legal Requirements</h3>
@@ -205,7 +205,7 @@ export default function Privacy() {
           <li style={s.li}><strong>Access:</strong> Request a copy of the personal data we hold about you</li>
           <li style={s.li}><strong>Correction:</strong> Request that we correct inaccurate data</li>
           <li style={s.li}><strong>Deletion:</strong> Delete your account and data via your profile settings, or by contacting us</li>
-          <li style={s.li}><strong>Opt-out of leaderboard/public profile:</strong> Disable these features in your account settings at any time</li>
+          <li style={s.li}><strong>Opt-out of public profile:</strong> Turn it off in your account settings at any time</li>
         </ul>
         <p style={s.p}>
           To exercise these rights, use the in-app settings or email <a href="mailto:support@proformailab.app" style={s.link}>support@proformailab.app</a>. We will respond within 30 days.
@@ -247,7 +247,7 @@ export default function Privacy() {
           <li style={s.li}><strong>Contract performance:</strong> Processing necessary to provide the Service you signed up for (account management, analysis, payment processing)</li>
           <li style={s.li}><strong>Legitimate interests:</strong> Security, fraud prevention, improving the Service</li>
           <li style={s.li}><strong>Legal obligation:</strong> Tax records, compliance with court orders</li>
-          <li style={s.li}><strong>Consent:</strong> Optional features like the leaderboard and public recruiting profile</li>
+          <li style={s.li}><strong>Consent:</strong> Optional features like the public recruiting profile</li>
         </ul>
         <p style={s.p}><strong>Your GDPR rights include:</strong></p>
         <ul style={s.ul}>

@@ -705,28 +705,6 @@ select.input option { background: #151D24; color: var(--text); }
 .ms-done { background: var(--primary-subtle); color: var(--primary); border: 1px solid var(--primary-border); }
 .ms-lock { background: var(--surface-2); color: var(--sage); border: 1px solid var(--border); }
 
-/* ─── LEADERBOARD ────────────────────────── */
-.lb-row { display: flex; align-items: center; gap: 12px; padding: 14px 20px; border-bottom: 1px solid var(--border); transition: background 0.15s; }
-.lb-row:hover { background: var(--surface-1); }
-.lb-rank { font-family: var(--font-mono); font-size: 15px; font-weight: 700; color: var(--sage); width: 28px; flex-shrink: 0; text-align: center; }
-.lb-rank.gold { color: var(--gold); }
-.lb-rank.silver { color: #94A3B8; }
-.lb-rank.bronze { color: #B45309; }
-.lb-avatar { width: 42px; height: 42px; border-radius: 50%; background: var(--primary-subtle); border: 1px solid var(--primary-border); display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 800; color: var(--primary); flex-shrink: 0; overflow: hidden; }
-.lb-info { flex: 1; min-width: 0; }
-.lb-name { font-size: 14px; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lb-sub { font-size: 11px; color: var(--sage); margin-top: 2px; }
-.lb-ovr { font-family: var(--font-mono); font-size: 22px; font-weight: 700; color: var(--primary); letter-spacing: -0.5px; }
-.lb-ovr-label { font-size: 9px; color: var(--sage); text-align: right; font-weight: 700; letter-spacing: 0.5px; }
-.lb-tabs { display: flex; border-bottom: 1px solid var(--border); padding: 0 4px; }
-.lb-tab { flex: 1; padding: 12px 4px; text-align: center; font-size: 12px; font-weight: 700; color: var(--sage); cursor: pointer; background: none; border: none; border-bottom: 2px solid transparent; transition: color 0.2s, border-color 0.2s; margin-bottom: -1px; }
-.lb-tab.active { color: var(--primary); border-bottom-color: var(--primary); }
-.you-row { background: var(--primary-subtle) !important; border-left: 2px solid var(--primary); }
-.podium-card { border-radius: var(--r-lg); overflow: hidden; margin: 0 20px 10px; }
-.podium-gold { background: linear-gradient(135deg, rgba(212,175,55,0.08) 0%, var(--card-bg) 100%); border: 1px solid rgba(212,175,55,0.2); backdrop-filter: var(--card-blur); -webkit-backdrop-filter: var(--card-blur); }
-.podium-silver { background: linear-gradient(135deg, rgba(148,163,184,0.06) 0%, var(--card-bg) 100%); border: 1px solid rgba(148,163,184,0.12); backdrop-filter: var(--card-blur); -webkit-backdrop-filter: var(--card-blur); }
-.podium-bronze { background: linear-gradient(135deg, rgba(180,83,9,0.06) 0%, var(--card-bg) 100%); border: 1px solid rgba(180,83,9,0.12); backdrop-filter: var(--card-blur); -webkit-backdrop-filter: var(--card-blur); }
-
 /* ─── AUTH PAGES ─────────────────────────── */
 .auth-wrap {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -895,62 +873,6 @@ select.input option { background: #151D24; color: var(--text); }
 @keyframes footballFloat {
   0%, 100% { transform: translateY(0)     rotate(0deg);  opacity: var(--fb-op,0.07); }
   50%       { transform: translateY(-14px) rotate(18deg); opacity: calc(var(--fb-op,0.07)*1.8); }
-}
-@keyframes starTwinkle {
-  from { opacity: var(--s-lo,0.2); transform: scale(0.85); }
-  to   { opacity: var(--s-hi,0.7); transform: scale(1.2); }
-}
-@keyframes nebulaDrift {
-  0%, 100% { transform: translate(0,0)       scale(1);    opacity: 0.24; }
-  50%       { transform: translate(10px,-8px) scale(1.06); opacity: 0.26; }
-}
-@keyframes supernovaPulse {
-  0%, 100% { box-shadow: 0 0 30px rgba(255,215,0,0.6), 0 0 60px rgba(255,140,0,0.3); }
-  50%       { box-shadow: 0 0 55px rgba(255,215,0,0.9), 0 0 110px rgba(255,140,0,0.55); transform: scale(1.07); }
-}
-@keyframes holoShift {
-  0%   { filter: hue-rotate(0deg)   brightness(1.1); }
-  33%  { filter: hue-rotate(120deg) brightness(1.3); }
-  66%  { filter: hue-rotate(240deg) brightness(1.1); }
-  100% { filter: hue-rotate(360deg) brightness(1.1); }
-}
-@keyframes orbitA { from { transform: rotate(0deg)   translateX(46px) rotate(0deg);    } to { transform: rotate(360deg)  translateX(46px) rotate(-360deg);  } }
-@keyframes orbitB { from { transform: rotate(120deg) translateX(46px) rotate(-120deg); } to { transform: rotate(480deg)  translateX(46px) rotate(-480deg);  } }
-@keyframes orbitC { from { transform: rotate(240deg) translateX(46px) rotate(-240deg); } to { transform: rotate(600deg)  translateX(46px) rotate(-600deg);  } }
-@keyframes crownFloat {
-  0%, 100% { transform: translateX(-50%) translateY(0)    rotate(-5deg); }
-  50%       { transform: translateX(-50%) translateY(-5px) rotate(5deg); }
-}
-@keyframes crownGlowGold   {
-  0%,100% { filter: drop-shadow(0 0 4px #D4AF37) drop-shadow(0 0 9px rgba(212,175,55,0.4)); }
-  50%     { filter: drop-shadow(0 0 9px #D4AF37) drop-shadow(0 0 18px rgba(212,175,55,0.65)); }
-}
-@keyframes crownGlowSilver {
-  0%,100% { filter: drop-shadow(0 0 3px #94A3B8) drop-shadow(0 0 7px rgba(148,163,184,0.4)); }
-  50%     { filter: drop-shadow(0 0 7px #94A3B8) drop-shadow(0 0 14px rgba(148,163,184,0.65)); }
-}
-@keyframes crownGlowBronze {
-  0%,100% { filter: drop-shadow(0 0 3px #CD7C3A) drop-shadow(0 0 7px rgba(205,124,58,0.4)); }
-  50%     { filter: drop-shadow(0 0 6px #CD7C3A) drop-shadow(0 0 12px rgba(205,124,58,0.65)); }
-}
-@keyframes galaxyRow {
-  0%, 100% { background-position: 0% 50%; }
-  50%       { background-position: 100% 50%; }
-}
-@keyframes transcendReveal {
-  0%   { opacity: 0; transform: scale(0.88) translateY(16px); }
-  18%  { opacity: 1; transform: scale(1.02) translateY(0); }
-  78%  { opacity: 1; transform: scale(1); }
-  100% { opacity: 0; transform: scale(1.04); }
-}
-@keyframes transcendLine {
-  0%   { transform: scaleX(0) translateX(-50%); opacity: 0; }
-  40%  { transform: scaleX(1) translateX(0);    opacity: 1; }
-  100% { transform: scaleX(1) translateX(0);    opacity: 0; }
-}
-@keyframes top3PodiumGlow {
-  0%, 100% { box-shadow: 0 0 0 0 transparent; }
-  50%       { box-shadow: 0 0 20px var(--glow-color, rgba(212,175,55,0.35)); }
 }
 @keyframes pulse-glow { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
 

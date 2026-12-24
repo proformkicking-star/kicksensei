@@ -7,10 +7,10 @@ import { createClient } from '@/lib/supabase'
 const CURRENT_APP_VERSION = '2.0'
 
 const WHATS_NEW: { icon: GlyphName; title: string; desc: string }[] = [
-  { icon: 'bolt', title: 'Bottom navigation', desc: 'Switch between Home, My Kicks, Progress, and Ranks from the nav bar.' },
-  { icon: 'layers', title: 'Electric neon design', desc: 'Dark space background with electric blue accents — focused and sharp.' },
-  { icon: 'chat', title: 'AI Coach Chat history', desc: 'Your conversations with Coach are now saved — pick up where you left off.' },
-  { icon: 'chart', title: 'Season 2 leaderboard', desc: 'Fresh rankings this season. Everyone starts equal — go earn your rank.' },
+  { icon: 'star', title: 'Favorites', desc: 'Tap the star on any kick to save it. Find them all under Favorites in the menu.' },
+  { icon: 'target', title: 'Knowledge Check', desc: "Answer a quick question on your Home page to learn Coach Mike's technique and raise your Knowledge score." },
+  { icon: 'chart', title: 'Form scores', desc: "Every video gets a form score from Coach Mike's 9 technique checks. Distance and makes never change it." },
+  { icon: 'layers', title: 'A new look', desc: 'A dark teal and gold design, with a bottom bar to switch between Home, My Kicks, Progress and Profile.' },
 ]
 
 export default function VersionCheckin() {

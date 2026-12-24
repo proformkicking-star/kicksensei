@@ -129,7 +129,7 @@ export default function Pricing() {
               Train like a<br />Division I kicker
             </div>
             <p style={{ fontSize: 16, color: 'var(--text-secondary)', lineHeight: 1.6, maxWidth: 300, margin: '0 auto 20px' }}>
-              AI-powered analysis, personalized plans, and national rankings.
+              AI-powered analysis, personalized plans, and recruiting profiles.
             </p>
 
             {/* Billing toggle */}

@@ -253,16 +253,6 @@ function ProgressIcon() {
   )
 }
 
-function LeaderboardIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--primary-alt)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
-      <rect x="3" y="12" width="4" height="9" rx="1"/>
-      <rect x="10" y="7" width="4" height="14" rx="1"/>
-      <rect x="17" y="3" width="4" height="18" rx="1"/>
-    </svg>
-  )
-}
-
 function ChatIcon() {
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--primary-alt)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>

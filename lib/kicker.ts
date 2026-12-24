@@ -96,6 +96,6 @@ export function getMilestones(kicks: any[]) {
     { title: 'OVR 80', desc: 'Elite status', done: ovr >= 80 },
     { title: 'OVR 85', desc: 'Elite+ status', done: ovr >= 85 },
     { title: 'OVR 90', desc: 'Legend status', done: ovr >= 90 },
-    { title: 'OVR 95', desc: 'Transcendent status', done: ovr >= 95 },
+    { title: 'OVR 95', desc: 'GOAT status', done: ovr >= 95 },
   ]
 }

@@ -48,7 +48,6 @@ function BannerPreview({ id }: { id: string }) {
     default:       { bg: 'linear-gradient(135deg, #0A0A0A 0%, #161616 100%)',                                                                         label: 'Default Theme',      labelColor: 'rgba(255,255,255,0.18)' },
     legend:        { bg: 'linear-gradient(135deg, rgba(245,158,11,0.1) 0%, #0A0A0A 60%, rgba(245,158,11,0.06) 100%)',                                 label: 'Legend Aura',      labelColor: 'rgba(245,158,11,0.65)'  },
     'elite-aurora':{ bg: 'linear-gradient(135deg, rgba(124,58,237,0.15) 0%, rgba(29,158,117,0.1) 50%, rgba(245,158,11,0.12) 100%)',                   label: 'Elite Aurora',     labelColor: 'rgba(245,158,11,0.75)'  },
-    transcendent:  { bg: 'linear-gradient(135deg, rgba(124,58,237,0.28) 0%, #050510 40%, rgba(255,215,0,0.1) 100%)',                                  label: 'TRANSCENDENT',    labelColor: 'rgba(255,215,0,0.65)'   },
   }
   const cfg = configs[id] || configs.default
   return (
@@ -56,7 +55,7 @@ function BannerPreview({ id }: { id: string }) {
       height: 58, background: cfg.bg,
       display: 'flex', alignItems: 'center', justifyContent: 'center',
     }}>
-      <span style={{ fontSize: 11, fontWeight: 800, color: cfg.labelColor, letterSpacing: id === 'transcendent' ? 2 : 0.5 }}>
+      <span style={{ fontSize: 11, fontWeight: 800, color: cfg.labelColor, letterSpacing: 0.5 }}>
         {cfg.label}
       </span>
     </div>
@@ -72,8 +71,11 @@ export default function CustomizeProfile({
   // A badge that no longer exists (e.g. a removed distance club badge) starts as no selection.
   const [selectedBadge, setSelectedBadge] = useState<string | null>(
     currentBadgeId && BADGE_DEFS.some(b => b.id === currentBadgeId) ? currentBadgeId : null)
-  const [selectedBanner, setSelectedBanner] = useState<string | null>(currentBanner ?? 'default')
-  const [selectedTitle, setSelectedTitle] = useState<string | null>(currentTitle)
+  // A retired banner or title (e.g. Transcendent, Top 3) starts as Default / no title.
+  const [selectedBanner, setSelectedBanner] = useState<string | null>(
+    currentBanner && BANNER_DEFS.some(b => b.id === currentBanner) ? currentBanner : 'default')
+  const [selectedTitle, setSelectedTitle] = useState<string | null>(
+    currentTitle && TITLE_DEFS.some(t => t.id === currentTitle) ? currentTitle : null)
   const [saving, setSaving] = useState(false)
 
   async function handleSave() {
@@ -118,7 +120,7 @@ export default function CustomizeProfile({
         {tab === 'badges' && (
           <>
             <div style={{ padding: '14px 20px 12px', fontSize: 13, color: 'var(--text-tertiary)', lineHeight: 1.5 }}>
-              Choose your featured badge — shown on your profile and next to your name on the leaderboard.
+              Choose your featured badge — shown on your profile.
             </div>
             {/* Clear selection */}
             {selectedBadge && (
@@ -217,7 +219,7 @@ export default function CustomizeProfile({
         {tab === 'titles' && (
           <>
             <div style={{ padding: '14px 20px 12px', fontSize: 13, color: 'var(--text-tertiary)', lineHeight: 1.5 }}>
-              Choose the title that displays under your name on your profile and the leaderboard.
+              Choose the title that displays under your name on your profile.
             </div>
             {selectedTitle && (
               <div style={{ padding: '0 20px 12px' }}>
@@ -249,7 +251,7 @@ export default function CustomizeProfile({
                       <Glyph name={TITLE_GLYPH[title.id] || 'medal'} size={19} />
                     </div>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 14, fontWeight: 800, color: isEarned ? title.color : 'var(--text-tertiary)', letterSpacing: title.id === 'transcendent' ? 1 : 0 }}>
+                      <div style={{ fontSize: 14, fontWeight: 800, color: isEarned ? title.color : 'var(--text-tertiary)', letterSpacing: 0 }}>
                         {title.label}
                       </div>
                       <div style={{ fontSize: 11, color: isEarned ? 'var(--text-tertiary)' : '#F87171', marginTop: 2 }}>

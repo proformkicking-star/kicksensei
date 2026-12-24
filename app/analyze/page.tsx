@@ -766,7 +766,6 @@ export default function Analyze() {
         await sb.from('profiles').upsert({ id: userId, analyses_used: newCount })
         setProfile((p: any) => p ? { ...p, analyses_used: newCount } : p)
         setSaved(true)
-        try { localStorage.removeItem(`ks-rank-${userId}`) } catch {}
         setTimeout(() => checkBadgesAfterSave(), 2000)
       }
       return true

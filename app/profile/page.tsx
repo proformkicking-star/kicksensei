@@ -17,12 +17,8 @@ import CustomizeProfile from '@/components/CustomizeProfile'
 import { ChangePasswordSection } from '@/components/auth/EmailPasswordForm'
 import { AUTH_METHODS } from '@/lib/auth/config'
 import {
-  LegendParticles, LegendTag, EliteRotatingRings, EliteStatusBadge,
-  EliteAuroraBanner, TranscendentBanner, TranscendentOVRRing,
-  TranscendentBadgeComp, TranscendentLabel,
+  LegendParticles, LegendTag, EliteRotatingRings, EliteStatusBadge, EliteAuroraBanner,
 } from '@/components/EliteEffects'
-import TranscendentReveal from '@/components/TranscendentReveal'
-import { calcOVR as calcOVRFn } from '@/lib/kicker'
 import AppShell from '@/components/AppShell'
 import { PAID_PLANS } from '@/lib/plans'
 
@@ -59,8 +55,6 @@ export default function Profile() {
   const [syncing, setSyncing] = useState(false)
   const [syncMsg, setSyncMsg] = useState<string | null>(null)
   const [openingPortal, setOpeningPortal] = useState(false)
-  const [leaderboardRank, setLeaderboardRank] = useState<number | null>(null)
-  const [showTranscendReveal, setShowTranscendReveal] = useState(false)
   const [ovrRevealed, setOvrRevealed] = useState(false)
   const [featuredBadgeId, setFeaturedBadgeId] = useState<string | null>(null)
   const [featuredBanner, setFeaturedBanner] = useState<string | null>(null)
@@ -231,71 +225,6 @@ export default function Profile() {
     setSyncing(false)
   }
 
-  // Elite tiers — computed from state (safe before early return; 0 when kicks not yet loaded)
-  const ovr0 = calcOVR(kicks)
-  const isLegend0       = ovr0 >= 90
-  const isElite0        = ovr0 >= 95
-  const isTop3_0        = leaderboardRank !== null && leaderboardRank <= 2
-  const isTranscendent0 = isElite0 && isTop3_0
-
-  // Fetch leaderboard rank once for pro users (cached 10 min)
-  useEffect(() => {
-    if (!user || !isPro) return
-    const cacheKey = `ks-rank-${user.id}`
-    try {
-      const cached = JSON.parse(localStorage.getItem(cacheKey) || 'null')
-      if (cached && Date.now() - cached.ts < 10 * 60 * 1000) {
-        setLeaderboardRank(cached.rank)
-        return
-      }
-    } catch {}
-    async function fetchRank() {
-      const { data: allProfiles } = await sb.from('profiles').select('id').eq('is_public', true)
-      if (!allProfiles?.length) return
-      const results = await Promise.all(allProfiles.map(async (p: any) => {
-        const { data: ks } = await sb.from('kicks').select('score, kick_type').eq('user_id', p.id)
-        return { id: p.id, ovr: calcOVRFn(ks || []) }
-      }))
-      const sorted = results.sort((a, b) => b.ovr - a.ovr)
-      const rank = sorted.findIndex(r => r.id === user.id)
-      try { localStorage.setItem(cacheKey, JSON.stringify({ rank, ts: Date.now() })) } catch {}
-      setLeaderboardRank(rank)
-    }
-    fetchRank()
-  }, [user?.id, isPro])
-
-  // Show TRANSCENDENT reveal once per user
-  useEffect(() => {
-    if (!isTranscendent0 || !user) return
-    const key = `ks-transcendent-${user.id}`
-    if (!localStorage.getItem(key)) {
-      localStorage.setItem(key, '1')
-      setShowTranscendReveal(true)
-    }
-  }, [isTranscendent0, user?.id])
-
-  // Play whoosh sound every time a TRANSCENDENT user views their own profile
-  useEffect(() => {
-    if (!isTranscendent0) return
-    try {
-      const ctx = new (window.AudioContext || (window as any).webkitAudioContext)()
-      const osc = ctx.createOscillator(), gain = ctx.createGain(), filt = ctx.createBiquadFilter()
-      filt.type = 'bandpass'
-      filt.frequency.setValueAtTime(200, ctx.currentTime)
-      filt.frequency.exponentialRampToValueAtTime(1800, ctx.currentTime + 0.3)
-      filt.frequency.exponentialRampToValueAtTime(100, ctx.currentTime + 0.9)
-      osc.type = 'sawtooth'
-      osc.frequency.setValueAtTime(70, ctx.currentTime)
-      osc.frequency.exponentialRampToValueAtTime(300, ctx.currentTime + 0.3)
-      osc.frequency.exponentialRampToValueAtTime(35, ctx.currentTime + 0.9)
-      gain.gain.setValueAtTime(0.001, ctx.currentTime)
-      gain.gain.exponentialRampToValueAtTime(0.055, ctx.currentTime + 0.1)
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.9)
-      osc.connect(filt); filt.connect(gain); gain.connect(ctx.destination)
-      osc.start(ctx.currentTime); osc.stop(ctx.currentTime + 0.9)
-    } catch {}
-  }, [isTranscendent0])
-
   if (loading) {
     return (
       <div className="app">
@@ -319,15 +248,9 @@ export default function Profile() {
   const earnedCount = earnedBadgeIds.length
   const hasGoat = earnedCount >= TOTAL_BADGE_COUNT
 
-  // Elite tiers (re-derived after loading for use in render)
-  const isLegend       = ovr >= 90
-  const isElite        = ovr >= 95
-  const isTop3         = leaderboardRank !== null && leaderboardRank <= 2
-  const isTranscendent = isElite && isTop3
-
   // Customization
-  const earnedBannerIds = computeEarnedBannerIds({ ovr, isTop3 })
-  const earnedTitleIds  = computeEarnedTitleIds({ ovr, kickCount: kicks.length, isTop3, createdAt: user?.created_at })
+  const earnedBannerIds = computeEarnedBannerIds({ ovr })
+  const earnedTitleIds  = computeEarnedTitleIds({ ovr, kickCount: kicks.length, createdAt: user?.created_at })
   const activeBanner    = getActiveBanner(featuredBanner, earnedBannerIds)
   const displayName = profile?.name || user?.email?.split('@')[0] || 'Kicker'
   const initials = displayName.slice(0, 2).toUpperCase()
@@ -446,7 +369,7 @@ export default function Profile() {
             )}
           </div>
 
-          {/* Leaderboard visibility */}
+          {/* Public recruiting profile: is_public controls whether the /r/[id] link works */}
           <div className="section-head" style={{ marginTop: 8 }}>Privacy</div>
           <div
             className="settings-row"
@@ -458,9 +381,9 @@ export default function Profile() {
             style={{ cursor: 'pointer' }}
           >
             <div>
-              <span className="settings-label">Leaderboard visibility</span>
+              <span className="settings-label">Public recruiting profile</span>
               <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 2 }}>
-                {isPublic ? 'Visible on national leaderboard' : 'Hidden from leaderboard'}
+                {isPublic ? 'Anyone with your link can view it' : 'Your recruiting link is turned off'}
               </div>
             </div>
             <div style={{
@@ -592,25 +515,6 @@ export default function Profile() {
           const titleEl = featuredTitle && earnedTitleIds.includes(featuredTitle)
             ? <FeaturedTitleLabel titleId={featuredTitle} />
             : null
-
-          // ── TRANSCENDENT ──────────────────────────────────
-          if (activeBanner === 'transcendent') return (
-            <TranscendentBanner>
-              <div style={{ padding: '28px 20px 24px', position: 'relative' }}>
-                <ProfileHeader {...header} nameVariant="holo"
-                  label={titleEl ?? <TranscendentLabel />}
-                  ring={<TranscendentOVRRing ovr={ovr} />} />
-                <div style={{ display: 'flex', alignItems: 'center', gap: 14, margin: '16px 0', padding: '14px 16px', background: 'rgba(255,215,0,0.05)', border: '1px solid rgba(255,215,0,0.15)', borderRadius: 14 }}>
-                  <TranscendentBadgeComp />
-                  <div>
-                    <div style={{ fontSize: 14, fontWeight: 800, color: 'rgba(255,215,0,0.9)', letterSpacing: 0.3 }}>Transcendent</div>
-                    <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)', marginTop: 2 }}>Top 3 · OVR {ovr} · Rarest status</div>
-                  </div>
-                </div>
-                {trainBtn}
-              </div>
-            </TranscendentBanner>
-          )
 
           // ── ELITE AURORA (95+) ────────────────────────────
           if (activeBanner === 'elite-aurora') return (
@@ -767,9 +671,6 @@ export default function Profile() {
 
         <div style={{ height: 20 }} />
       </div>
-      {showTranscendReveal && (
-        <TranscendentReveal onDone={() => setShowTranscendReveal(false)} />
-      )}
       </AppShell>
     </div>
   )

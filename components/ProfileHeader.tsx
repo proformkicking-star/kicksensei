@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { FitText } from './ui'
-import { HoloName, GoldShimmerName } from './EliteEffects'
+import { GoldShimmerName } from './EliteEffects'
 
 /**
  * The header shared by the home and profile pages: photo, name, label,
@@ -23,9 +23,9 @@ export default function ProfileHeader({
   label?: ReactNode
   /** Extra content positioned over the photo, e.g. the featured badge dot. */
   avatarExtra?: ReactNode
-  /** Name styling for the profile page's Transcendent / Elite banners. */
-  nameVariant?: 'default' | 'holo' | 'gold'
-  /** Replaces the standard OVR circle (Legend / Elite / Transcendent effects). */
+  /** Name styling for the profile page's Elite banner. */
+  nameVariant?: 'default' | 'gold'
+  /** Replaces the standard OVR circle (Legend / Elite effects). */
   ring?: ReactNode
   /** Extra style for the standard OVR circle, e.g. the reveal animation. */
   ringStyle?: CSSProperties
@@ -34,11 +34,9 @@ export default function ProfileHeader({
 }) {
   const name = fullName?.trim() || fallbackName
   const initials = name.slice(0, 2).toUpperCase()
-  const nameEl = nameVariant === 'holo'
-    ? <HoloName><FitText max={22} min={16}>{name}</FitText></HoloName>
-    : nameVariant === 'gold'
-      ? <GoldShimmerName><FitText max={22} min={16}>{name}</FitText></GoldShimmerName>
-      : <FitText className="hero-name" max={34} min={22}>{name}</FitText>
+  const nameEl = nameVariant === 'gold'
+    ? <GoldShimmerName><FitText max={22} min={16}>{name}</FitText></GoldShimmerName>
+    : <FitText className="hero-name" max={34} min={22}>{name}</FitText>
 
   return (
     <div className="hero-top" style={style}>
