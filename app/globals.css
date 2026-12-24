@@ -2,6 +2,8 @@
 
 html, body {
   height: 100%;
+  /* No rubber-band bounce at the top or bottom of a page (iOS Safari 16+, Chrome, Firefox). */
+  overscroll-behavior: none;
   font-family: var(--font-body);
   background: #0A0A0F;
   color: #F5F1E8;
@@ -484,18 +486,26 @@ html, body {
 /* Faint glowing kicker silhouette behind content on main pages */
 .pf-hero-bg {
   position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: clip;
+  /* Fixed distance from the top of the screen to the top of the kicker. */
+  --pf-kicker-top: 84px;
   /* Width is limited by the screen width and height, so no part of him (cleat included) is cut off.
-     svh = the screen height with the browser bars showing, so the art never resizes as they hide. */
-  --pf-kicker-w: min(calc(100vw - 12px), 430px, calc((100vh - 180px) * 0.81));
-  --pf-kicker-w: min(calc(100vw - 12px), 430px, calc((100svh - 180px) * 0.81));
+     lvh = the screen height with the browser bars hidden. It never changes as the bars show or hide,
+     so the art never resizes. The 250px keeps his cleat clear of the bottom bars when they show
+     (they take up to about 90px of the lvh height). */
+  --pf-kicker-w: min(calc(100vw - 12px), 430px, calc((100vh - 250px) * 0.81));
+  --pf-kicker-w: min(calc(100vw - 12px), 430px, calc((100lvh - 250px) * 0.81));
 }
-/* Fixed to the screen, so it never moves, even when scrolling bounces at the top or bottom.
+/* A fixed full-screen layer anchored to the top of the screen, so it never moves while scrolling.
+   It is 100lvh tall and does not depend on the visible height, so the address bar showing or
+   hiding can't move or resize it. The kicker sits at a fixed offset from the top, centred across.
    Nothing that contains it may have transform, filter, perspective, contain or will-change,
    or "fixed" would attach to that element instead of the screen. */
 .pf-hero-bg::before {
-  content: ''; position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
-  width: var(--pf-kicker-w); aspect-ratio: 709 / 875;
-  background: url('/art/kicker.webp') no-repeat center / contain;
+  content: ''; position: fixed; inset: 0 0 auto 0;
+  height: 100vh; height: 100lvh;
+  background: url('/art/kicker.webp') no-repeat;
+  background-size: var(--pf-kicker-w) auto;
+  background-position: 50% var(--pf-kicker-top);
   opacity: 0.24; pointer-events: none;
 }
 
