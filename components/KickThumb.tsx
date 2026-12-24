@@ -15,20 +15,23 @@ export function KickTypeIcon({ type, size = 26, color = 'currentColor' }: { type
  * Without one it shows a neutral placeholder: the kick type icon on the dark card, with
  * "No video" when the kick truly has no video. An image that fails to load falls back too.
  */
-export default function KickThumb({ kick, fallbackSrc, iconSize = 30, showLabel = true, style }: {
-  kick: any; fallbackSrc?: string | null; iconSize?: number; showLabel?: boolean; style?: CSSProperties
+export default function KickThumb({ kick, fallbackSrc, iconSize = 30, showLabel = true, imageOpacity = 1, style }: {
+  kick: any; fallbackSrc?: string | null; iconSize?: number; showLabel?: boolean
+  /** Below 1 lets the card (and the art behind it) show through the picture. */
+  imageOpacity?: number
+  style?: CSSProperties
 }) {
   const sources = [kick?.thumbnail_url, fallbackSrc].filter(Boolean) as string[]
   const [failed, setFailed] = useState<string[]>([])
   const src = sources.find(s => !failed.includes(s)) ?? null
   const hasVideo = !!kick?.video_url
   return (
-    <div style={{ position: 'absolute', inset: 0, overflow: 'hidden', background: 'linear-gradient(145deg, #12262A 0%, #0D1519 60%, #0A0F13 100%)', ...style }}>
+    <div style={{ position: 'absolute', inset: 0, overflow: 'hidden', background: src ? 'transparent' : 'linear-gradient(145deg, rgba(18,38,42,0.85) 0%, rgba(13,21,25,0.7) 60%, rgba(10,15,19,0.6) 100%)', ...style }}>
       {src
         ? <img key={src} src={src} alt="" loading="lazy" decoding="async" onError={() => setFailed(f => [...f, src])}
             // An image that already failed before the page took over (onError missed) counts as failed too.
             ref={el => { if (el && el.complete && el.naturalWidth === 0) setFailed(f => f.includes(src) ? f : [...f, src]) }}
-            style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+            style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', opacity: imageOpacity }} />
         : <div style={{ position: 'absolute', inset: '0 0 22% 0', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8, color: 'var(--primary-alt)' }}>
             <span style={{ opacity: 0.55, display: 'flex' }}><KickTypeIcon type={kick?.kick_type} size={iconSize} /></span>
             {showLabel && !hasVideo && (

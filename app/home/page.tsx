@@ -6,7 +6,8 @@ import { createClient } from '@/lib/supabase'
 import { calcOVR, getTier, avgScore, bestScore } from '@/lib/kicker'
 import { getKickerAttributes, loadAttributeActivity, type KickerAttributes } from '@/lib/attributeScores'
 import AttributeBars from '@/components/AttributeBars'
-import RecentKickRow from '@/components/RecentKickRow'
+import KickCard from '@/components/KickCard'
+import { backfillKickThumbnails } from '@/lib/thumbnail'
 import ProfileHeader from '@/components/ProfileHeader'
 import AppShell from '@/components/AppShell'
 import { StatCard, SectionHeading, PrimaryButton, BottomCTA, Logo, CheckCircleIcon, PulseIcon, BookmarkIcon, ClockIcon, ChevronRightIcon } from '@/components/ui'
@@ -35,6 +36,7 @@ export default function Home() {
   const [kicks, setKicks] = useState<any[]>([])
   // Form scores of every kick this season, for the stat cards.
   const [seasonKicks, setSeasonKicks] = useState<any[]>([])
+  const [recentFrames, setRecentFrames] = useState<Record<string, any[]>>({})
   // Kicker Attributes: recent kicks plus chat questions and result views.
   const [attrs, setAttrs] = useState<KickerAttributes | null>(null)
   const [streak, setStreak] = useState(0)
@@ -77,6 +79,20 @@ export default function Home() {
       setProfile(prof)
       setKicks(ks || [])
       setSeasonKicks(season || [])
+      // Recent Activity cards: the same frames and thumbnail backfill as My Kicks.
+      const recent3 = (ks || []).slice(0, 3)
+      if (recent3.length) {
+        Promise.resolve(sb.from('kick_frame_analyses').select('kick_id, phase_name, timestamp_sec, thumbnail_data_url').in('kick_id', recent3.map((k: any) => k.id)))
+          .then(({ data: fr }: any) => {
+            const map: Record<string, any[]> = {}
+            for (const f of fr || []) (map[f.kick_id] ||= []).push(f)
+            setRecentFrames(map)
+            return backfillKickThumbnails(sb, uid, recent3, map, (kickId, url) => {
+              setKicks(prev => prev.map(k => k.id === kickId ? { ...k, thumbnail_url: url } : k))
+            })
+          })
+          .catch((err: any) => console.error('[thumbnail] recent activity:', err))
+      }
       Promise.all([
         sb.from('kicks').select('kick_type, score, created_at, camera_angles').eq('user_id', uid).order('created_at', { ascending: false }).limit(300),
         loadAttributeActivity(sb, uid),
@@ -221,18 +237,10 @@ export default function Home() {
                   View all <ChevronRightIcon size={14} />
                 </button>
               }>Recent Activity</SectionHeading>
-              <div style={{ padding: '0 20px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+              {/* Same kick cards as My Kicks, three across */}
+              <div style={{ padding: '0 20px', display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
                 {recentKicks.map(k => (
-                  <RecentKickRow
-                    key={k.id}
-                    kick={k}
-                    style={{
-                      background: 'var(--card-bg)', backdropFilter: 'var(--card-blur)', WebkitBackdropFilter: 'var(--card-blur)',
-                      border: '1px solid var(--border-strong)',
-                      borderRadius: 'var(--r-lg)',
-                      padding: '14px 16px',
-                    }}
-                  />
+                  <KickCard key={k.id} kick={k} frames={recentFrames[k.id]} compact onClick={() => router.push('/kicks')} />
                 ))}
               </div>
             </div>

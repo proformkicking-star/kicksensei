@@ -7,8 +7,8 @@ import BadgeCelebration from '@/components/BadgeCelebration'
 import GoalpostOVR from '@/components/GoalpostOVR'
 import { getTier, kickResultTag } from '@/lib/kicker'
 import KickTag from '@/components/KickTag'
-import KickThumb from '@/components/KickThumb'
-import { THUMB_PHASES, backfillKickThumbnails } from '@/lib/thumbnail'
+import KickCard from '@/components/KickCard'
+import { backfillKickThumbnails } from '@/lib/thumbnail'
 import { logResultView } from '@/lib/attributeScores'
 import { BADGE_DEFS, TOTAL_BADGE_COUNT, computeEarnedBadgeIds, getStoredBadgeIds, storeEarnedBadgeIds, type BadgeDef } from '@/lib/badges'
 import { PAID_PLANS } from '@/lib/plans'
@@ -217,51 +217,9 @@ export default function Kicks() {
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
             {visibleKicks.map(k => {
               const isSelected = selectedForCompare.includes(k.id)
-              const frames = frameAnalyses[k.id] || []
-              // Until a kick has a saved thumbnail, use its saved Contact (or Backswing Top) frame.
-              const firstThumb = THUMB_PHASES.map(p => frames.find((f: any) => f.thumbnail_data_url && String(f.phase_name).startsWith(p))).find(Boolean)?.thumbnail_data_url
-              const ovrRaw = k.analysis?.ovr ?? k.score
-              const ovr = typeof ovrRaw === 'number' ? ovrRaw : null
-              const ovrColor = ovr === null ? 'rgba(255,255,255,0.5)' : ovr >= 88 ? '#FBBF24' : ovr >= 75 ? '#4ADE80' : ovr >= 60 ? '#60A5FA' : '#F87171'
               return (
-                <button
-                  key={k.id}
-                  onClick={() => openKick(k)}
-                  style={{ position: 'relative', aspectRatio: '4/5', borderRadius: 'var(--r-lg)', overflow: 'hidden', border: `2px solid ${isSelected ? 'var(--gold)' : 'var(--border-strong)'}`, padding: 0, background: '#0c0c0c', cursor: 'pointer', display: 'block', width: '100%' }}
-                >
-                  {/* Thumbnail from the kick's own video, or a kick type placeholder */}
-                  <KickThumb kick={k} fallbackSrc={firstThumb} />
-                  <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to bottom, rgba(0,0,0,0.08) 0%, rgba(0,0,0,0) 25%, rgba(0,0,0,0.65) 65%, rgba(0,0,0,0.95) 100%)' }} />
-
-                  {/* Frame count badge */}
-                  {frames.length > 0 && (
-                    <div style={{ position: 'absolute', top: 8, left: 8, background: 'rgba(0,0,0,0.55)', borderRadius: 6, padding: '3px 7px', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', gap: 3 }}>
-                      <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.65)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
-                      <span style={{ fontSize: 10, fontWeight: 700, color: 'rgba(255,255,255,0.65)' }}>{frames.length}</span>
-                    </div>
-                  )}
-
-                  {/* Info */}
-                  <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '10px 11px 12px' }}>
-                    <div style={{ fontSize: 11, color: 'var(--gold)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1.5, marginBottom: 2 }}>{k.kick_type}</div>
-                    {/* Form score leads; the optional result is a small tag */}
-                    <div style={{ display: 'flex', alignItems: 'baseline', gap: 5 }}>
-                      <div style={{ fontFamily: 'var(--font-num)', fontSize: 30, fontWeight: 800, color: ovrColor, lineHeight: 1 }}>{ovr ?? '—'}</div>
-                      <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 1.5 }}>{ovr === null ? 'Unscored' : 'Form'}</span>
-                    </div>
-                    {kickResultTag(k) && (
-                      <div style={{ fontSize: 11, fontWeight: 600, color: 'rgba(255,255,255,0.75)', marginTop: 4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{kickResultTag(k)}</div>
-                    )}
-                    <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.7)', marginTop: 4 }}>{fmtDate(k.created_at)}</div>
-                  </div>
-
-                  {/* Compare check */}
-                  {compareMode && isSelected && (
-                    <div style={{ position: 'absolute', top: 8, left: 8, width: 22, height: 22, borderRadius: '50%', background: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#000" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                    </div>
-                  )}
-                </button>
+                <KickCard key={k.id} kick={k} frames={frameAnalyses[k.id]} onClick={() => openKick(k)}
+                  selected={isSelected} compareCheck={compareMode && isSelected} />
               )
             })}
           </div>
