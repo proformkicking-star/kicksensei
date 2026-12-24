@@ -1,5 +1,6 @@
 'use client'
 import KickThumb from './KickThumb'
+import FavoriteStar from './FavoriteStar'
 import { kickResultTag } from '@/lib/kicker'
 import { THUMB_PHASES } from '@/lib/thumbnail'
 
@@ -17,10 +18,12 @@ export function frameThumb(frames: any[] | undefined): string | null {
  * thumbnail (slightly see-through) behind a dark gradient, then kick type, form score, the
  * optional result tag and the date. Kicks with no video get the kick type placeholder.
  */
-export default function KickCard({ kick, frames, onClick, selected = false, compareCheck = false, compact = false }: {
+export default function KickCard({ kick, frames, onClick, onToggleFavorite, selected = false, compareCheck = false, compact = false }: {
   kick: any
   frames?: any[]
   onClick?: () => void
+  /** Shows the star in the top-right corner. */
+  onToggleFavorite?: () => void
   /** Gold border (chosen for comparison). */
   selected?: boolean
   /** Show the comparison tick. */
@@ -34,8 +37,12 @@ export default function KickCard({ kick, frames, onClick, selected = false, comp
   const tag = kickResultTag(kick)
   const frameCount = frames?.length ?? 0
   return (
-    <button
+    <div
+      role="button"
+      tabIndex={0}
+      aria-label={`${kick.kick_type}, form ${ovr ?? 'unscored'}`}
       onClick={onClick}
+      onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick?.() } }}
       style={{
         position: 'relative', aspectRatio: '4/5', borderRadius: 'var(--r-lg)', overflow: 'hidden',
         border: `2px solid ${selected ? 'var(--gold)' : 'var(--border-strong)'}`, padding: 0,
@@ -72,6 +79,11 @@ export default function KickCard({ kick, frames, onClick, selected = false, comp
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#000" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
         </div>
       )}
-    </button>
+
+      {onToggleFavorite && (
+        <FavoriteStar favorited={!!kick.is_favorite} onToggle={onToggleFavorite} overlay size={compact ? 14 : 16}
+          style={{ position: 'absolute', top: compact ? 5 : 7, right: compact ? 5 : 7 }} />
+      )}
+    </div>
   )
 }

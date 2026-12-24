@@ -22,6 +22,8 @@ import { contactPoseProblem, timingIssues, type FramePoint } from '@/lib/momentC
 import { AttributeChips, AttributeCards, UnlockTips } from '@/components/AttributeBreakdown'
 import { makeThumbnail, pickThumbnailCapture, uploadKickThumbnail } from '@/lib/thumbnail'
 import { logResultView } from '@/lib/attributeScores'
+import { setKickFavorite } from '@/lib/favorites'
+import FavoriteStar from '@/components/FavoriteStar'
 
 const KICK_TYPES = ['Field goal', 'Kickoff', 'Punt']
 const STEPS = [
@@ -125,6 +127,14 @@ export default function Analyze() {
   // Save / result state
   const [saved, setSaved] = useState(false)
   const [savedKickId, setSavedKickId] = useState<string | null>(null)
+  const [isFavorite, setIsFavorite] = useState(false)
+  useEffect(() => { setIsFavorite(false) }, [savedKickId])
+  function toggleResultFavorite() {
+    if (!userId || !savedKickId) return
+    const next = !isFavorite
+    setIsFavorite(next)
+    setKickFavorite(sb, userId, savedKickId, next).then(ok => { if (!ok) setIsFavorite(!next) })
+  }
   // Seeing the results of a saved kick counts toward Drive.
   useEffect(() => { if (savedKickId) logResultView(sb, userId, savedKickId) }, [savedKickId]) // eslint-disable-line react-hooks/exhaustive-deps
   const [revealPhase, setRevealPhase] = useState(0)
@@ -1556,8 +1566,12 @@ export default function Analyze() {
             }
           `}</style>
 
+          {savedKickId && (
+            <FavoriteStar favorited={isFavorite} onToggle={toggleResultFavorite} style={{ position: 'absolute', top: 10, right: 16, zIndex: 2 }} />
+          )}
+
           {/* Phase 1: Tier badge */}
-          <div style={{ padding: '28px 20px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', opacity: revealPhase >= 1 ? 1 : 0, transform: revealPhase >= 1 ? 'none' : 'translateY(-8px)', transition: 'opacity 0.4s ease, transform 0.4s ease', animation: revealPhase === 1 ? 'badgeIn 0.6s cubic-bezier(0.34,1.56,0.64,1) forwards' : 'none' }}>
+          <div style={{ padding: savedKickId ? '52px 20px 0' : '28px 20px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', opacity: revealPhase >= 1 ? 1 : 0, transform: revealPhase >= 1 ? 'none' : 'translateY(-8px)', transition: 'opacity 0.4s ease, transform 0.4s ease', animation: revealPhase === 1 ? 'badgeIn 0.6s cubic-bezier(0.34,1.56,0.64,1) forwards' : 'none' }}>
             <div>
               <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5, marginBottom: 4 }}>{kickType}{resultTag ? ` · ${resultTag}` : ''}</div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>

@@ -7,6 +7,7 @@ import { calcOVR, getTier, avgScore, bestScore } from '@/lib/kicker'
 import { getKickerAttributes, loadAttributeActivity, type KickerAttributes } from '@/lib/attributeScores'
 import AttributeBars from '@/components/AttributeBars'
 import KickCard from '@/components/KickCard'
+import { toggleFavoriteIn } from '@/lib/favorites'
 import { backfillKickThumbnails } from '@/lib/thumbnail'
 import ProfileHeader from '@/components/ProfileHeader'
 import AppShell from '@/components/AppShell'
@@ -42,6 +43,7 @@ export default function Home() {
   const [streak, setStreak] = useState(0)
   const [loading, setLoading] = useState(true)
   const [email, setEmail] = useState('')
+  const [userId, setUserId] = useState<string | null>(null)
   const [showTrainingBanner, setShowTrainingBanner] = useState(false)
   const sb = createClient()
 
@@ -49,6 +51,7 @@ export default function Home() {
     sb.auth.getSession().then(async ({ data }) => {
       if (!data.session) { router.push('/login'); return }
       const uid = data.session.user.id
+      setUserId(uid)
       setEmail(data.session.user.email || '')
 
       const [{ data: profRaw }, { data: ks }, { data: allDates }, { data: season }] = await Promise.all([
@@ -240,7 +243,8 @@ export default function Home() {
               {/* Same kick cards as My Kicks, three across */}
               <div style={{ padding: '0 20px', display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
                 {recentKicks.map(k => (
-                  <KickCard key={k.id} kick={k} frames={recentFrames[k.id]} compact onClick={() => router.push('/kicks')} />
+                  <KickCard key={k.id} kick={k} frames={recentFrames[k.id]} compact onClick={() => router.push('/kicks')}
+                    onToggleFavorite={() => toggleFavoriteIn(sb, userId, k, setKicks)} />
                 ))}
               </div>
             </div>

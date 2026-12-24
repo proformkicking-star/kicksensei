@@ -8,6 +8,8 @@ import GoalpostOVR from '@/components/GoalpostOVR'
 import { getTier, kickResultTag } from '@/lib/kicker'
 import KickTag from '@/components/KickTag'
 import KickCard from '@/components/KickCard'
+import FavoriteStar from '@/components/FavoriteStar'
+import { toggleFavoriteIn } from '@/lib/favorites'
 import { backfillKickThumbnails } from '@/lib/thumbnail'
 import { logResultView } from '@/lib/attributeScores'
 import { BADGE_DEFS, TOTAL_BADGE_COUNT, computeEarnedBadgeIds, getStoredBadgeIds, storeEarnedBadgeIds, type BadgeDef } from '@/lib/badges'
@@ -56,6 +58,15 @@ export default function Kicks() {
   const [frameAnalyses, setFrameAnalyses] = useState<Record<string, any[]>>({})
   const [newBadges, setNewBadges] = useState<BadgeDef[]>([])
   const [showGoat, setShowGoat] = useState(false)
+  // "All" | "Favorites" tabs; /kicks?tab=favorites opens on Favorites (menu item).
+  const [tab, setTab] = useState<'all' | 'favorites'>('all')
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('tab') === 'favorites') setTab('favorites')
+  }, [])
+  function chooseTab(t: 'all' | 'favorites') {
+    setTab(t)
+    window.history.replaceState(null, '', t === 'favorites' ? '/kicks?tab=favorites' : '/kicks')
+  }
 
   // Detail modal
   const [selectedKick, setSelectedKick] = useState<any | null>(null)
@@ -161,8 +172,10 @@ export default function Kicks() {
     </div>
   )
 
-  const visibleKicks = isPro ? kicks : kicks.slice(0, 5)
-  const hiddenCount = isPro ? 0 : Math.max(0, kicks.length - 5)
+  const tabKicks = tab === 'favorites' ? kicks.filter(k => k.is_favorite) : kicks
+  const visibleKicks = isPro ? tabKicks : tabKicks.slice(0, 5)
+  const hiddenCount = isPro ? 0 : Math.max(0, tabKicks.length - 5)
+  const toggleFav = (k: any) => toggleFavoriteIn(sb, userId, k, setKicks)
   const detailFrames = selectedKick ? (frameAnalyses[selectedKick.id] || []).filter((f: any) => f.thumbnail_data_url) : []
 
   return (
@@ -201,8 +214,26 @@ export default function Kicks() {
           </div>
         )}
 
+        {/* ── TABS ── */}
+        {kicks.length > 0 && (
+          <div role="tablist" style={{ display: 'flex', gap: 6, margin: '14px 20px 0', padding: 4, background: 'var(--card-bg)', backdropFilter: 'var(--card-blur)', WebkitBackdropFilter: 'var(--card-blur)', border: 'var(--card-border)', borderRadius: 12 }}>
+            {([['all', 'All'], ['favorites', 'Favorites ★']] as const).map(([id, label]) => (
+              <button key={id} role="tab" aria-selected={tab === id} onClick={() => chooseTab(id)}
+                style={{ flex: 1, padding: '9px 0', borderRadius: 9, border: 'none', cursor: 'pointer', fontSize: 14, fontWeight: 700, fontFamily: 'var(--font-body)',
+                  background: tab === id ? 'var(--primary-subtle)' : 'transparent', color: tab === id ? (id === 'favorites' ? 'var(--gold)' : 'var(--primary)') : 'var(--text-secondary)' }}>
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+
         {/* ── GALLERY ── */}
         <div className="scroll-body" style={{ padding: '16px 20px 100px' }}>
+          {kicks.length > 0 && tab === 'favorites' && tabKicks.length === 0 && (
+            <div style={{ paddingTop: 48, textAlign: 'center', fontSize: 15, color: 'var(--text-secondary)' }}>
+              Tap the <span style={{ color: 'var(--gold)' }}>★</span> on any kick to save it here.
+            </div>
+          )}
           {kicks.length === 0 && (
             <div style={{ paddingTop: 60, textAlign: 'center' }}>
               <div style={{ width: 72, height: 72, borderRadius: 20, background: 'var(--surface-2)', border: '1px solid var(--border-strong)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px' }}>
@@ -218,7 +249,7 @@ export default function Kicks() {
             {visibleKicks.map(k => {
               const isSelected = selectedForCompare.includes(k.id)
               return (
-                <KickCard key={k.id} kick={k} frames={frameAnalyses[k.id]} onClick={() => openKick(k)}
+                <KickCard key={k.id} kick={k} frames={frameAnalyses[k.id]} onClick={() => openKick(k)} onToggleFavorite={() => toggleFav(k)}
                   selected={isSelected} compareCheck={compareMode && isSelected} />
               )
             })}
@@ -253,6 +284,10 @@ export default function Kicks() {
                 <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)', lineHeight: 1.1 }}>{selectedKick.kick_type}</div>
                 <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{fmtDate(selectedKick.created_at)}</div>
               </div>
+              <FavoriteStar
+                favorited={!!kicks.find(k => k.id === selectedKick.id)?.is_favorite}
+                onToggle={() => toggleFav(kicks.find(k => k.id === selectedKick.id) ?? selectedKick)}
+              />
               <button
                 onClick={() => deleteKick(selectedKick.id)}
                 disabled={deleting === selectedKick.id}
