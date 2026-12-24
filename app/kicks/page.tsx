@@ -11,7 +11,6 @@ import KickCard from '@/components/KickCard'
 import FavoriteStar from '@/components/FavoriteStar'
 import { toggleFavoriteIn } from '@/lib/favorites'
 import { backfillKickThumbnails } from '@/lib/thumbnail'
-import { logResultView } from '@/lib/attributeScores'
 import { BADGE_DEFS, TOTAL_BADGE_COUNT, computeEarnedBadgeIds, getStoredBadgeIds, storeEarnedBadgeIds, type BadgeDef } from '@/lib/badges'
 import { PAID_PLANS } from '@/lib/plans'
 import { analysisVersion, breakdownDefs, breakdownItems, isBreakdownAnalysis } from '@/lib/breakdown'
@@ -149,7 +148,6 @@ function Kicks() {
   }
 
   function openKick(k: any) {
-    logResultView(sb, userId, k.id) // counts toward Drive
     if (compareMode) {
       setSelectedForCompare(prev => {
         if (prev.includes(k.id)) return prev.filter(x => x !== k.id)

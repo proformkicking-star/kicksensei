@@ -36,7 +36,7 @@ export function getTier(ovr: number) {
   return 'Prospect'
 }
 
-// Kicker Attributes (Technique, Consistency, Drive) live in lib/attributeScores.ts.
+// Kicker Attributes (Technique, Knowledge, Application) live in lib/attributeScores.ts.
 
 /** Highest form score, or null when no kick has one. */
 export function bestScore(kicks: any[]): number | null {

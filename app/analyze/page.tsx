@@ -21,7 +21,6 @@ import { cameraMovedBetween, findContactFrame, seekVideo } from '@/lib/videoFram
 import { contactPoseProblem, timingIssues, type FramePoint } from '@/lib/momentChecks'
 import { AttributeChips, AttributeCards, UnlockTips } from '@/components/AttributeBreakdown'
 import { makeThumbnail, pickThumbnailCapture, uploadKickThumbnail } from '@/lib/thumbnail'
-import { logResultView } from '@/lib/attributeScores'
 import { setKickFavorite, showToast } from '@/lib/favorites'
 import FavoriteStar from '@/components/FavoriteStar'
 
@@ -135,8 +134,6 @@ export default function Analyze() {
     setIsFavorite(next)
     setKickFavorite(sb, userId, savedKickId, next).then(ok => { if (!ok) { setIsFavorite(!next); showToast("Couldn't save, try again") } })
   }
-  // Seeing the results of a saved kick counts toward Drive.
-  useEffect(() => { if (savedKickId) logResultView(sb, userId, savedKickId) }, [savedKickId]) // eslint-disable-line react-hooks/exhaustive-deps
   const [revealPhase, setRevealPhase] = useState(0)
   const [revealedCount, setRevealedCount] = useState(0)
   const [techRevealed, setTechRevealed] = useState(0)
