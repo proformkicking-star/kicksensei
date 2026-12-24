@@ -1,6 +1,5 @@
 'use client'
 import { useEffect, useState } from 'react'
-import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { Logo, HeroBackground, BottomCTA, GearIcon, MenuIcon, CloseIcon, ChevronRightIcon } from './ui'
 import { createClient } from '@/lib/supabase'
@@ -23,25 +22,6 @@ interface Props {
   onSettings?: () => void
 }
 
-// Cached per tab session so the header doesn't flash the pill on every page.
-function useIsAdmin() {
-  const [admin, setAdmin] = useState(false)
-  useEffect(() => {
-    try { if (sessionStorage.getItem('pf-admin') === '1') setAdmin(true) } catch {}
-    const sb = createClient()
-    sb.auth.getSession().then(async ({ data }) => {
-      if (!data.session) return
-      try {
-        const res = await fetch('/api/admin/is-admin', { headers: { Authorization: `Bearer ${data.session.access_token}` } })
-        const d = await res.json()
-        setAdmin(!!d.admin)
-        try { sessionStorage.setItem('pf-admin', d.admin ? '1' : '0') } catch {}
-      } catch {}
-    })
-  }, [])
-  return admin
-}
-
 export default function AppShell({ plan = 'free', children, hideAnalyzeButton, hideNav, rightElement, activeTab, heroArt = true, onSettings }: Props) {
   const [menuOpen, setMenuOpen] = useState(false)
   // Small message at the bottom of the screen (e.g. "Couldn't save, try again"), from showToast().
@@ -56,7 +36,6 @@ export default function AppShell({ plan = 'free', children, hideAnalyzeButton, h
     window.addEventListener('pf-toast', onToast)
     return () => { window.removeEventListener('pf-toast', onToast); clearTimeout(timer) }
   }, [])
-  const isAdmin = useIsAdmin()
   const router = useRouter()
   const pathname = usePathname()
 
@@ -190,12 +169,11 @@ export default function AppShell({ plan = 'free', children, hideAnalyzeButton, h
         </div>
       </div>
 
-      {/* Header: logo, Admin pill (admins only), gear, menu; divider below */}
+      {/* Header: logo, gear, menu; divider below */}
       <div className="top-bar">
         <Logo />
         <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 6 }}>
           {rightElement}
-          {isAdmin && <Link href="/admin" className="pill-btn">Admin</Link>}
           <button className="icon-btn" onClick={openSettings} aria-label="Settings">
             <GearIcon />
           </button>

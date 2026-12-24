@@ -1,4 +1,4 @@
-// Server-only helpers for API routes: who is calling, and are they an admin.
+// Server-only helpers for API routes: who is calling.
 import type { NextRequest } from 'next/server'
 import { createClient, type User } from '@supabase/supabase-js'
 
@@ -16,14 +16,4 @@ export async function getRequestUser(req: NextRequest): Promise<User | null> {
   } catch {
     return null
   }
-}
-
-/**
- * Admins are the comma-separated emails in the ADMIN_EMAILS environment variable
- * (case doesn't matter). If it isn't set, nobody is an admin.
- */
-export function isAdminEmail(email: string | null | undefined): boolean {
-  if (!email) return false
-  const admins = (process.env.ADMIN_EMAILS || '').split(',').map(e => e.trim().toLowerCase()).filter(Boolean)
-  return admins.includes(email.trim().toLowerCase())
 }
