@@ -7,6 +7,7 @@ import { Card, SectionHeading } from '@/components/ui'
 import { isV2Analysis } from '@/lib/attributes'
 import { isV3Analysis } from '@/lib/checks'
 import { breakdownDefs, breakdownScores } from '@/lib/breakdown'
+import CheckpointInfoButton from '@/components/CheckpointInfo'
 import AppShell from '@/components/AppShell'
 import { PAID_PLANS } from '@/lib/plans'
 
@@ -45,22 +46,23 @@ function LineChart({ data, color = 'var(--primary)', labels }: { data: number[];
 }
 
 // Average of each Pro Form attribute over the last 5 kicks that scored it,
-// with the change from the 5 before. Uses the 9 checks (v3) once there are any, else the 10 attributes (v2).
+// with the change from the 5 before. Uses the ProForm checkpoints (v3) once there are any, else the 10 attributes (v2).
+// Kicks from before the skip split keep a separate "earlier version" skip row; it is never split.
 function AttributeTrendsCard({ kicks }: { kicks: any[] }) {
-  // Coach Mike's 9 checks once the kicker has any; before that, the older 10 attributes.
+  // Coach Mike's checkpoints once the kicker has any; before that, the older 10 attributes.
   const v3 = kicks.filter(k => isV3Analysis(k.analysis) && !k.analysis.noVideo)
   const v2 = kicks.filter(k => isV2Analysis(k.analysis) && !k.analysis.noVideo)
   const version: 2 | 3 = v3.length ? 3 : 2
   const scored = version === 3 ? v3 : v2
   if (!scored.length) return null
-  const rows = breakdownDefs(version).map(({ key, name }) => {
+  const rows = breakdownDefs(version).map(({ key, name, legacy }) => {
     const scores = scored
       .map(k => breakdownScores(k.analysis)[key])
       .filter((x): x is number => typeof x === 'number')
     const recent = scores.slice(-5), prev = scores.slice(-10, -5)
     const avg = (xs: number[]) => xs.length ? Math.round(xs.reduce((s, x) => s + x, 0) / xs.length) : null
-    return { key, name, cur: avg(recent), prev: avg(prev), n: recent.length }
-  })
+    return { key, name, legacy: !!legacy, cur: avg(recent), prev: avg(prev), n: recent.length }
+  }).filter(r => !r.legacy || r.n > 0)
   const color = (v: number) => v >= 80 ? '#4ADE80' : v >= 60 ? '#FBBF24' : '#F87171'
   return (
     <Card style={{ padding: 16, marginBottom: 16 }}>
@@ -70,7 +72,10 @@ function AttributeTrendsCard({ kicks }: { kicks: any[] }) {
         {rows.map(r => (
           <div key={r.key}>
             {/* Full name on its own line, so long names are never cut off */}
-            <div style={{ fontSize: 13, color: 'var(--text)', fontWeight: 600, lineHeight: 1.3, marginBottom: 5 }}>{r.name}</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 2, fontSize: 13, color: 'var(--text)', fontWeight: 600, lineHeight: 1.3, marginBottom: 5 }}>
+              <span>{r.name}</span>
+              {version === 3 && !r.legacy && <CheckpointInfoButton checkKey={r.key} size={16} />}
+            </div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 34px 36px', alignItems: 'center', gap: 8 }}>
             <div style={{ height: 6, borderRadius: 3, background: 'var(--surface-3)', overflow: 'hidden' }}>
               {r.cur !== null && <div style={{ width: `${r.cur}%`, height: '100%', background: color(r.cur), borderRadius: 3 }} />}
@@ -83,7 +88,7 @@ function AttributeTrendsCard({ kicks }: { kicks: any[] }) {
           </div>
         ))}
       </div>
-      <div style={{ fontSize: 10, color: 'var(--text-tertiary)', marginTop: 10 }}>&mdash; = not graded yet in your videos. Film from the side and from behind to cover all {version === 3 ? 9 : 10}.</div>
+      <div style={{ fontSize: 10, color: 'var(--text-tertiary)', marginTop: 10 }}>&mdash; = not graded yet in your videos. Film from the side and from behind to cover all 10.</div>
     </Card>
   )
 }

@@ -122,8 +122,8 @@ const cleanTeeHeight = (v: unknown): number | null => {
 
 // ─── Scoring ──────────────────────────────────────────────────────────────────
 // Grades and scores come from lib/ai/kickAnalysis (version 3 analyses): each of
-// Coach Mike's 9 technique checks is graded against his reference and scored
-// 0-100, and the overall technique score is the average of the checks that could
+// Coach Mike's 10 ProForm checkpoints is graded against his reference and scored
+// 0-100, and the overall technique score is the weighted average (lib/checks.ts) of the checks that could
 // be graded. Text-only analyses (no video) are unscored (score null).
 
 const ERROR_MESSAGES: Record<string, string> = {

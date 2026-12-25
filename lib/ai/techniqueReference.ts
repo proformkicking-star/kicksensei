@@ -1,9 +1,11 @@
-// Coach Mike's technique reference: the 9 graded checks used by kick analysis
+// Coach Mike's technique reference: the 10 ProForm checkpoints used by kick analysis
 // (analysis version 3), each tied to his annotated reference photos and to the
 // camera views it may be graded from.
 //
-// Copied verbatim from Coach Mike's technique-reference.md. Where it disagrees
-// with the knowledge base (follow-through, approach speed, lineup), this wins.
+// Copied verbatim from Coach Mike's technique-reference.md, except: #4 (limited
+// backswing), #8 Follow Through, and #9/#10 (the plant skip split into Direction and
+// Distance), updated 2026-12-25 to match the ProForm Method with the owner's approval.
+// Where it disagrees with the knowledge base (approach speed, lineup), this wins.
 // To update it, replace the text inside TECHNIQUE_REFERENCE (avoid backticks
 // and "${" in the text).
 export const TECHNIQUE_REFERENCE = `
@@ -77,6 +79,7 @@ What Mike's lines show
     •    Side: an angle drawn at the kicking knee, with a line down the thigh from the hip to the knee and a line from the knee to the foot. The focus is the shin: it should be as parallel to the ground as possible. Don't grade a specific knee angle (e.g. 90°).
     •    How it happens: the parallel shin is a result, not something the kicker forces. Coming off the touch step, the thigh and knee drive forward, the knee bends naturally, and that bend puts the shin parallel to the ground. The kicker isn't deliberately pulling the heel up or the leg back.
 Correct: the thigh and knee drive forward off the touch step, the knee bends naturally, and the kicking shin ends up as close to parallel with the ground as possible. The plant foot is still on its way down, not fully planted yet.
+Limited backswing (ProForm Method): excessive backswing interferes with coordinating body movement and the forward swing. Judge the backswing in context: forward momentum, body movement, timing, efficiency, coordination, and continuing through the ball. There are no numerical backswing limits.
 Common misses
     •    Most common miss: too big a backswing. The kicker tries to bring the leg too high, so the foot goes up past parallel and the shin points up toward the sky. Flag this first and most often.
     •    Less common: the foot hangs low (shin angled down toward the ground) or the leg stays stiff and straight
@@ -145,43 +148,57 @@ Common misses
     •    Bent shaft: folding at the waist or the hip popping out of line, so shoulder, hip and knee don't line up
     •    Plant knee caving or collapsing
 
-8. Follow-Through: Highest Position of Leg
-Moment: the kicking leg at its highest point after contact.
+8. Follow Through
+Moment: the kicking leg at its highest point after contact (the marked "High Leg" frame).
 Views: SIDE + BACK
 References: 08_follow_high_leg_side_wide.jpg, 08_follow_high_leg_side_zoom.jpg, 08_follow_high_leg_back.jpg
 What Mike's lines show
-    •    Side: two lines meeting at the hip. One runs along the torso from the shoulder down through the hip into the plant leg. The other runs along the kicking leg from the hip up to the foot. The kicking leg finishes high, near shoulder height, while the torso stays tall and does not fold forward to meet it.
-    •    Back: a line along the kicking leg from the foot (high, around shoulder level) down toward the hip. From the back, the follow-through should be as straight as possible. Mike's back reference shows the target finish; compare the athlete's leg path to it.
-    •    Aim 1 o'clock, finish 12 o'clock (right-footed): when the kicker breaks with the javelin and the plant foot at contact, the body pivots about one clock tick to the left. So a right-footed kicker aims the swing at 1 o'clock, and the pivot carries it to a straight 12 o'clock finish. If they aim at 12, they end up at 11.
-    •    What to grade on video: the finish. A straight finish at about 12 o'clock is correct. Finishing at 11 o'clock means they aimed at 12; the fix is "aim your swing at 1 o'clock."
-    •    Seeing the foot past a shoulder: if the foot shows coming off past the left (or right) shoulder from the back, that only means the follow-through stayed within the kicker's body width. It does not mean the kicker should aim or force the leg toward a shoulder. Don't cue "finish to your shoulder." Straightness of the path is what's graded.
-    •    Left-footed kickers: mirror it. Aim 11 o'clock, finish 12 o'clock. Finishing at 1 means they aimed at 12.
-Correct: a high, full follow-through. From the back, the leg finishes straight at about 12 o'clock (from aiming at 1 o'clock). The torso stays tall and the plant side holds firm.
+    •    Side: two lines meeting at the hip. One runs along the torso from the shoulder down through the hip into the plant leg. The other runs along the kicking leg from the hip up to the foot. The kicking leg continues up and through after contact while the torso stays tall and does not fold forward to meet it.
+    •    Back: a line along the kicking leg from the foot down toward the hip. Mike's back reference shows the finish; compare the athlete's leg path to it.
+    •    Swing direction (right-footed; ProForm Method, 2026-12-25): the target line is 12 o'clock. The kicking leg swings forward through the inside panel of the ball (the largest visible panel from the approach when the laces face forward), toward roughly 1 o'clock, in the same general direction as the approach. Don't encourage redirecting the leg toward the target line. Swing direction is not the same as ball flight direction, and it is a swing cue, not aiming. Never tell the athlete to aim or steer.
+    •    The natural pivot: the javelin brakes the plant leg while the kicking side keeps moving forward, so the body pivots naturally. This is a result of the coordinated kick, not something to force.
+    •    Seeing the foot past a shoulder: if the foot shows coming off past the left (or right) shoulder from the back, that only means the follow-through stayed within the kicker's body width. Don't cue "finish to your shoulder."
+    •    Left-footed kickers: mirror it. The leg swings through the inside panel toward about 11 o'clock, in the same general direction as the approach.
+    •    What to grade on video: the overall quality of the follow through, not height alone. The leg continues through the ball in the approach direction, the torso stays tall, and the swing doesn't wrap across the body.
+Correct: a full follow through that continues through the ball, through the inside panel toward about 1 o'clock (right-footed), with the torso tall and the plant side firm.
 Common misses
-    •    Short or low finish (the leg stops around waist height)
+    •    Short or cut-off follow through (the leg stops instead of continuing through the ball)
     •    Torso folding forward to meet the leg instead of staying tall
-    •    Back view: swing path not straight, with the leg hooking or wrapping across the body or flaring out wide
-    •    Back view (right-footed): finishing at 11 o'clock. The kicker aimed at 12 and the pivot pulled them left; cue them to aim at 1 o'clock.
+    •    Back view: the swing wrapping across the body (to the left for a right-footer) or flaring out wide. An across-body swing commonly causes a lateral skip to the left.
     •    Falling off to the side
 
-9. Follow-Through: Forward Plant Foot Skip
-Moment: right after contact, as the plant foot hops forward.
-Views: SIDE + BACK
-References: 09_plant_skip_side_wide.jpg, 09_plant_skip_side_zoom.jpg, 09_plant_skip_back.jpg
+9. Plant Foot Skip Direction
+Moment: right after contact, when the plant foot lands after the skip (the marked "Plant Skip" frame).
+Views: BACK only
+References: 09_plant_skip_back.jpg
 What Mike's lines show
-    •    Side = depth of the skip. A horizontal bracket from the original plant spot at the yellow line (the ball's position) forward to where the plant foot lands after the skip. This shows how far the plant foot skips forward, past where the ball was.
-    •    Back = direction of the skip. A "Z"-shaped marking: one line on the yellow line (the original plant spot), one at the foot's new landing spot, and a diagonal connecting them. This shows which way the plant foot skips. The goal is that it skips toward the intended target. Remember the approach comes in at an angle, so the skip should head toward the target, not keep going along the approach line.
-Correct: momentum carries through the ball. The plant foot skips forward after contact (side view shows the depth) and toward the intended target (back view shows the direction). The skip should be at least 12 inches, and the farther the better. More momentum, better timing and a better javelin all make the skip go farther, so a longer skip is a sign the whole kick is working. That shows the energy went through the kick toward the target instead of stopping or drifting off line.
+    •    Back = direction of the skip. A "Z"-shaped marking: one line on the yellow line (the original plant spot), one at the foot's new landing spot, and a diagonal connecting them. This shows which way the plant foot skips.
+Correct (right-footed): the plant foot skips STRAIGHT ahead from where it planted, downfield, roughly parallel to the target line, and generally stays to the left of the target line. Don't expect the plant foot to skip toward 1 o'clock: the leg swings toward about 1 o'clock, but the skip goes straight ahead. Left-footed: mirrored, generally staying to the right of the target line.
 Common misses
-    •    No skip, with the plant foot stuck in place (the kicker is braking)
-    •    Skip goes the wrong direction (back view): drifting sideways, continuing along the approach angle, or falling off line instead of toward the target
-    •    Short skip (side view): under 12 inches, or the plant foot barely moves forward
+    •    Lateral skip to the left (right-footed), usually from an across-body swing to the left. When that swing is visible, the root cause is the swing direction (Follow Through), not the skip.
+    •    Drifting sideways or falling off line
+
+10. Plant Foot Skip Distance
+Moment: right after contact, when the plant foot lands after the skip (the marked "Plant Skip" frame).
+Views: SIDE only
+References: 09_plant_skip_side_wide.jpg, 09_plant_skip_side_zoom.jpg
+What Mike's lines show
+    •    Side = distance of the skip. A horizontal bracket from the original plant spot at the yellow line (the ball's position) forward to where the plant foot lands after the skip.
+What it is: how far the plant foot travels FORWARD from its planted position to where it lands again. Don't confuse it with foot height, total body travel, sideways movement or leg swing distance.
+How it happens: the javelin creates an upswing through contact and the follow through, which lifts the plant foot off the ground; forward momentum then carries it downfield before it lands. The skip is a natural RESULT of the coordinated kick, never something to force.
+Coach Mike's reference: about 18 to 24 inches (1.5 to 2 feet). This is a coaching reference, not a pass/fail line. Don't penalize a skip just for being outside it, and don't treat more as always better. Report inches only when the measurement is calibrated by the kicker's leg length; otherwise describe it in words.
+Correct: momentum carries through the ball and the plant foot skips clearly forward. The app grades the measured distance: under 12 inches is a short skip.
+Common misses
+    •    No skip, with the plant foot stuck in place (the kicker stopped at the ball and is braking)
+    •    Short skip: consider interrupted momentum, the javelin, excessive backswing, an inefficient forward swing, body-leg coordination or the follow through, naming only what the frames show
     •    Hopping backward
 
+Distance and direction are evaluated separately: a correct distance doesn't imply a correct direction, and vice versa.
+
 Output rules for the AI
-    •    Grade each of the 9 checks only from its assigned view(s). For SIDE + BACK checks, look at both frames together; they show the same instant.
+    •    Grade each of the 10 checkpoints only from its assigned view(s). For SIDE + BACK checks, look at both frames together; they show the same instant.
     •    For each check, give a result (correct / needs work / can't grade), one sentence on what the athlete's frame shows compared with Mike's reference, and one fix in Mike's language.
-    •    Use Mike's terms: "tall body," "javelin," "plant foot depth," "lateral plant foot location," "forward plant foot skip."
+    •    Use Mike's terms: "tall body," "javelin," "plant foot depth," "lateral plant foot location," "follow through," "plant foot skip."
     •    Never call a forward plant foot at contact a mistake. It's part of Mike's technique.
     •    Don't grade approach speed or leg speed.
 `

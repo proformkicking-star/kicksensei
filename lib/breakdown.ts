@@ -1,8 +1,8 @@
 // One display shape for the per-item breakdown of an analysis, so screens can show
-// version 3 (Coach Mike's 9 technique checks) and version 2 (the 10 Pro Form
+// version 3 (Coach Mike's ProForm checkpoints) and version 2 (the 10 Pro Form
 // attributes) kicks the same way. Original (unversioned) kicks are not covered here.
 import { ATTRIBUTES, attributeName, isV2Analysis, type AnalysisV2 } from '@/lib/attributes'
-import { CHECKS, isV3Analysis, type AnalysisV3 } from '@/lib/checks'
+import { CHECKS, LEGACY_CHECKS, checkDef, checkStatus, isV3Analysis, type AnalysisV3, type CheckStatus } from '@/lib/checks'
 
 export type BreakdownAnalysis = AnalysisV2 | AnalysisV3
 export type Tone = 'good' | 'warn' | 'bad' | 'none'
@@ -24,26 +24,39 @@ export type BreakdownItem = {
   fixLabel: string
   note?: string
   measure?: string
+  /** Version 3 only: how well the checkpoint could be judged. */
+  status?: CheckStatus
+  /** Version 3 only: a result from an earlier scoring version (the single plant skip check). */
+  legacy?: boolean
 }
 
 export const isBreakdownAnalysis = (a: any): a is BreakdownAnalysis => isV2Analysis(a) || isV3Analysis(a)
 
-/** The items' definitions (key, name, short) in order, for charts and comparisons. */
-export function breakdownDefs(version: 2 | 3): { key: string; name: string; short: string }[] {
-  return version === 3 ? CHECKS.map(c => ({ key: c.key, name: c.name, short: c.short })) : ATTRIBUTES.map(a => ({ key: a.key, name: a.name, short: a.short }))
+/**
+ * The items' definitions (key, name, short) in order, for charts and comparisons. Version 3
+ * ends with the legacy plant skip check: callers drop it when no kick has it.
+ */
+export function breakdownDefs(version: 2 | 3): { key: string; name: string; short: string; legacy?: boolean }[] {
+  return version === 3
+    ? [...CHECKS.map(c => ({ key: c.key as string, name: c.name as string, short: c.short as string })), ...LEGACY_CHECKS.map(c => ({ key: c.key as string, name: c.name as string, short: c.short as string, legacy: true }))]
+    : ATTRIBUTES.map(a => ({ key: a.key, name: a.name, short: a.short }))
 }
 
 export function breakdownItems(a: BreakdownAnalysis): BreakdownItem[] {
   if (isV3Analysis(a)) {
     return a.checks.map(c => {
-      const short = CHECKS.find(d => d.key === c.key)?.short ?? ''
+      // Current names, so older kicks read the same way (e.g. "Follow Through").
+      const def = checkDef(c.key)
+      const legacy = LEGACY_CHECKS.some(d => d.key === c.key)
       const tone: Tone = !c.gradable ? 'none' : c.grade === 'Correct' ? 'good' : (c.score ?? 100) < 60 ? 'bad' : 'warn'
       return {
-        key: c.key, name: c.name, short, gradable: c.gradable, score: c.gradable ? c.score : null,
+        key: c.key, name: def?.name ?? c.name, short: def?.short ?? '', gradable: c.gradable, score: c.gradable ? c.score : null,
         label: c.gradable ? `${c.grade} · ${c.score}` : "Can't grade",
         tone, seen: c.seen, fault: '', fix: c.fix,
         fixLabel: c.gradable ? 'Fix' : 'What to check',
         note: c.note, measure: c.measure,
+        status: checkStatus(c, a.views, a.noVideo),
+        ...(legacy ? { legacy: true } : {}),
       }
     })
   }

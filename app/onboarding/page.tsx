@@ -267,7 +267,7 @@ export default function Onboarding() {
                   ),
                   step: '2',
                   title: 'AI grades your technique',
-                  desc: "Coach Mike's 9 technique checks, from stance to follow-through, graded from your video"
+                  desc: "Coach Mike's 10 ProForm checkpoints, from stance to plant foot skip, graded from your video"
                 },
                 {
                   icon: (

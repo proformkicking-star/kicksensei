@@ -43,9 +43,9 @@ const PHOTOS = [
   ['08_follow_high_leg_side_wide', 'highLeg', 'side', '7.0SideWide - Follow-Through - Highest Position of Leg.JPG'],
   ['08_follow_high_leg_side_zoom', 'highLeg', 'side', '7.1Side - Zoom - Follow-Through - Highest Position of Leg.JPG'],
   ['08_follow_high_leg_back', 'highLeg', 'back', '8Back - Follow-Through - Highest Position of Leg.JPG'],
-  ['09_plant_skip_side_wide', 'plantSkip', 'side', '8.0SideWide - Follow-Through - Forward Plant Foot Skip.JPG'],
-  ['09_plant_skip_side_zoom', 'plantSkip', 'side', '8.1Side - Zoom - Follow-Through - Forward Plant Foot Skip.JPG'],
-  ['09_plant_skip_back', 'plantSkip', 'back', '9Back - Follow-Through - Forward Plant Foot Skip Back.JPG'],
+  ['09_plant_skip_side_wide', 'skipDistance', 'side', '8.0SideWide - Follow-Through - Forward Plant Foot Skip.JPG'],
+  ['09_plant_skip_side_zoom', 'skipDistance', 'side', '8.1Side - Zoom - Follow-Through - Forward Plant Foot Skip.JPG'],
+  ['09_plant_skip_back', 'skipDirection', 'back', '9Back - Follow-Through - Forward Plant Foot Skip Back.JPG'],
 ]
 
 mkdirSync(OUT_DIR, { recursive: true })

@@ -523,7 +523,7 @@ function Kicks() {
                 {(() => {
                   const fmt = (a: any) => isBreakdownAnalysis(a) ? analysisVersion(a) : 1
                   return fmt(k1.analysis) !== fmt(k2.analysis) && (
-                    <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginBottom: 14, lineHeight: 1.5 }}>These kicks were analyzed with different formats (Coach Mike&apos;s 9 checks, the 10 attributes or the original 5 sections), so only shared items can be compared.</div>
+                    <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginBottom: 14, lineHeight: 1.5 }}>These kicks were analyzed with different formats (Coach Mike&apos;s checkpoints, the 10 attributes or the original 5 sections), so only shared items can be compared.</div>
                   )
                 })()}
                 {(() => {

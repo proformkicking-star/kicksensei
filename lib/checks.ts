@@ -1,5 +1,7 @@
-// Coach Mike's 9 technique checks (lib/ai/techniqueReference.ts), in kick order.
-// Analyses saved with version 3 use these. Older kicks keep their own format:
+// Coach Mike's 10 ProForm checkpoints (lib/ai/techniqueReference.ts), in kick order.
+// Analyses saved with version 3 use these. Version 3 analyses from before scoring
+// version 2 (2026-12-25) have 9 checks with one combined "plantSkip" check, shown as a
+// legacy result and never split. Older kicks keep their own format:
 // version 2 = the 10 Pro Form attributes (lib/attributes.ts), no version = the
 // original 5 sections.
 
@@ -32,22 +34,76 @@ export const CHECKS = [
   { key: 'plantDepth',   name: 'Plant Foot Depth',                     short: 'DEP', moment: 'Contact',       views: ['side'] },
   { key: 'lateralPlant', name: 'Lateral Plant Foot Location',          short: 'LAT', moment: 'Contact',       views: ['back'] },
   { key: 'javelin',      name: 'Javelin (Body Position at Impact)',    short: 'JAV', moment: 'Contact',       views: ['side'] },
-  { key: 'highLeg',      name: 'Follow-Through: Highest Position of Leg', short: 'HGH', moment: 'High Leg',   views: ['side', 'back'] },
-  { key: 'plantSkip',    name: 'Follow-Through: Forward Plant Foot Skip', short: 'SKP', moment: 'Plant Skip', views: ['side', 'back'] },
+  // "highLeg" stays the internal key (it names the marked High Leg moment); athletes see "Follow Through".
+  { key: 'highLeg',      name: 'Follow Through',                       short: 'FTH', moment: 'High Leg',      views: ['side', 'back'] },
+  { key: 'skipDirection', name: 'Plant Foot Skip Direction',           short: 'SDR', moment: 'Plant Skip',    views: ['back'] },
+  { key: 'skipDistance', name: 'Plant Foot Skip Distance',             short: 'SDS', moment: 'Plant Skip',    views: ['side'] },
 ] as const satisfies readonly { key: string; name: string; short: string; moment: Moment; views: readonly View[] }[]
 
-export type CheckKey = (typeof CHECKS)[number]['key']
-export const CHECK_KEYS = CHECKS.map(c => c.key) as CheckKey[]
-export const checkDef = (key: string | null | undefined) => CHECKS.find(c => c.key === key)
+/** The single skip check of analyses saved before scoring version 2. Shown, never re-graded or split. */
+export const LEGACY_CHECKS = [
+  { key: 'plantSkip', name: 'Plant Foot Skip (earlier version)', short: 'SKP', moment: 'Plant Skip', views: ['side', 'back'] },
+] as const satisfies readonly { key: string; name: string; short: string; moment: Moment; views: readonly View[] }[]
+
+/** Keys graded by new analyses. */
+export type CurrentCheckKey = (typeof CHECKS)[number]['key']
+/** Any key a saved version 3 analysis may hold. */
+export type CheckKey = CurrentCheckKey | (typeof LEGACY_CHECKS)[number]['key']
+export const CHECK_KEYS = CHECKS.map(c => c.key) as CurrentCheckKey[]
+export const checkDef = (key: string | null | undefined) => CHECKS.find(c => c.key === key) ?? LEGACY_CHECKS.find(c => c.key === key)
 export const checkName = (key: string | null | undefined) => checkDef(key)?.name ?? ''
+
+/**
+ * Scoring version recorded on every new analysis. 1 (or missing) = the 9 checks with one
+ * plant skip check; 2 = the 10 checkpoints with Skip Direction and Skip Distance.
+ */
+export const SCORING_VERSION = 2
+
+/**
+ * Weight of each checkpoint in the Technique score (decision A, 2026-12-25). Every
+ * checkpoint counts 1, except the two skip checkpoints, which count half each, so together
+ * they weigh exactly what the single plant skip check did.
+ */
+export const CHECK_WEIGHTS: Record<CheckKey, number> = {
+  stance: 1, firstStep: 1, touchStep: 1, backswing: 1, plantDepth: 1, lateralPlant: 1, javelin: 1, highLeg: 1,
+  skipDirection: 0.5, skipDistance: 0.5,
+  plantSkip: 1,
+}
+
+/** Weighted average of the graded checks (ungraded ones are left out, never zero); null when none. */
+export function weightedTechniqueScore(checks: { key: string; gradable: boolean; score: number | null }[]): number | null {
+  let sum = 0, w = 0
+  for (const c of checks) {
+    if (!c.gradable || typeof c.score !== 'number') continue
+    const cw = CHECK_WEIGHTS[c.key as CheckKey] ?? 1
+    sum += c.score * cw; w += cw
+  }
+  return w ? Math.round(sum / w) : null
+}
+
+/**
+ * How well a check could be judged, shown on the results screen (no percentages):
+ * - Evaluated: graded from every view it uses
+ * - Limited visibility: graded, but from only one of its two views
+ * - Additional angle recommended: not graded because the view it needs wasn't filmed
+ * - Unable to evaluate: the view was filmed but the frame didn't show it clearly
+ */
+export type CheckStatus = 'Evaluated' | 'Limited visibility' | 'Additional angle recommended' | 'Unable to evaluate'
+export function checkStatus(c: { key: string; gradable: boolean; note?: string }, filmed: readonly View[] | undefined, noVideo?: boolean): CheckStatus {
+  const def = checkDef(c.key)
+  const needed = (def?.views ?? []) as readonly View[]
+  const have = needed.filter(v => (filmed ?? []).includes(v))
+  if (c.gradable) return have.length && have.length < needed.length ? 'Limited visibility' : 'Evaluated'
+  if (noVideo) return 'Unable to evaluate'
+  return needed.length && have.length === 0 ? 'Additional angle recommended' : 'Unable to evaluate'
+}
 
 /** For side + back checks: what each view shows (used when only one of them was filmed). */
 export const VIEW_PARTS: Partial<Record<CheckKey, Record<View, string>>> = {
   stance:    { side: 'tall posture and the 60/40 weight shift', back: 'level shoulders and hips with no lean to either side' },
   firstStep: { side: 'tall torso and the back foot pulling', back: 'no side tilt and stepping straight forward' },
   touchStep: { side: 'tall, vertical torso', back: 'no side lean and the foot landing under the body' },
-  highLeg:   { side: 'leg height and a tall torso', back: 'a straight finish at 12 o\'clock' },
-  plantSkip: { side: 'how far the plant foot skips', back: 'which way the plant foot skips' },
+  highLeg:   { side: 'how the leg continues through the ball with a tall torso', back: 'the swing continuing through the inside panel in the approach direction, with no wrap across the body' },
 }
 
 export type Grade = 'Correct' | 'Needs work'
@@ -97,7 +153,7 @@ export type CheckInputs = {
   teeHeightIn: number | null
   /** Javelin measured by pose estimation on the side-view contact frame (undefined: no side contact frame). */
   javelin?: JavelinMeasure
-  /** Plant skip measured by pose between the side Contact and Plant Skip frames (undefined: not measurable, e.g. camera moved). */
+  /** Plant Foot Skip Distance measured by pose between the side Contact and Plant Skip frames (undefined: not measurable, e.g. camera moved). */
   plantSkip?: SkipMeasure
 }
 
@@ -116,6 +172,8 @@ export type AnalysisV3 = {
   techniqueScore: number | null
   score: number | null
   ovr: number | null
+  /** 2 = the 10 checkpoints (SCORING_VERSION); missing = the earlier 9 checks. */
+  scoringVersion?: number
   /** Views the kicker filmed (from the "Filmed from" choice on each clip). */
   views: View[]
   inputs: CheckInputs

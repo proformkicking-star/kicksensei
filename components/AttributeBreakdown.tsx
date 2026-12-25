@@ -1,17 +1,26 @@
 'use client'
-// Per-item breakdown of an analysis: Coach Mike's 9 technique checks (version 3)
-// or the 10 Pro Form attributes (version 2, older kicks).
+// Per-item breakdown of an analysis: Coach Mike's ProForm checkpoints (version 3: 10,
+// or 9 on kicks from before 2026-12-25) or the 10 Pro Form attributes (version 2, older kicks).
 // Used by the results screen (app/analyze) and kick history (app/kicks).
 import type { ReactNode } from 'react'
 import { breakdownItems, analysisVersion, type BreakdownAnalysis, type BreakdownItem, type Tone } from '@/lib/breakdown'
+import type { CheckStatus } from '@/lib/checks'
+import CheckpointInfoButton from '@/components/CheckpointInfo'
+
+const STATUS_COLOR: Record<CheckStatus, string> = {
+  'Evaluated': 'var(--text-tertiary)',
+  'Limited visibility': '#FBBF24',
+  'Additional angle recommended': 'var(--primary-alt)',
+  'Unable to evaluate': 'var(--text-tertiary)',
+}
 
 const ac = (v: number) => v >= 88 ? '#FBBF24' : v >= 75 ? '#4ADE80' : v >= 60 ? '#60A5FA' : v >= 45 ? '#FB923C' : '#F87171'
 const badgeClass = (t: Tone) => t === 'good' ? 'badge-good' : t === 'bad' ? 'badge-bad' : 'badge-warn'
 
-/** Score chips (9 checks in 3 columns, or 10 attributes in 2 rows of 5). `revealed` drives the reveal animation. */
+/** Score chips (9 older checks in 3 columns; 10 checkpoints or attributes in 2 rows of 5). `revealed` drives the reveal animation. */
 export function AttributeChips({ analysis, revealed = 99 }: { analysis: BreakdownAnalysis; revealed?: number }) {
   const items = breakdownItems(analysis)
-  const cols = analysisVersion(analysis) === 3 ? 3 : 5
+  const cols = analysisVersion(analysis) === 3 && items.length === 9 ? 3 : 5
   return (
     <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, 1fr)`, gap: 6 }}>
       {items.map((it, i) => (
@@ -57,12 +66,18 @@ export function AttributeCards({ analysis, revealed = 99, action }: {
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
                 <span style={{ fontSize: 16, fontWeight: 700, color: 'var(--text)' }}>
                   <span style={{ color: 'var(--gold)', fontWeight: 600, marginRight: 6 }}>{i + 1}.</span>{a.name}
+                  {a.status && !a.legacy && <span style={{ marginLeft: 2 }}><CheckpointInfoButton checkKey={a.key} /></span>}
                   {topKey === a.key && <span style={{ marginLeft: 8, fontSize: 12, fontWeight: 800, color: '#F87171', textTransform: 'uppercase', letterSpacing: 2 }}>Top fix</span>}
                 </span>
                 {a.gradable
                   ? <span className={`badge ${badgeClass(a.tone)}`} style={{ whiteSpace: 'nowrap' }}>{a.label}</span>
-                  : <span className="badge" style={{ whiteSpace: 'nowrap', color: 'var(--text-tertiary)', border: '1px solid var(--border-strong)' }}>{a.label}</span>}
+                  : !a.status && <span className="badge" style={{ whiteSpace: 'nowrap', color: 'var(--text-tertiary)', border: '1px solid var(--border-strong)' }}>{a.label}</span>}
               </div>
+              {a.status && (
+                <div style={{ fontSize: 11, fontWeight: 700, color: STATUS_COLOR[a.status], textTransform: 'uppercase', letterSpacing: 1.5, marginTop: 4 }}>
+                  {a.status}{a.legacy ? ' · earlier scoring version' : ''}
+                </div>
+              )}
               {!a.gradable ? (
                 <>
                   <p style={{ fontSize: 13, color: 'var(--text-tertiary)', lineHeight: 1.6, margin: '8px 0 0', fontStyle: 'italic' }}>{a.seen}{a.note ? ` · ${a.note}` : ''}</p>

@@ -164,15 +164,17 @@ export function javelinFaultText(g: JavelinGrade): string {
 }
 
 // ─── Plant skip ──────────────────────────────────────────────────────────────
-// How far the plant foot travels toward the target between the Contact frame and the
+// How far the plant foot travels forward (along the kick) between the Contact frame and the
 // Plant Skip frame (side view, camera still). Pixels become inches through the plant leg:
 // hip joint to ankle is about 0.82 of leg length measured floor to waistline (hip joint
 // ~0.49 of stature, waistline ~0.60), summed segment by segment so a bent knee doesn't
 // shorten it.
 
 export const SKIP_BANDS = {
-  /** Mike: at least 12 in., farther is better. */
+  /** Under this is a short skip (Needs work). Not a target: see `reference`. */
   correctMin: 12,
+  /** Coach Mike's coaching reference: about 18-24 in. A guide, never a pass/fail line, and more is not better. */
+  reference: [18, 24],
   /** 8-12 in.: a short skip. */
   shortMin: 8,
   /** Under this the foot didn't really move: no skip (measurement noise is about 2-3 in.). */
@@ -197,7 +199,7 @@ const dist = (a: Pt, b: Pt) => Math.hypot(a.x - b.x, a.y - b.y)
 
 /**
  * Measures the plant foot skip from the side: Contact frame and Plant Skip frame of the
- * same still-camera clip (same image size). Positive = toward the target.
+ * same still-camera clip (same image size). Positive = forward, along the kick.
  */
 export function measurePlantSkip(
   contact: PoseFrame | null, skip: PoseFrame | null, kickingFoot: KickingFoot | null, legLengthIn: number | null,
@@ -239,17 +241,31 @@ export function measurePlantSkip(
 
 export type SkipGrade = { grade: Grade; score: number; fault: 'none' | 'short' | 'close' | null; measure: string }
 
-/** Mike's band: at least 12 in. forward, farther is better. No forward movement = no skip. */
+/**
+ * Plant Foot Skip Distance (decision B1, 2026-12-25): under 12 in. forward is a short skip
+ * (Needs work); 12 in. or more is Correct, and every Correct skip gets the same score, so a
+ * longer skip never scores higher. Each skip is described against Coach Mike's 18-24 in.
+ * reference. Inches are reported only when calibrated by the kicker's leg length.
+ */
 export function gradePlantSkip(m: Extract<SkipMeasure, { ok: true }>): SkipGrade {
   const B = SKIP_BANDS
   const d = Math.round(m.skipIn)
-  const note = m.legLengthAssumed ? ' Add your leg length in your profile for an exact measure.' : ''
+  const ref = `Coach Mike's reference: about ${B.reference[0]}-${B.reference[1]} in., a guide, not a pass/fail line`
+  const where = d < B.reference[0] ? 'shorter than' : d > B.reference[1] ? 'longer than' : 'within'
+  const note = ' Add your leg length in your profile for a measurement in inches.'
   if (m.skipIn < B.noSkipBelow) {
-    const what = m.skipIn <= -B.noSkipBelow ? `the plant foot moved back about ${-d} in.` : `${Math.max(0, d)} in.`
-    return { grade: 'Needs work', score: 50, fault: 'none', measure: `Measured skip: ${what}, no forward skip (at least ${B.correctMin} in. forward, farther is better).${note}` }
+    const what = m.legLengthAssumed ? 'the plant foot did not move forward' : m.skipIn <= -B.noSkipBelow ? `the plant foot moved back about ${-d} in.` : `about ${Math.max(0, d)} in.`
+    return { grade: 'Needs work', score: 50, fault: 'none', measure: `Measured skip: ${what}, no forward skip (${ref}).${m.legLengthAssumed ? note : ''}` }
   }
-  const measure = `Measured skip ${d} in. (at least ${B.correctMin} in., farther is better).${note}`
-  if (m.skipIn >= B.correctMin) return { grade: 'Correct', score: Math.min(95, Math.round(85 + (m.skipIn - B.correctMin) / 1.5)), fault: null, measure }
+  if (m.skipIn >= B.correctMin) {
+    const measure = m.legLengthAssumed
+      ? `A clear forward skip (${ref}).${note}`
+      : `Measured skip about ${d} in., ${where} ${ref.replace("Coach Mike's reference: ", "Coach Mike's ")}.`
+    return { grade: 'Correct', score: 88, fault: null, measure }
+  }
+  const measure = m.legLengthAssumed
+    ? `A short forward skip (${ref}).${note}`
+    : `Measured skip about ${d} in., shorter than Coach Mike's ${B.reference[0]}-${B.reference[1]} in. reference.`
   if (m.skipIn >= B.shortMin) return { grade: 'Needs work', score: Math.round(72 + (m.skipIn - B.shortMin) * 1.5), fault: 'close', measure }
   return { grade: 'Needs work', score: Math.round(55 + (m.skipIn - B.noSkipBelow) * 2.5), fault: 'short', measure }
 }
@@ -257,9 +273,9 @@ export function gradePlantSkip(m: Extract<SkipMeasure, { ok: true }>): SkipGrade
 /** Plain-language description of a skip result, for the AI prompt and as fallback text. */
 export function plantSkipFaultText(g: SkipGrade): string {
   switch (g.fault) {
-    case null: return 'the plant foot skips forward at least 12 in., as Mike teaches'
-    case 'close': return 'a forward skip, but a little short of 12 in.'
-    case 'short': return 'only a short forward skip, well under 12 in.'
+    case null: return 'a clear forward skip, the natural result of momentum carrying through the kick'
+    case 'close': return 'a forward skip, but a short one'
+    case 'short': return 'only a very short forward skip'
     case 'none': return 'no forward skip: the plant foot stays on its spot after contact'
   }
 }

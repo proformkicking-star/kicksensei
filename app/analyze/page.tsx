@@ -1553,7 +1553,7 @@ export default function Analyze() {
             </div>
             {resultV2?.noVideo && (
               <div style={{ marginTop: 10, fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-                No video, so nothing could be graded and this kick doesn&apos;t count toward your OVR. Upload a video to get Coach Mike&apos;s 9 checks graded.
+                No video, so nothing could be graded and this kick doesn&apos;t count toward your OVR. Upload a video to get Coach Mike&apos;s 10 checkpoints graded.
               </div>
             )}
           </div>
