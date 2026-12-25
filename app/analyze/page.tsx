@@ -24,7 +24,9 @@ import { makeThumbnail, pickThumbnailCapture, uploadKickThumbnail } from '@/lib/
 import { setKickFavorite, showToast } from '@/lib/favorites'
 import FavoriteStar from '@/components/FavoriteStar'
 
-const KICK_TYPES = ['Field goal', 'Kickoff', 'Punt']
+// Field goal only for launch. Kickoff and punt are switched off, not deleted: their
+// evaluation code is kept. Add 'Kickoff' / 'Punt' back here to offer them again.
+const OFFERED_KICK_TYPES = ['Field goal']
 const STEPS = [
   { label: 'Processing video frames' },
   { label: 'Tracking body movement' },
@@ -616,7 +618,17 @@ export default function Analyze() {
     }
   }
 
+  // One analysis at a time: a second tap while one is starting or running does nothing.
+  const analyzingRef = useRef(false)
+  const [submitting, setSubmitting] = useState(false)
   async function analyze() {
+    if (analyzingRef.current) return
+    analyzingRef.current = true
+    setSubmitting(true)
+    try { await runAnalyze() } finally { analyzingRef.current = false; setSubmitting(false) }
+  }
+
+  async function runAnalyze() {
     const isPaidPlanRuntime = PAID_PLANS.includes(profile?.plan || '')
     const isUnlimited = isPaidPlanRuntime || profile?.analyses_limit === null || profile?.analyses_limit >= 999999
     if (!isUnlimited && profile?.analyses_used >= profile?.analyses_limit) { router.push('/pricing'); return }
@@ -679,6 +691,12 @@ export default function Analyze() {
         clearInterval(interval)
         setNeedsSignIn(true)
         setAnalyzeError('Your sign-in has expired. Please sign in again, then analyze this kick.')
+        setStep(phaseCaptures.some(c => c !== null) ? 'review' : 'form')
+        return
+      }
+      if (res.status === 409) {
+        clearInterval(interval)
+        setAnalyzeError('This kick is already being analyzed. Give it a moment, then check My Kicks before trying again.')
         setStep(phaseCaptures.some(c => c !== null) ? 'review' : 'form')
         return
       }
@@ -1031,15 +1049,15 @@ export default function Analyze() {
             </div>
           )}
 
-          {/* Kick Type */}
-          <div style={{ padding: '16px 20px 4px' }}>
+          {/* Kick Type: only shown when more than one kick type is offered */}
+          {OFFERED_KICK_TYPES.length > 1 && <div style={{ padding: '16px 20px 4px' }}>
             <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5, marginBottom: 10 }}>Kick Type</div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
               {([
                 { type: 'Field goal', label: 'FIELD\nGOAL', icon: (c: string) => <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="1.8" strokeLinecap="round"><line x1="12" y1="22" x2="12" y2="10"/><line x1="6" y1="10" x2="18" y2="10"/><line x1="6" y1="10" x2="6" y2="2"/><line x1="18" y1="10" x2="18" y2="2"/></svg> },
                 { type: 'Kickoff',    label: 'KICKOFF',     icon: (c: string) => <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> },
                 { type: 'Punt',       label: 'PUNT',        icon: (c: string) => <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 20 Q12 3 20 7"/><polyline points="16 4 20 7 17 11"/></svg> },
-              ]).map(({ type, icon, label }) => {
+              ]).filter(o => OFFERED_KICK_TYPES.includes(o.type)).map(({ type, icon, label }) => {
                 const isSelected = kickType === type
                 const iconColor = isSelected ? '#1BA5A8' : 'var(--text-secondary)'
                 return (
@@ -1063,7 +1081,7 @@ export default function Analyze() {
                 )
               })}
             </div>
-          </div>
+          </div>}
 
           {analyzeError && (
             <div style={{ margin: '0 20px 8px', padding: '12px 16px', background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: 'var(--r-md)', fontSize: 13, color: '#F87171' }}>
@@ -1416,8 +1434,8 @@ export default function Analyze() {
             <button
               className="btn-primary"
               onClick={analyze}
-              disabled={phaseCaptures.filter(c => c && !c.skipped).length === 0}
-              style={{ fontFamily: 'var(--font-display)', fontSize: 16, letterSpacing: 0.3, opacity: phaseCaptures.filter(c => c && !c.skipped).length === 0 ? 0.4 : 1 }}
+              disabled={submitting || phaseCaptures.filter(c => c && !c.skipped).length === 0}
+              style={{ fontFamily: 'var(--font-display)', fontSize: 16, letterSpacing: 0.3, opacity: submitting || phaseCaptures.filter(c => c && !c.skipped).length === 0 ? 0.4 : 1 }}
             >
               {reviewTimingIssues().length ? 'Analyze anyway →' : 'Get My Analysis →'}
             </button>

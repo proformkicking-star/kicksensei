@@ -34,7 +34,8 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     const typeCounts: Record<string, number> = {}
     ks.forEach(k => { typeCounts[k.kick_type] = (typeCounts[k.kick_type] || 0) + 1 })
     const dominantType = Object.entries(typeCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || 'Field goal'
-    const position = dominantType === 'Punt' ? 'Punter' : 'Kicker'
+    // Field goal only for launch: always "Kicker" (older punt kicks don't change it).
+    const position: string = 'Kicker'
 
     const half = Math.floor(ks.length / 2)
     const firstHalf = ks.slice(half)

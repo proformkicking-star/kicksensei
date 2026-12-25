@@ -54,7 +54,8 @@ function buildStats(kicks: any[], profile: any) {
     age: profile.age,
     state: profile.state,
     goalOutcome: profile.goal_outcome,
-    dominantPosition: dominantType === 'Punt' ? 'Punter' : 'Kicker',
+    // Field goal only for launch: always "Kicker" (older punt kicks don't change it).
+    dominantPosition: 'Kicker' as string,
     kickCount: kicks.length,
     avgScore,
     ovr,

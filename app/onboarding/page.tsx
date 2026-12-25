@@ -257,7 +257,7 @@ export default function Onboarding() {
                   ),
                   step: '1',
                   title: 'Film your kick',
-                  desc: 'Record a short video of your field goal or kickoff'
+                  desc: 'Record a short video of your field goal'
                 },
                 {
                   icon: (

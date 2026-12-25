@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { finishAnalysis, recentResult, rememberResult, requestFingerprint, startAnalysis } from '@/lib/analysisGuard'
 import { createClient, isAuthApiError } from '@supabase/supabase-js'
 import type { AIResult } from '@/lib/ai/claudeJson'
 import { cleanView, textOnlyAnalysis, visionAnalysisWithPhases } from '@/lib/ai/kickAnalysis'
@@ -178,7 +179,7 @@ export async function POST(req: NextRequest) {
     // Technique only: the kick type, the marked frames, tee height and pose points.
     const { kickType, phasedFrames, teeHeightIn, pose } = await req.json()
 
-    const apiKey = process.env.ANTHROPIC_API_KEY
+    const apiKey = process.env.ANTHROPIC_API_KEY as string
     if (!apiKey) {
       console.error(JSON.stringify({ event: 'config_error', route: 'analyze', error: 'ANTHROPIC_API_KEY is not set' }))
       return NextResponse.json({ error: 'Missing API key' }, { status: 500 })
@@ -219,19 +220,45 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Choose where each clip was filmed from (Side or Back) and try again.', errorCode: 'camera_view_required' }, { status: 400 })
     }
 
-    const inputs: CheckInputs = { ...(await profileInputs(userId)), teeHeightIn: cleanTeeHeight(teeHeightIn) }
-    // Javelin: measured from the pose points the browser found on the side-view Contact frame.
-    const hasSideContact = hasPhaseFrames && phasedFrames.some((f: any) => f?.phase === 'Contact' && cleanView(f?.view) === 'side')
-    if (hasSideContact) inputs.javelin = javelinFromBody(pose, inputs.kickingFoot)
-    // Plant skip: measured from the side Contact and Plant Skip frames, only with a still camera.
-    const sideSkip = hasPhaseFrames && phasedFrames.find((f: any) => f?.phase === 'Plant Skip' && cleanView(f?.view) === 'side')
-    if (hasSideContact && sideSkip && sideSkip.cameraMoved !== true) inputs.plantSkip = skipFromBody(pose, inputs)
-    if (isPaid && hasPhaseFrames) {
-      const r = await visionAnalysisWithPhases(kickType, phasedFrames, apiKey, inputs)
-      if (r) return toResponse(r, true, { userId, kickType, used })
+    // Repeat protection: an identical request gets the earlier result (no new AI call, not
+    // counted again); a second request while one is running is refused.
+    const fingerprint = requestFingerprint(userId, { kickType, phasedFrames, teeHeightIn, pose })
+    const repeat = recentResult(fingerprint)
+    if (repeat) {
+      console.log(JSON.stringify({ event: 'analyze_repeat_served', userId }))
+      return NextResponse.json(repeat.body, { headers: repeat.headers })
     }
-    // No usable frames (or free plan): text-only analysis
-    return toResponse(await textOnlyAnalysis(kickType, apiKey, inputs), false, { userId, kickType, used })
+    if (!startAnalysis(userId)) {
+      console.log(JSON.stringify({ event: 'analyze_already_running', userId }))
+      return NextResponse.json({ error: 'already_analyzing' }, { status: 409 })
+    }
+    const runAnalysis = async (): Promise<NextResponse> => {
+      const inputs: CheckInputs = { ...(await profileInputs(userId)), teeHeightIn: cleanTeeHeight(teeHeightIn) }
+      // Javelin: measured from the pose points the browser found on the side-view Contact frame.
+      const hasSideContact = hasPhaseFrames && phasedFrames.some((f: any) => f?.phase === 'Contact' && cleanView(f?.view) === 'side')
+      if (hasSideContact) inputs.javelin = javelinFromBody(pose, inputs.kickingFoot)
+      // Plant skip: measured from the side Contact and Plant Skip frames, only with a still camera.
+      const sideSkip = hasPhaseFrames && phasedFrames.find((f: any) => f?.phase === 'Plant Skip' && cleanView(f?.view) === 'side')
+      if (hasSideContact && sideSkip && sideSkip.cameraMoved !== true) inputs.plantSkip = skipFromBody(pose, inputs)
+      if (isPaid && hasPhaseFrames) {
+        const r = await visionAnalysisWithPhases(kickType, phasedFrames, apiKey, inputs)
+        if (r) return toResponse(r, true, { userId, kickType, used })
+      }
+      // No usable frames (or free plan): text-only analysis
+      return toResponse(await textOnlyAnalysis(kickType, apiKey, inputs), false, { userId, kickType, used })
+    }
+    try {
+      const res = await runAnalysis()
+      if (res.status === 200) {
+        const headers: Record<string, string> = {}
+        const used = res.headers.get('X-Analyses-Used')
+        if (used) headers['X-Analyses-Used'] = used
+        rememberResult(fingerprint, await res.clone().json(), headers)
+      }
+      return res
+    } finally {
+      finishAnalysis(userId)
+    }
   } catch (err: any) {
     console.error(JSON.stringify({ event: 'analyze_unhandled_error', error: err?.message, stack: err?.stack?.slice(0, 1000) }))
     return NextResponse.json({ error: 'Analysis failed. Please try again.' }, { status: 500 })
