@@ -3,6 +3,7 @@
 // what it is, why it matters, what to look for, common faults and his reference photos.
 // Text comes only from lib/checkpointInfo.ts; missing (placeholder) parts are not shown.
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { CHECKPOINT_INFO } from '@/lib/checkpointInfo'
 import { checkName, type CurrentCheckKey } from '@/lib/checks'
 
@@ -40,7 +41,8 @@ export default function CheckpointInfoButton({ checkKey, size = 18 }: { checkKey
           <circle cx="12" cy="12" r="10" /><line x1="12" y1="11" x2="12" y2="16" /><circle cx="12" cy="7.5" r="0.6" fill="currentColor" />
         </svg>
       </button>
-      {open && (
+      {/* Rendered on document.body: a parent card's transform would otherwise trap a fixed panel inside it. */}
+      {open && typeof document !== 'undefined' && createPortal(
         <div role="dialog" aria-modal="true" aria-label={name} onClick={() => setOpen(false)}
           style={{ position: 'fixed', inset: 0, zIndex: 1100, background: 'rgba(0,0,0,0.7)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
           <div onClick={e => e.stopPropagation()}
@@ -72,7 +74,8 @@ export default function CheckpointInfoButton({ checkKey, size = 18 }: { checkKey
               </Section>
             )}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </>
   )

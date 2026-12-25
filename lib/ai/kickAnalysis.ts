@@ -32,7 +32,7 @@ import {
 // Models.
 // Text-only (free tier / no video).
 export const TEXT_MODEL = 'claude-haiku-4-5-20251001'
-// Vision (paid): Claude Haiku 5.5 with thinking off, ~$0.002 per analysis.
+// Vision (paid): Claude Haiku 5.5 with thinking off. Estimated ~1-2 cents per video analysis (3 runs, 2026-12-25 estimate).
 export const VISION_MODEL = 'claude-haiku-5-5'
 const VISION_EXTRA = { thinking: { type: 'disabled' } }
 
