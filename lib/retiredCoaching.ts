@@ -20,7 +20,35 @@ export function isRetiredCoaching(text: unknown): boolean {
   return typeof text === 'string' && RETIRED.some(r => r.test(text))
 }
 
-/** The text, or `fallback` when it is retired coaching. */
+/**
+ * Results talk (2026-12-26): "evaluations and corrections must be 100% about form. Yardage,
+ * made/missed and distance must never play a role in feedback." Older saved feedback can still
+ * mention them, so those sentences are hidden when shown. Plant foot skip distance, yard LINES
+ * and inches are form and stay.
+ */
+const RESULTS_TALK: RegExp[] = [
+  /\b\d+\s*-?\s*(yd|yds|yards?)\b/i,                               // 45 yards, 52-yard, 40 yd
+  /\b(yardage|hang\s*time)\b/i,
+  /\bfield goal (distance|percentage|range)\b|\b(fg|make|made|kick) (%|percentage|rate)\b/i,
+  /\b(made|missed|make|miss|making|missing) (it|that|this|the kick|the field goal|the extra point|the pat|\d+ of \d+)\b/i,
+  /\b(long|longer|short|shorter|deep|long-range|short-range) (field goals?|kicks?|attempts?|extra points?)\b/i,
+]
+
+/** True when a sentence is about yardage, hang time or made/missed rather than form. */
+export function isResultsTalk(sentence: string): boolean {
+  return RESULTS_TALK.some(r => r.test(sentence))
+}
+
+/** Saved feedback with any results-talk sentences removed ('' if nothing is left). */
+export function formOnly(text: string | null | undefined): string {
+  if (!text) return ''
+  const sentences = text.split(/(?<=[.!?])\s+/)
+  const kept = sentences.filter(s => !isResultsTalk(s))
+  return kept.length === sentences.length ? text : kept.join(' ').trim()
+}
+
+/** The text with results talk removed, or `fallback` when it is retired coaching or nothing is left. */
 export function currentCoaching<T>(text: string | null | undefined, fallback: T): string | T {
-  return text && !isRetiredCoaching(text) ? text : fallback
+  if (!text || isRetiredCoaching(text)) return fallback
+  return formOnly(text) || fallback
 }

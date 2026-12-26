@@ -13,6 +13,7 @@ import { backfillKickThumbnails } from '@/lib/thumbnail'
 import { BADGE_DEFS, TOTAL_BADGE_COUNT, computeEarnedBadgeIds, getStoredBadgeIds, storeEarnedBadgeIds, type BadgeDef } from '@/lib/badges'
 import { PAID_PLANS } from '@/lib/plans'
 import { analysisVersion, breakdownDefs, breakdownItems, isBreakdownAnalysis, savedTopFix } from '@/lib/breakdown'
+import { formOnly } from '@/lib/retiredCoaching'
 import { AttributeChips, AttributeCards, UnlockTips } from '@/components/AttributeBreakdown'
 
 function RatingPill({ rating, label }: { rating: string; label?: string }) {
@@ -386,22 +387,22 @@ function Kicks() {
                         {rating && <span style={{ fontSize: 11, fontWeight: 700, color: ratingColor, background: ratingBg, border: `1px solid ${ratingBdr}`, borderRadius: 'var(--r-full)', padding: '4px 12px' }}>{rating}</span>}
                       </div>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                        {f.what_looks_correct && (
+                        {formOnly(f.what_looks_correct) && (
                           <div>
                             <div style={{ fontSize: 12, fontWeight: 700, color: '#4ADE80', textTransform: 'uppercase', letterSpacing: 2, marginBottom: 5 }}>Looks Correct</div>
-                            <p style={{ fontSize: 15, color: 'var(--text-secondary)', lineHeight: 1.65, margin: 0 }}>{f.what_looks_correct}</p>
+                            <p style={{ fontSize: 15, color: 'var(--text-secondary)', lineHeight: 1.65, margin: 0 }}>{formOnly(f.what_looks_correct)}</p>
                           </div>
                         )}
-                        {f.what_needs_work && (
+                        {formOnly(f.what_needs_work) && (
                           <div>
                             <div style={{ fontSize: 12, fontWeight: 700, color: '#FBBF24', textTransform: 'uppercase', letterSpacing: 2, marginBottom: 5 }}>Needs Work</div>
-                            <p style={{ fontSize: 15, color: 'var(--text-secondary)', lineHeight: 1.65, margin: 0 }}>{f.what_needs_work}</p>
+                            <p style={{ fontSize: 15, color: 'var(--text-secondary)', lineHeight: 1.65, margin: 0 }}>{formOnly(f.what_needs_work)}</p>
                           </div>
                         )}
-                        {f.actionable_fix && (
+                        {formOnly(f.actionable_fix) && (
                           <div style={{ background: 'rgba(27,165,168,0.06)', border: '1px solid var(--primary-border)', borderRadius: 'var(--r-md)', padding: '12px 14px' }}>
                             <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--primary)', textTransform: 'uppercase', letterSpacing: 2, marginBottom: 5 }}>Fix</div>
-                            <p style={{ fontSize: 13, color: '#fff', lineHeight: 1.65, margin: 0 }}>{f.actionable_fix}</p>
+                            <p style={{ fontSize: 13, color: '#fff', lineHeight: 1.65, margin: 0 }}>{formOnly(f.actionable_fix)}</p>
                           </div>
                         )}
                       </div>
@@ -482,8 +483,8 @@ function Kicks() {
             )}
             {selectedKick.analysis?.strength && (
               <div style={{ margin: '0 20px', borderRadius: 'var(--r-lg)', border: '1px solid var(--primary-border)', background: 'var(--primary-subtle)', padding: '20px', marginBottom: 20 }}>
-                <div style={{ fontSize: 12, color: 'var(--primary)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 2, marginBottom: 8 }}>{selectedKick.analysis.strength} — your strength</div>
-                <p style={{ fontSize: 15, color: 'var(--text-secondary)', lineHeight: 1.7, margin: 0 }}>{selectedKick.analysis.strengthDetail}</p>
+                <div style={{ fontSize: 12, color: 'var(--primary)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 2, marginBottom: 8 }}>{formOnly(selectedKick.analysis.strength)} — your strength</div>
+                <p style={{ fontSize: 15, color: 'var(--text-secondary)', lineHeight: 1.7, margin: 0 }}>{formOnly(selectedKick.analysis.strengthDetail)}</p>
               </div>
             )}
 

@@ -1,9 +1,9 @@
 // One display shape for the per-item breakdown of an analysis, so screens can show
-// version 3 (Coach Mike's ProForm checkpoints) and version 2 (the 10 Pro Form
+// version 3 (Coach Mike's ProForm checkpoints) and version 2 (the 10 ProForm
 // attributes) kicks the same way. Original (unversioned) kicks are not covered here.
 import { ATTRIBUTES, attributeName, isV2Analysis, type AnalysisV2 } from '@/lib/attributes'
 import { CHECKS, LEGACY_CHECKS, checkDef, checkName, checkStatus, isV3Analysis, type AnalysisV3, type CheckStatus } from '@/lib/checks'
-import { currentCoaching, isRetiredCoaching } from '@/lib/retiredCoaching'
+import { currentCoaching, formOnly, isRetiredCoaching } from '@/lib/retiredCoaching'
 
 export type BreakdownAnalysis = AnalysisV2 | AnalysisV3
 export type Tone = 'good' | 'warn' | 'bad' | 'none'
@@ -53,7 +53,7 @@ export function breakdownItems(a: BreakdownAnalysis): BreakdownItem[] {
       return {
         key: c.key, name: def?.name ?? c.name, short: def?.short ?? '', gradable: c.gradable, score: c.gradable ? c.score : null,
         label: c.gradable ? `${c.grade} · ${c.score}` : "Can't grade",
-        tone, seen: c.seen, fault: '', fix: currentCoaching(c.fix, ''),
+        tone, seen: formOnly(c.seen), fault: '', fix: currentCoaching(c.fix, ''),
         fixLabel: c.gradable ? 'Fix' : 'What to check',
         note: c.note, measure: c.measure,
         status: checkStatus(c, a.views, a.noVideo),
@@ -67,7 +67,7 @@ export function breakdownItems(a: BreakdownAnalysis): BreakdownItem[] {
     return {
       key: x.key, name: x.name, short, gradable: x.visible, score: x.visible ? x.score : null,
       label: x.visible && x.score !== null ? `${x.score} · ${x.rating}` : 'Not scored',
-      tone, seen: x.seen, fault: currentCoaching(x.fault, ''), fix: currentCoaching(x.fix, ''),
+      tone, seen: formOnly(x.seen), fault: currentCoaching(x.fault, ''), fix: currentCoaching(x.fix, ''),
       fixLabel: !x.visible ? 'What to check' : x.key === 'followThrough' && x.causedBy ? `Traced to ${attributeName(x.causedBy)}` : 'Fix',
       note: x.note,
     }
@@ -89,7 +89,7 @@ export function savedTopFix(a: any): { title: string | null; detail: string | nu
   if (!a?.topFix) return { title: null, detail: null }
   const key: string | undefined = a.topFixKey
   const name = key ? (a.version >= 3 ? checkName(key) : a.version === 2 ? attributeName(key) : '') : ''
-  const title = isRetiredCoaching(a.topFix) ? (name || null) : a.topFix
-  const detail = isRetiredCoaching(a.topFixDetail) ? null : (a.topFixDetail ?? null)
+  const title = isRetiredCoaching(a.topFix) ? (name || null) : (formOnly(a.topFix) || name || null)
+  const detail = isRetiredCoaching(a.topFixDetail) ? null : (formOnly(a.topFixDetail) || null)
   return { title, detail }
 }

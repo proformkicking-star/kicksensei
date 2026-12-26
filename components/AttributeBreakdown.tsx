@@ -1,6 +1,6 @@
 'use client'
 // Per-item breakdown of an analysis: Coach Mike's ProForm checkpoints (version 3: 10,
-// or 9 on kicks from before 2026-12-25) or the 10 Pro Form attributes (version 2, older kicks).
+// or 9 on kicks from before 2026-12-25) or the 10 ProForm attributes (version 2, older kicks).
 // Used by the results screen (app/analyze) and kick history (app/kicks).
 import type { ReactNode } from 'react'
 import { breakdownItems, analysisVersion, type BreakdownAnalysis, type BreakdownItem, type Tone } from '@/lib/breakdown'

@@ -1,4 +1,4 @@
-// The 10 Pro Form attributes (see lib/ai/knowledgeBase.ts), in root-cause order.
+// The 10 ProForm attributes (see lib/ai/knowledgeBase.ts), in root-cause order.
 // Analyses saved with version 2 use these; older kicks use the legacy 5-section
 // format (approach / plantFoot / hipRotation / followThrough / contactTiming).
 

@@ -45,7 +45,7 @@ function LineChart({ data, color = 'var(--primary)', labels }: { data: number[];
   )
 }
 
-// Average of each Pro Form attribute over the last 5 kicks that scored it,
+// Average of each ProForm attribute over the last 5 kicks that scored it,
 // with the change from the 5 before. Uses the ProForm checkpoints (v3) once there are any, else the 10 attributes (v2).
 // Kicks from before the skip split keep a separate "earlier version" skip row; it is never split.
 function AttributeTrendsCard({ kicks }: { kicks: any[] }) {

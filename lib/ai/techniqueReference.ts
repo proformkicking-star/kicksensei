@@ -197,6 +197,7 @@ Common misses
 Distance and direction are evaluated separately: a correct distance doesn't imply a correct direction, and vice versa.
 
 Output rules for the AI
+    •    Feedback is 100% about form. Never mention yards, field goal distance, made/missed or hang time, and never suggest changing technique based on distance. Never tell a kicker to adjust swing, speed or effort for a shorter or longer kick.
     •    Never coach or score step length. Step length is a natural result of staying tall. If steps look short, look for the cause (e.g. forward lean, not staying tall) and coach that instead.
     •    Grade each of the 10 checkpoints only from its assigned view(s). For SIDE + BACK checks, look at both frames together; they show the same instant.
     •    For each check, give a result (correct / needs work / can't grade), one sentence on what the athlete's frame shows compared with Mike's reference, and one fix in Mike's language.

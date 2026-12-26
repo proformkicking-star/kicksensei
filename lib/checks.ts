@@ -2,7 +2,7 @@
 // Analyses saved with version 3 use these. Version 3 analyses from before scoring
 // version 2 (2026-12-25) have 9 checks with one combined "plantSkip" check, shown as a
 // legacy result and never split. Older kicks keep their own format:
-// version 2 = the 10 Pro Form attributes (lib/attributes.ts), no version = the
+// version 2 = the 10 ProForm attributes (lib/attributes.ts), no version = the
 // original 5 sections.
 
 import type { JavelinMeasure, SkipMeasure } from '@/lib/pose'

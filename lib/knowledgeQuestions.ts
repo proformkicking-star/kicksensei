@@ -1,5 +1,5 @@
 // Knowledge Check question bank (approved by Coach Mike, 2026-12-24).
-// From the Pro Form knowledge base plus Coach Mike's own wording. No AI at runtime.
+// From the ProForm knowledge base plus Coach Mike's own wording. No AI at runtime.
 // Never change an `id` once it's live: saved answers point at it. To retire a question,
 // delete it (old answers to it stop counting); to reword one, keep its id.
 import type { CheckKey } from '@/lib/checks'
@@ -48,12 +48,12 @@ export const KNOWLEDGE_QUESTIONS: KnowledgeQuestion[] = [
     explanation: 'Any fold at the waist breaks the tall body, in every phase of the kick.' },
 
   // ── The touch step
-  { id: 'touch-step-what', check: 'touchStep', question: 'In Pro Form, what is the "touch step"?',
+  { id: 'touch-step-what', check: 'touchStep', question: 'In ProForm, what is the "touch step"?',
     options: ['A hard drive step into the plant', 'The last step before the plant: for a right-footer, the right-foot step you come off of into the left plant foot', 'The first step out of the stance', 'The plant step itself'], answer: 1,
     explanation: 'It literally is a touch step: touch on, touch off.' },
-  { id: 'touch-not-drive', check: 'touchStep', question: 'Many coaches call that last step the "drive step" or "power step". Why does Pro Form call it a touch step?',
+  { id: 'touch-not-drive', check: 'touchStep', question: 'Many coaches call that last step the "drive step" or "power step". Why does ProForm call it a touch step?',
     options: ["Because it's the slowest step", 'Because you touch on and off it lightly instead of pushing or driving off it', 'Because your hand touches the ground', "Because it's the shortest step"], answer: 1,
-    explanation: 'Driving off it aggressively is exactly what Pro Form avoids.' },
+    explanation: 'Driving off it aggressively is exactly what ProForm avoids.' },
   { id: 'frozen-pond', check: 'touchStep', question: 'Which image describes how your steps should feel?',
     options: ['Stomping through mud', 'Picking up speed on a frozen pond with about 1 inch of ice on top.', 'Sprinting up stairs', 'Jumping on a trampoline'], answer: 1,
     explanation: "You don't run fast on the ice, you build speed gradually with light, quiet touch steps. Push hard or put your weight down and you'd break through, or slip on the slick surface." },
@@ -167,6 +167,13 @@ export const KNOWLEDGE_QUESTIONS: KnowledgeQuestion[] = [
   { id: 'skip-left', check: 'plantSkip', question: 'For a right-footer, the plant foot landing to the left of its spot usually means…',
     options: ['A great kick', 'A lateral swing or a lateral lean', "A tee that's too low", 'Too many touch steps'], answer: 1,
     explanation: 'Your body went sideways instead of straight down the field.' },
+  // ── Same kick at every distance (approved 2026-12-26)
+  { id: 'same-every-distance', check: null, question: 'How should your kick change on a short extra point compared with a long field goal?',
+    options: ['Lay off on the short one, it feels easy', 'Kick harder on the long one', "It doesn't change: same approach, same speed, same firm swing", 'Shorten your approach on the short one'], answer: 2,
+    explanation: 'Distance does not change ProForm technique. Kick the ball the same way every single time, no matter how close or far you are from the goalposts.' },
+  { id: 'lay-off-miss', check: null, question: 'With ProForm, what usually happens when you lay off on a short kick because it feels easy?',
+    options: ['It goes straight and high', 'It usually misses right and flies low (right-footed)', 'It goes farther', 'Nothing changes'], answer: 1,
+    explanation: "Laying off ruins your consistency. The answer is not to kick hard, it's to kick FIRM, every time. (Left-footed: it usually misses left.)" },
   { id: 'finish-facing', check: 'plantSkip', question: 'At the end of the kick, which way should you be facing?',
     options: ['Your kicking-foot side', 'The direction the ball is travelling', 'Back toward the tee', 'The sideline'], answer: 1,
     explanation: "The kicking foot lands, the plant foot catches up, and you finish facing the ball's flight." },

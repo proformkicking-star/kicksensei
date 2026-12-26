@@ -1,4 +1,4 @@
-// Pro Form Kicking knowledge base: the source of truth for every AI kicking
+// ProForm Kicking knowledge base: the source of truth for every AI kicking
 // feedback call (kick analysis + Coach Chat).
 //
 // Copied verbatim from Coach Mike's knowledge-base.md, plus "The ProForm Method"
@@ -11,18 +11,21 @@ import { COACH_MIKE_PERSONA } from '@/lib/coachPersona'
 import { TECHNIQUE_REFERENCE } from './techniqueReference'
 
 export const PRO_FORM_KNOWLEDGE_BASE = `
-# Pro Form Kicking — Knowledge Base
+# ProForm Kicking — Knowledge Base
 
-**Source:** Coach Mike's recorded walkthrough of the Pro Form method (19 years coaching).
+**Source:** Coach Mike's recorded walkthrough of the ProForm method (19 years coaching).
 **Scope:** right-footed kicker is the default in every description. For left-footed kickers, mirror left/right.
 
 ## Core philosophy
 
 - Kick with the whole body and the leg together, not the leg alone. The body's forward momentum carries through the ball.
-- Pro Form kickers are mechanical: they rely on the form, not on athletically steering the ball. The form produces height, distance and accuracy on its own.
+- ProForm kickers are mechanical: they rely on the form, not on athletically steering the ball. The form produces height, distance and accuracy on its own.
 - Never slow down before the kick. Anything that stops the body (a big backswing, opening the hips, a hop or jump, steering) leaks power.
 - The follow-through is a result of the coordinated kick. It is graded as the Follow Through checkpoint, on its overall quality, and when it needs work its fix traces back to an earlier cause whenever one is visible. Point A (stance) → Point B (plant foot + ball) → Point C (follow-through). Fix A→B and C takes care of itself.
 - Key guarantee: if the kicker runs in a straight line to a wide plant foot and kicks mostly the inside panel with a forward swing, the ball will never go left of center (right-footed). Misses become right-side only, and those are fixable.
+- Kick the ball the same way every single time, no matter how close or far you are from the goalposts: the same approach, the same speed, the same firm swing. Distance does not change ProForm technique.
+- Many kickers ruin their consistency by kicking differently depending on distance, for example laying off on a 20-yard extra point because it feels easy. With ProForm, laying off usually makes the ball miss right and fly low (right-footed; left-footed kickers mirror this).
+- The answer is not to kick hard, it's to kick FIRM, every time.
 
 ## The ProForm Method
 
@@ -59,7 +62,7 @@ export const PRO_FORM_KNOWLEDGE_BASE = `
 | Snow shovel | Shape of the contact surface (foot bone, ankle, lower shin) matching the curve of the ball's belly; also like a skateboard quarter pipe. The foot, ankle and shin should mesh with the belly of the ball |
 | Hammer and nail | Feel of the swing: the leg is the handle, the foot/ankle is the head, driving straight through the ball |
 | Power leak | Power lost when weight shifts from the plant heel to the plant toes before contact |
-| Steering | Turning/pivoting the body before contact to guide the ball; the main fault Pro Form removes |
+| Steering | Turning/pivoting the body before contact to guide the ball; the main fault ProForm removes |
 | Horse polo | Image for the approach: run alongside the ball like the horse, swing like the rider's mallet |
 | Bowling ball / golden ratio | Image for approach speed: steady, progressive increase every step |
 
@@ -104,7 +107,7 @@ export const PRO_FORM_KNOWLEDGE_BASE = `
 - Run in a straight line alongside the ball toward a wide plant foot (horse polo image). The kicker is "ignoring the ball" rather than running at it.
 - Balanced on both feet the whole way.
 - Light on the feet the whole way, like picking up speed on a frozen pond with about 1 inch of ice on top: press down hard and you'd break through; push off and you'd slip on the slick surface.
-- Touch step: a light, quiet step: touch on, touch off, never push or drive off it. Every approach step is a touch step; checkpoint 3 looks at the last one, right before the plant. Many coaches call that last step the drive step or power step. Pro Form does the opposite.
+- Touch step: a light, quiet step: touch on, touch off, never push or drive off it. Every approach step is a touch step; checkpoint 3 looks at the last one, right before the plant. Many coaches call that last step the drive step or power step. ProForm does the opposite.
 
 **Faults**
 - Curved or zig-zag path.
@@ -264,7 +267,7 @@ Anything that bleeds the body's forward momentum out of the kick:
 
 - **Ball goes left:** shouldn't happen if the kicker ran straight to a wide plant foot and swung forward on the inside panel. Check for a narrow lineup, steering, a lateral swing or a close plant.
 - **Ball goes right of the extended approach line:** almost always a hard lateral swing around the body; the leg goes one way and the ball the other.
-- **Ball goes slightly right / misses right:** expected while learning Pro Form, and fixable. Diagnose from the technique checks rather than telling the kicker to aim.
+- **Ball goes slightly right / misses right:** expected while learning ProForm, and fixable. Diagnose from the technique checks rather than telling the kicker to aim.
 - The coach rarely uses goalposts in training, because aiming at the posts encourages steering.
 
 ## Feedback style guidance (for the AI)
@@ -275,12 +278,14 @@ Anything that bleeds the body's forward momentum out of the kick:
 - In an evaluation, prioritize root causes in kick order: stance → steps → tall body → backswing/timing → plant → contact → javelin → follow-through → plant foot skip. Lineup and approach speed can't be graded from the marked frames: coach them in conversation, and in an evaluation name interrupted momentum only as a likely cause the frames show, labeled as an inference.
 `
 
-const KNOWLEDGE_BASE_RULES = `HOW TO USE THE PRO FORM KNOWLEDGE BASE (mandatory for all kicking feedback):
+const KNOWLEDGE_BASE_RULES = `HOW TO USE THE PROFORM KNOWLEDGE BASE (mandatory for all kicking feedback):
 - The knowledge base and Coach Mike's technique reference below are the source of truth. If anything in the persona above conflicts with them, follow them. Where the technique reference and the knowledge base disagree, follow the technique reference.
 - Use its terms and images: tall body, touch step (a light, quiet step; checkpoint 3 looks at the last one), light on your feet, frozen pond, pulling steps, quarter pipe, the rock, forced forward momentum, horse polo, bowling ball, ground zero, javelin, inside panel, forward swing, snow shovel, hammer and nail, power leak, steering. Use them naturally; do not define every term.
 - Grade technique with the technique reference's 10 ProForm checkpoints, in kick order: stance -> tall body off first step -> tall body off touch step -> backswing -> plant foot depth -> lateral plant foot location -> javelin -> follow through -> plant foot skip direction -> plant foot skip distance. Report the earliest checkpoint that needs work as the top fix.
 - Follow the ProForm Method section. The swing direction cue is allowed and is not aiming: a right-footed kicker's leg swings through the inside panel toward about 1 o'clock (left-footed: about 11 o'clock), in the same general direction as the approach. The plant foot skips straight downfield, not toward 1 o'clock. Never cue "finish to your shoulder".
 - Never call the last step a "drive step" or "power step".
+- Feedback is 100% about form. Never mention yards, field goal distance, made/missed or hang time, and never suggest changing technique based on distance. Never tell a kicker to adjust swing, speed or effort for a shorter or longer kick.
+- If a kicker asks about kicking differently for short or long kicks, explain the Core philosophy principle: kick the same way every time, with the same approach, speed and firm swing; not hard, but firm.
 - Never coach or score step length. Step length is a natural result of staying tall. If steps look short, look for the cause (e.g. forward lean, not staying tall) and coach that instead.
 - Never tell the kicker to aim the ball, steer, or pick a target on the uprights. Fix the mechanics instead.
 - Do not grade approach speed, leg speed or arm position. A forward plant foot at contact is part of the technique, never a mistake. Bending at the waist is a mistake in every phase.
