@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { KNOWLEDGE_QUESTIONS, missedQuestions, nextKnowledgeQuestion, refresherDue, refresherRound, type KnowledgeAnswer, type KnowledgeQuestion } from '@/lib/knowledgeQuestions'
 import { showToast } from '@/lib/favorites'
 
@@ -28,6 +28,7 @@ export default function KnowledgeCard({ sb, userId, answers, topFixKey, onAnswer
   const [started, setStarted] = useState(false)
   const [refresherStarted, setRefresherStarted] = useState(false)
   const [showReview, setShowReview] = useState(false)
+  const rootRef = useRef<HTMLDivElement>(null)
   // "Not now" on the refresher reminder hides it on this device for 7 days.
   const snoozeKey = userId ? `ks-refresher-snooze-${userId}` : null
   const [snoozedUntil, setSnoozedUntil] = useState(0)
@@ -103,6 +104,12 @@ export default function KnowledgeCard({ sb, userId, answers, topFixKey, onAnswer
     </div>
   )
 
+  // "Retry this question" in the review list: show that question on the card, right here.
+  function retry(q: KnowledgeQuestion) {
+    show(q); setShowReview(false)
+    setTimeout(() => rootRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
+  }
+
   const reviewBlock = review.missed.length > 0 && (
     <div style={{ marginTop: 14, borderTop: '1px solid var(--border)', paddingTop: 12 }}>
       <button type="button" onClick={() => setShowReview(v => !v)} aria-expanded={showReview}
@@ -111,13 +118,23 @@ export default function KnowledgeCard({ sb, userId, answers, topFixKey, onAnswer
       </button>
       {showReview && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 10 }}>
+          <div style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.4 }}>
+            Missed questions come back after a short wait so you can learn the answer, not just guess it.
+          </div>
           {review.missed.map(m => (
             <div key={m.question.id} style={{ background: 'var(--surface-2)', border: '1px solid var(--border)', borderRadius: 10, padding: '10px 12px' }}>
               <div style={{ fontSize: 14, color: 'var(--text)', lineHeight: 1.35 }}>{m.question.question}</div>
-              <div style={{ fontSize: 12, marginTop: 4, color: m.ready ? '#4ADE80' : 'var(--text-tertiary)' }}>
-                {m.inRefresher ? "Missed in this month's refresher · " : ''}
-                {m.ready ? 'Ready now' : `Back tomorrow, or after ${m.questionsLeft} more question${m.questionsLeft === 1 ? '' : 's'}`}
-              </div>
+              {m.inRefresher && <div style={{ fontSize: 12, marginTop: 4, color: 'var(--text-tertiary)' }}>Missed in this month's refresher</div>}
+              {m.ready && question?.id === m.question.id && picked === null ? (
+                <div style={{ fontSize: 12, marginTop: 6, color: 'var(--text-tertiary)' }}>Showing above</div>
+              ) : m.ready ? (
+                <button type="button" className="btn-ghost" onClick={() => retry(m.question)}
+                  style={{ width: 'auto', marginTop: 8, padding: '7px 14px', fontSize: 13 }}>
+                  Retry this question
+                </button>
+              ) : (
+                <div style={{ fontSize: 12, marginTop: 6, color: 'var(--text-tertiary)' }}>{retryWait(m.questionsLeft)}</div>
+              )}
             </div>
           ))}
           {review.untried > 0 && (
@@ -131,7 +148,7 @@ export default function KnowledgeCard({ sb, userId, answers, topFixKey, onAnswer
   if (!question) {
     const allRight = rightCount >= total
     return (
-      <div style={card}>
+      <div ref={rootRef} style={card}>
         {header}
         {reminder}
         {round?.complete ? (
@@ -158,7 +175,7 @@ export default function KnowledgeCard({ sb, userId, answers, topFixKey, onAnswer
   const answered = picked !== null
   const gotIt = answered && picked === question.answer
   return (
-    <div style={card}>
+    <div ref={rootRef} style={card}>
       {header}
       {reminder}
       <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--text)', lineHeight: 1.35, marginBottom: 12 }}>{question.question}</div>
@@ -198,3 +215,12 @@ export default function KnowledgeCard({ sb, userId, answers, topFixKey, onAnswer
 }
 
 const options = (q: KnowledgeQuestion) => q.options
+
+/** When a resting missed question can be retried: the next day, or after more questions. */
+function retryWait(questionsLeft: number): string {
+  const now = new Date()
+  const midnight = new Date(now); midnight.setHours(24, 0, 0, 0)
+  const hours = Math.ceil((midnight.getTime() - now.getTime()) / 3_600_000)
+  const when = hours <= 6 ? `Retry in ${hours} hour${hours === 1 ? '' : 's'}` : 'Retry available tomorrow'
+  return `${when}, or after ${questionsLeft} more question${questionsLeft === 1 ? '' : 's'}`
+}
