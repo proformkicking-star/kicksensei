@@ -15,6 +15,12 @@ import {
 const VIDEO_LINK_SECONDS = 60 * 60
 const NO_STORE = { 'Cache-Control': 'private, no-store' }
 
+// Always read live from the database. Next.js 14 otherwise stores the database reads made here
+// and keeps serving the stored copy, so changes the athlete saved never reached the coach page.
+export const dynamic = 'force-dynamic'
+export const fetchCache = 'force-no-store'
+const noStoreFetch: typeof fetch = (input, init) => fetch(input, { ...init, cache: 'no-store' })
+
 /** The storage path of a kick video, only if it is in this athlete's own folder. */
 function ownVideoPath(videoUrl: string | null | undefined, userId: string): string | null {
   if (!videoUrl) return null
@@ -28,7 +34,7 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
   try {
     const { id } = params
     if (!/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ error: 'Profile not found' }, { status: 404, headers: NO_STORE })
-    const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_KEY!)
+    const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_KEY!, { global: { fetch: noStoreFetch } })
 
     const { data: profile } = await admin.from('profiles')
       .select('id, name, is_public, plan, avatar_url, grad_year, school, state, height_in, weight_lb, kicking_foot, contact_email, contact_phone, hudl_url, x_handle, recruiting_show')
@@ -50,23 +56,6 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
       const { data: signed } = await admin.storage.from('kick-videos').createSignedUrl(path, VIDEO_LINK_SECONDS)
       if (!signed?.signedUrl) continue
       videos.push({ url: signed.signedUrl, kickType: k.kick_type ?? 'Field goal', score: k.score ?? null, date: k.created_at ?? '', angle: cameraAngle(k.analysis), main: videos.length === 0 })
-    }
-
-    // TEMPORARY DIAGNOSTIC (preview only, removed after): types and yes/no only, no values.
-    if (process.env.VERCEL_ENV === 'preview' && _req.nextUrl.searchParams.get('diag') === '1') {
-      const rs: any = profile.recruiting_show
-      return NextResponse.json({
-        showType: rs === null ? 'null' : Array.isArray(rs) ? 'array' : typeof rs,
-        showKeysTrue: rs && typeof rs === 'object' ? Object.keys(rs).filter(k => rs[k] === true) : null,
-        showTextStart: typeof rs === 'string' ? rs.slice(0, 40) : null,
-        filled: Object.fromEntries(['avatar_url', 'grad_year', 'school', 'state', 'height_in', 'weight_lb', 'kicking_foot', 'contact_email', 'contact_phone', 'hudl_url', 'x_handle'].map(k => [k, (profile as any)[k] !== null && (profile as any)[k] !== undefined])),
-        returnedColumns: Object.keys(profile),
-        freshReadNoStore: await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/profiles?id=eq.${id}&select=grad_year,school,recruiting_show`, {
-          headers: { apikey: process.env.SUPABASE_SERVICE_KEY!, Authorization: `Bearer ${process.env.SUPABASE_SERVICE_KEY}` }, cache: 'no-store',
-        }).then(r => r.json()).then((rows: any[]) => rows?.[0] ? { grad_year_filled: rows[0].grad_year !== null, school_filled: rows[0].school !== null, showKeysTrue: Object.keys(rows[0].recruiting_show || {}).filter(k => rows[0].recruiting_show[k] === true).length } : null),
-        databaseProject: (process.env.NEXT_PUBLIC_SUPABASE_URL || '').replace(/^https?:\/\//, '').split('.')[0],
-        rowTimes: await admin.from('profiles').select('*').eq('id', id).maybeSingle().then(({ data }) => data ? Object.fromEntries(Object.entries(data).filter(([k]) => /(_at|_date)$/.test(k) && !/plan_reset|trial/.test(k))) : null),
-      }, { headers: NO_STORE })
     }
 
     // Basics: name and position always; everything else only if the athlete turned it on.
