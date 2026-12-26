@@ -27,8 +27,16 @@ export const RECRUITING_FIELDS = [
 export type RecruitingField = (typeof RECRUITING_FIELDS)[number]['key']
 export type RecruitingShow = Partial<Record<RecruitingField, boolean>>
 
-export const shows = (show: unknown, key: RecruitingField): boolean =>
-  !!show && typeof show === 'object' && (show as any)[key] === true
+/**
+ * The saved recruiting_show setting as an object. Depending on the database it can come back
+ * as JSON text ('{"school":true}') instead of an object, so text is read too.
+ */
+export function parseShow(v: unknown): RecruitingShow {
+  if (typeof v === 'string') { try { v = JSON.parse(v) } catch { return {} } }
+  return v && typeof v === 'object' && !Array.isArray(v) ? (v as RecruitingShow) : {}
+}
+
+export const shows = (show: unknown, key: RecruitingField): boolean => parseShow(show)[key] === true
 
 /** A Hudl link is only ever an https link to hudl.com. */
 export function cleanHudl(url: unknown): string | null {

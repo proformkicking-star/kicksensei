@@ -11,7 +11,7 @@ import { PAID_PLANS } from '@/lib/plans'
 import { showToast } from '@/lib/favorites'
 import {
   MAX_RECRUITING_VIDEOS, recruitingVideos, applyRecruitingOrder, cameraAngle,
-  cleanHudl, cleanXHandle, shows, type RecruitingField, type RecruitingShow,
+  cleanHudl, cleanXHandle, shows, parseShow, type RecruitingField, type RecruitingShow,
 } from '@/lib/recruiting'
 
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
@@ -79,7 +79,7 @@ export default function RecruitingProfile() {
       }
       setForm(loaded)
       setSavedForm(loaded)
-      setShow(prof.recruiting_show && typeof prof.recruiting_show === 'object' ? prof.recruiting_show : {})
+      setShow(parseShow(prof.recruiting_show))
     })
   }, [])
 
