@@ -92,7 +92,7 @@ export default function Profile() {
         setFeaturedBadgeId(prof.featured_badge_id ?? null)
         setFeaturedBanner(prof.featured_banner ?? null)
         setFeaturedTitle(prof.featured_title ?? null)
-        setIsPublic(prof.is_public !== false)
+        setIsPublic(prof.is_public === true) // the link only works when this is exactly true
         applyScheme(prof.color_scheme)
       }
       // OVR reveal animation — once per session

@@ -137,7 +137,8 @@ export default function Onboarding() {
       country,
       color_scheme: colorScheme,
       onboarding_complete: true,
-      is_public: true,
+      // Recruiting link starts off; the athlete turns it on in Profile → Privacy (many are minors).
+      is_public: false,
       goal_improve: goalImprove || null,
       goal_blocker: goalBlocker || null,
       goal_outcome: goalOutcome || null,

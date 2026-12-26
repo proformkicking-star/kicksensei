@@ -1,32 +1,54 @@
 'use client'
+// Public recruiting page for college coaches. Everything shown comes from
+// /api/recruiting/public/[id], which only sends what the athlete chose to show.
 import Glyph from '@/components/ui/Glyph'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Logo, ScoreRing, Badge, HeroBackground } from '@/components/ui'
 import { useParams } from 'next/navigation'
 
-function StatCard({ label, value, wide }: { label: string; value: string | number | null; wide?: boolean }) {
+const GOLD_HEAD: React.CSSProperties = { fontSize: 13, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 3, marginBottom: 4 }
+const LINE: React.CSSProperties = { fontSize: 13, color: 'var(--text-secondary)', margin: '0 0 12px', lineHeight: 1.45 }
+const BOX: React.CSSProperties = { background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 14 }
+
+const fmtDate = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+const monthYear = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+/** "since September" (or "since Dec 3" when it's the same month as now). */
+function since(iso: string) {
+  const d = new Date(iso), now = new Date()
+  const same = d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear()
+  return same ? d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+    : d.toLocaleDateString('en-US', d.getFullYear() === now.getFullYear() ? { month: 'long' } : { month: 'long', year: 'numeric' })
+}
+
+function Section({ title, line, children }: { title: string; line?: string; children: React.ReactNode }) {
   return (
-    <div style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 12, padding: '14px 12px', textAlign: 'center', gridColumn: wide ? '1 / -1' : undefined }}>
-      <div style={{ fontFamily: 'var(--font-num)', fontSize: 34, fontWeight: 800, color: value !== null ? 'var(--text)' : 'rgba(255,255,255,0.2)', lineHeight: 1 }}>
-        {value !== null && value !== undefined ? value : '—'}
-      </div>
-      <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: 2, marginTop: 4 }}>{label}</div>
-    </div>
+    <section style={{ marginBottom: 30 }}>
+      <div style={GOLD_HEAD}>{title}</div>
+      {line ? <p style={LINE}>{line}</p> : <div style={{ height: 8 }} />}
+      {children}
+    </section>
   )
 }
 
-function TrendIndicator({ trend }: { trend: string | null }) {
-  if (!trend) return null
-  const config = {
-    improving: { color: '#4ADE80', label: '↑ Improving', bg: 'rgba(74,222,128,0.1)' },
-    declining: { color: '#F87171', label: '↓ Declining', bg: 'rgba(248,113,113,0.1)' },
-    consistent: { color: '#60A5FA', label: '→ Consistent', bg: 'rgba(96,165,250,0.1)' },
-  }[trend] || { color: 'var(--text-secondary)', label: trend, bg: 'rgba(138,138,153,0.1)' }
+const SCORE_LINES = [
+  { key: 'technique', label: 'Technique', line: 'Recent form, from AI analysis of the latest 10 video kicks.' },
+  { key: 'knowledge', label: 'Knowledge', line: 'How much of the ProForm method the athlete knows, from the Knowledge Check.' },
+  { key: 'application', label: 'Application', line: 'How well the athlete fixes their main correction from one kick to the next.' },
+] as const
 
+function TechniqueChart({ points }: { points: { at: string; technique: number }[] }) {
+  const W = 300, H = 70, PAD = 8
+  const vals = points.map(p => p.technique)
+  const min = Math.min(...vals), max = Math.max(...vals), range = max - min
+  const x = (i: number) => points.length === 1 ? W / 2 : PAD + (i / (points.length - 1)) * (W - PAD * 2)
+  const y = (v: number) => range ? PAD + (1 - (v - min) / range) * (H - PAD * 2) : H / 2
   return (
-    <span style={{ display: 'inline-flex', alignItems: 'center', padding: '4px 10px', borderRadius: 999, background: config.bg, fontSize: 11, fontWeight: 700, color: config.color, letterSpacing: 0.3 }}>
-      {config.label}
-    </span>
+    <svg viewBox={`0 0 ${W} ${H + 14}`} style={{ width: '100%', overflow: 'visible' }} role="img" aria-label="Technique over time">
+      <polyline points={points.map((p, i) => `${x(i)},${y(p.technique)}`).join(' ')} fill="none" stroke="var(--primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      {points.map((p, i) => <circle key={i} cx={x(i)} cy={y(p.technique)} r="3" fill="var(--primary)" />)}
+      <text x={x(0)} y={H + 12} fontSize="9" fill="var(--text-tertiary)" textAnchor="start">{new Date(points[0].at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</text>
+      <text x={x(points.length - 1)} y={H + 12} fontSize="9" fill="var(--text-tertiary)" textAnchor="end">{new Date(points[points.length - 1].at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</text>
+    </svg>
   )
 }
 
@@ -38,24 +60,23 @@ export default function PublicRecruitingCard() {
   const [error, setError] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
   const [clipIdx, setClipIdx] = useState(0)
+  const reloaded = useRef(false)
 
-  useEffect(() => {
+  const load = useCallback(() => {
     if (!id) return
-    // "Copy Reel Link" adds ?reel=1: the API then also returns the latest finalized reel's clips.
-    const wantReel = new URLSearchParams(window.location.search).get('reel') === '1'
-    fetch(`/api/recruiting/public/${id}${wantReel ? '?reel=1' : ''}`)
+    fetch(`/api/recruiting/public/${id}`, { cache: 'no-store' })
       .then(r => r.json())
-      .then(d => {
-        if (d.error) setError(d.error)
-        else setData(d)
-        setLoading(false)
-      })
+      .then(d => { if (d.error) setError(d.error); else setData(d); setLoading(false) })
       .catch(() => { setError('Failed to load profile'); setLoading(false) })
   }, [id])
+  useEffect(load, [load])
+
+  // Video links expire after an hour: if one stops working, get fresh links once.
+  const onVideoError = () => { if (!reloaded.current) { reloaded.current = true; load() } }
 
   async function copyLink() {
     try {
-      await navigator.clipboard.writeText(window.location.href)
+      await navigator.clipboard.writeText(`${window.location.origin}/r/${id}`)
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
     } catch {}
@@ -80,116 +101,183 @@ export default function PublicRecruitingCard() {
     )
   }
 
-  const { profile, stats, reel } = data
-  const clips: any[] = reel?.clips ?? []
-  const clip = clips[clipIdx]
+  const { name, position, basics: b, videos, scores, improvement, strongest, focus, fixedCount, activity } = data
+  const clip = videos[clipIdx]
+  const subLine = [position, b.gradYear && `Class of ${b.gradYear}`, b.school, b.state].filter(Boolean).join(' · ')
+  const facts = [b.height && ['Height', b.height], b.weight && ['Weight', b.weight], b.kickingFoot && ['Kicking foot', b.kickingFoot]].filter(Boolean) as [string, string][]
+  const contacts = [
+    b.email && { label: b.email, href: `mailto:${b.email}`, icon: 'Email' },
+    b.phone && { label: b.phone, href: `tel:${String(b.phone).replace(/[^\d+]/g, '')}`, icon: 'Phone' },
+    b.hudl && { label: 'Hudl highlights', href: b.hudl, icon: 'Hudl' },
+    b.x && { label: `@${b.x}`, href: `https://x.com/${b.x}`, icon: 'X' },
+  ].filter(Boolean) as { label: string; href: string; icon: string }[]
+  const gain = improvement ? improvement.latest.technique - improvement.first.technique : 0
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--bg)', fontFamily: 'var(--font-body)', color: 'var(--text)', position: 'relative', isolation: 'isolate', maxWidth: 480, margin: '0 auto', padding: '0 0 48px' }}>
       <HeroBackground />
-      <style>{`
-        @keyframes spin { to { transform: rotate(360deg); } }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
-      `}</style>
+      <style>{`@keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }`}</style>
 
-      {/* ProForm AI Lab header */}
       <div style={{ padding: '20px 24px 16px', borderBottom: '1px solid rgba(255,255,255,0.07)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <a href="/" style={{ textDecoration: 'none' }}>
-          <Logo href={null} size={22} />
-        </a>
+        <a href="/" style={{ textDecoration: 'none' }}><Logo href={null} size={22} /></a>
         <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2, background: 'rgba(212,160,23,0.1)', border: '1px solid rgba(212,160,23,0.2)', borderRadius: 999, padding: '3px 10px' }}>
           Recruiting Profile
         </span>
       </div>
 
-      <div style={{ padding: '32px 24px 0', animation: 'fadeIn 0.4s ease' }}>
-
-        {/* Hero */}
-        <div style={{ marginBottom: 28 }}>
-          <div style={{ fontFamily: 'var(--font-display)', fontSize: 36, fontWeight: 900, color: 'var(--text)', lineHeight: 1.05, marginBottom: 6 }}>
-            {profile.name || 'Kicker'}
-          </div>
-          <div style={{ fontSize: 15, color: 'var(--text-secondary)', marginBottom: 10 }}>
-            {stats.position}{profile.age ? ` · Age ${profile.age}` : ''}{profile.state ? ` · ${profile.state}` : ''}
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <div style={{ background: 'rgba(212,160,23,0.1)', border: '1px solid rgba(212,160,23,0.2)', borderRadius: 12, padding: '10px 16px', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-              <ScoreRing value={stats.ovr} size={92} />
-              <Badge style={{ marginTop: 8, fontSize: 13 }}>{stats.tier}</Badge>
+      <div style={{ padding: '28px 24px 0', animation: 'fadeIn 0.4s ease' }}>
+        {/* 1. Basics */}
+        <section style={{ marginBottom: 30 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+            {b.photo && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={b.photo} alt={name} style={{ width: 76, height: 76, borderRadius: '50%', objectFit: 'cover', border: '2px solid var(--gold-border)', flexShrink: 0 }} />
+            )}
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontFamily: 'var(--font-display)', fontSize: 34, fontWeight: 900, lineHeight: 1.05 }}>{name}</div>
+              <div style={{ fontSize: 15, color: 'var(--text-secondary)', marginTop: 6 }}>{subLine}</div>
             </div>
-            <TrendIndicator trend={stats.trend} />
           </div>
-        </div>
-
-        {/* Highlight reel (reel links only): plays the clips one after another */}
-        {clip && (
-          <div style={{ marginBottom: 28 }}>
-            <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 3, marginBottom: 12 }}>Highlight Reel</div>
-            <video key={clip.id} src={clip.video_url} controls playsInline autoPlay={clipIdx > 0} preload="metadata"
-              onEnded={() => setClipIdx(i => (i + 1 < clips.length ? i + 1 : i))}
-              style={{ width: '100%', borderRadius: 14, background: '#000', display: 'block', maxHeight: 420 }} />
-            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 10 }}>
-              {clips.map((c, i) => (
-                <button key={c.id} onClick={() => setClipIdx(i)} style={{
-                  padding: '6px 12px', borderRadius: 999, fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'var(--font-body)',
-                  border: `1px solid ${i === clipIdx ? 'var(--primary-border)' : 'rgba(255,255,255,0.12)'}`,
-                  background: i === clipIdx ? 'var(--primary-subtle)' : 'transparent',
-                  color: i === clipIdx ? 'var(--primary-alt)' : 'var(--text-secondary)',
-                }}>
-                  {i + 1}. {c.kick_type}{typeof c.score === 'number' ? ` · ${c.score}` : ''}
-                </button>
+          {facts.length > 0 && (
+            <div style={{ display: 'grid', gridTemplateColumns: `repeat(${facts.length}, 1fr)`, gap: 8, marginTop: 16 }}>
+              {facts.map(([label, value]) => (
+                <div key={label} style={{ ...BOX, padding: '10px 8px', textAlign: 'center' }}>
+                  <div style={{ fontSize: 16, fontWeight: 800 }}>{value}</div>
+                  <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: 1.5, marginTop: 2 }}>{label}</div>
+                </div>
               ))}
             </div>
-          </div>
+          )}
+          {contacts.length > 0 && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 14 }}>
+              {contacts.map(c => (
+                <a key={c.href} href={c.href} target={c.href.startsWith('http') ? '_blank' : undefined} rel="noopener noreferrer nofollow"
+                  style={{ ...BOX, padding: '11px 14px', display: 'flex', justifyContent: 'space-between', gap: 10, textDecoration: 'none', color: 'var(--text)', fontSize: 14 }}>
+                  <span style={{ fontWeight: 700, color: 'var(--text-secondary)' }}>{c.icon}</span>
+                  <span style={{ color: 'var(--primary-alt)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.label}</span>
+                </a>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* 2. Highlight videos */}
+        {clip && (
+          <Section title="Highlight videos" line="Chosen by the athlete. Each shows its ProForm form score.">
+            <video key={clip.url} src={clip.url} controls playsInline autoPlay={clipIdx > 0} preload="metadata" onError={onVideoError}
+              onEnded={() => setClipIdx(i => (i + 1 < videos.length ? i + 1 : i))}
+              style={{ width: '100%', borderRadius: 14, background: '#000', display: 'block', maxHeight: 420 }} />
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 13, color: 'var(--text-secondary)', marginTop: 8 }}>
+              <span>{clip.kickType}{typeof clip.score === 'number' ? ` · Form ${clip.score}` : ''}</span>
+              <span>{[fmtDate(clip.date), clip.angle].filter(Boolean).join(' · ')}</span>
+            </div>
+            {videos.length > 1 && (
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 10 }}>
+                {videos.map((v: any, i: number) => (
+                  <button key={v.url} onClick={() => setClipIdx(i)} style={{
+                    padding: '6px 12px', borderRadius: 999, fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'var(--font-body)',
+                    border: `1px solid ${i === clipIdx ? 'var(--primary-border)' : 'rgba(255,255,255,0.12)'}`,
+                    background: i === clipIdx ? 'var(--primary-subtle)' : 'transparent',
+                    color: i === clipIdx ? 'var(--primary-alt)' : 'var(--text-secondary)',
+                  }}>
+                    {v.main ? 'Main' : `Video ${i + 1}`}{typeof v.score === 'number' ? ` · ${v.score}` : ''}
+                  </button>
+                ))}
+              </div>
+            )}
+          </Section>
         )}
 
-        {/* Technique */}
-        <div style={{ marginBottom: 28 }}>
-          <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 3, marginBottom: 12 }}>Technique</div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 8 }}>
-            <StatCard label="Technique Score" value={`${stats.avgTech}/100`} wide />
-            <StatCard label="OVR" value={stats.ovr} />
-            <StatCard label="Kicks Analyzed" value={stats.kickCount} />
-          </div>
-        </div>
-
-        {/* Trend detail */}
-        {stats.firstAvg && stats.recentAvg && (
-          <div style={{ marginBottom: 28, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 14, padding: '16px 20px' }}>
-            <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 3, marginBottom: 10 }}>Progress Trend</div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span style={{ fontFamily: 'var(--font-num)', fontSize: 24, color: 'var(--text-secondary)' }}>{stats.firstAvg}</span>
-              <svg width="24" height="10" viewBox="0 0 24 10" fill="none" style={{ opacity: 0.3 }}>
-                <line x1="0" y1="5" x2="18" y2="5" stroke="white" strokeWidth="1.5"/>
-                <polyline points="14,1 18,5 14,9" stroke="white" strokeWidth="1.5" fill="none"/>
-              </svg>
-              <span style={{ fontFamily: 'var(--font-num)', fontSize: 32, fontWeight: 800, color: stats.recentAvg > stats.firstAvg ? '#4ADE80' : stats.recentAvg < stats.firstAvg ? '#F87171' : '#1BA5A8' }}>
-                {stats.recentAvg}
-              </span>
-              <span style={{ fontSize: 13, color: 'var(--gold)', marginLeft: 4 }}>avg score</span>
+        {/* 3. ProForm scores */}
+        <Section title="ProForm scores" line="0–100, from AI analysis of the athlete's kicking technique.">
+          <div style={{ ...BOX, padding: 16, display: 'flex', alignItems: 'center', gap: 16, marginBottom: 8 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+              <ScoreRing value={scores.ovr} size={84} />
+              <Badge style={{ marginTop: 6, fontSize: 12 }}>{scores.tier}</Badge>
+            </div>
+            <div>
+              <div style={{ fontSize: 15, fontWeight: 800 }}>OVR</div>
+              <div style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.45 }}>Overall rating built from the athlete&apos;s best ProForm technique scores.</div>
             </div>
           </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {SCORE_LINES.map(s => (
+              <div key={s.key} style={{ ...BOX, padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 14 }}>
+                <div style={{ fontFamily: 'var(--font-num)', fontSize: 28, fontWeight: 800, minWidth: 44, textAlign: 'center', color: scores[s.key] === null ? 'var(--text-tertiary)' : 'var(--text)' }}>{scores[s.key] ?? '—'}</div>
+                <div>
+                  <div style={{ fontSize: 15, fontWeight: 800 }}>{s.label}</div>
+                  <div style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.45 }}>{scores[s.key] === null ? 'Not enough analyzed kicks yet.' : s.line}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Section>
+
+        {/* 4. Rate of improvement */}
+        {improvement && (
+          <Section title="Rate of improvement" line={`Technique from the first evaluation (${fmtDate(improvement.first.at)}) to now.`}>
+            <div style={{ ...BOX, padding: 16 }}>
+              <div style={{ fontFamily: 'var(--font-display)', fontSize: 22, fontWeight: 900, marginBottom: 10, color: gain > 0 ? '#4ADE80' : 'var(--text)' }}>
+                Technique {gain > 0 ? `+${gain}` : gain === 0 ? 'steady' : gain} since {since(improvement.first.at)}
+              </div>
+              <TechniqueChart points={improvement.points} />
+            </div>
+          </Section>
         )}
 
-        {/* Share */}
-        <button
-          onClick={copyLink}
-          style={{
-            width: '100%', padding: '14px', borderRadius: 14, border: '1px solid rgba(27,165,168,0.3)',
-            background: 'rgba(27,165,168,0.06)', color: '#1BA5A8', fontSize: 14, fontWeight: 700,
-            cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-            fontFamily: 'var(--font-body)', marginBottom: 24,
-          }}
-        >
+        {/* 5. Strongest checkpoints and current focus */}
+        {(strongest.length > 0 || focus) && (
+          <Section title="Strengths and current focus" line="From the athlete's latest ProForm analysis.">
+            <div style={{ ...BOX, padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {strongest.length > 0 && (
+                <div>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: '#4ADE80', textTransform: 'uppercase', letterSpacing: 1.5, marginBottom: 4 }}>Strongest checkpoints</div>
+                  <div style={{ fontSize: 15, lineHeight: 1.5 }}>{strongest.join(' · ')}</div>
+                </div>
+              )}
+              {focus && (
+                <div>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 1.5, marginBottom: 4 }}>Current focus</div>
+                  <div style={{ fontSize: 15, lineHeight: 1.5 }}>{focus}</div>
+                </div>
+              )}
+            </div>
+          </Section>
+        )}
+
+        {/* 6. Coachability (only once a fix has been shown as fixed) */}
+        {fixedCount && (
+          <Section title="Coachability" line="Main corrections the athlete went on to fix: a later kick graded that checkpoint correct.">
+            <div style={{ ...BOX, padding: '14px 16px', fontSize: 15 }}>
+              <span style={{ fontFamily: 'var(--font-num)', fontSize: 28, fontWeight: 800, marginRight: 8 }}>{fixedCount}</span>
+              Top {fixedCount === 1 ? 'Fix' : 'Fixes'} fixed
+            </div>
+          </Section>
+        )}
+
+        {/* 7. Activity */}
+        {activity.analyzed > 0 && (
+          <Section title="Activity">
+            <div style={{ ...BOX, padding: '14px 16px', fontSize: 15, lineHeight: 1.6 }}>
+              {activity.analyzed} {activity.analyzed === 1 ? 'kick' : 'kicks'} analyzed
+              {activity.since && <> · Training with ProForm since {monthYear(activity.since)}</>}
+            </div>
+          </Section>
+        )}
+
+        <button onClick={copyLink} style={{
+          width: '100%', padding: '14px', borderRadius: 14, border: '1px solid rgba(27,165,168,0.3)', background: 'rgba(27,165,168,0.06)', color: '#1BA5A8',
+          fontSize: 14, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontFamily: 'var(--font-body)', marginBottom: 24,
+        }}>
           <Glyph name={copied ? 'check' : 'copy'} size={15} />{copied ? 'Link copied!' : 'Copy this recruiting link'}
         </button>
 
-        {/* ProForm AI Lab CTA */}
+        {/* 8. Footer */}
         <div style={{ textAlign: 'center', padding: '20px 0 0', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
-          <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 8 }}>Powered by AI kicking analytics</div>
-          <a href="/" style={{ fontSize: 13, fontWeight: 700, color: '#1BA5A8', textDecoration: 'none' }}>
-            ProForm AI Lab — Build your profile →
-          </a>
+          <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 10, lineHeight: 1.5 }}>
+            ProForm scores are AI technique evaluations based on Coach Mike&apos;s ProForm method.
+          </div>
+          <a href="/" style={{ fontSize: 13, fontWeight: 700, color: '#1BA5A8', textDecoration: 'none' }}>ProForm AI Lab →</a>
         </div>
       </div>
     </div>

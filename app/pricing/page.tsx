@@ -28,7 +28,7 @@ const PRO_FEATURES = [
   'AI Coach chatbot (persistent history)',
   'Personalized training plans',
   'Shareable recruiting profile',
-  'Weekly Highlight Reel builder',
+  'Recruiting highlight videos (up to 3)',
 ]
 
 export default function Pricing() {

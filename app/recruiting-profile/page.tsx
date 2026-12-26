@@ -1,405 +1,289 @@
 'use client'
-import { useEffect, useState, useRef } from 'react'
-import { ScoreRing, Badge, Logo } from '@/components/ui'
+// The athlete's Recruiting Profile: the one public link for college coaches (/r/[id]), the
+// highlight videos on it (up to 3, main one first) and which details coaches see.
+// The old Weekly Reel builder was replaced on 2026-12-26; saved reels are left untouched.
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
-import { calcOVR, getTier, avgScore } from '@/lib/kicker'
 import AppShell from '@/components/AppShell'
+import { Card, SectionHeading } from '@/components/ui'
 import { PAID_PLANS } from '@/lib/plans'
+import { showToast } from '@/lib/favorites'
+import {
+  MAX_RECRUITING_VIDEOS, recruitingVideos, applyRecruitingOrder, cameraAngle,
+  cleanHudl, cleanXHandle, shows, type RecruitingField, type RecruitingShow,
+} from '@/lib/recruiting'
 
-const PRO_PLANS = PAID_PLANS
+const fmtDate = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+const INPUT: React.CSSProperties = { width: '100%', padding: '10px 12px', borderRadius: 10, border: '1px solid var(--border-strong)', background: 'var(--surface-2)', color: 'var(--text)', fontSize: 15, fontFamily: 'inherit', boxSizing: 'border-box' }
+const SMALL_BTN: React.CSSProperties = { background: 'var(--surface-2)', border: '1px solid var(--border-strong)', borderRadius: 8, color: 'var(--text)', fontSize: 13, fontWeight: 700, padding: '6px 10px', cursor: 'pointer', fontFamily: 'inherit' }
 
-interface RecruitStats {
-  ovr: number
-  tier: string
-  kickCount: number
-  avgTech: number
-  position: string
-  trend: string | null
-  firstAvg: number | null
-  recentAvg: number | null
+function Section({ title, line, children }: { title: string; line: string; children: React.ReactNode }) {
+  return (
+    <section style={{ marginBottom: 28 }}>
+      <SectionHeading style={{ marginBottom: 2 }}>{title}</SectionHeading>
+      <p style={{ fontSize: 14, color: 'var(--text-secondary)', margin: '0 0 12px', lineHeight: 1.45 }}>{line}</p>
+      {children}
+    </section>
+  )
 }
 
-function StatRow({ label, value }: { label: string; value: string | number | null }) {
+function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
-    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 0', borderBottom: '1px solid var(--border-strong)' }}>
-      <span style={{ fontSize: 16, color: 'var(--text)' }}>{label}</span>
-      <span style={{ fontFamily: 'var(--font-num)', fontSize: 24, fontWeight: 800, lineHeight: 1, color: value ? '#FFFFFF' : 'var(--text-tertiary)' }}>
-        {value !== null && value !== undefined ? value : '—'}
+    <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)}
+      style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: on ? 'var(--primary-alt)' : 'var(--text-tertiary)', fontSize: 12, fontWeight: 700, fontFamily: 'inherit', flexShrink: 0 }}>
+      {on ? 'Shown' : 'Hidden'}
+      <span style={{ width: 38, height: 22, borderRadius: 11, background: on ? 'var(--primary)' : 'var(--surface-3)', position: 'relative', transition: 'background 0.2s' }}>
+        <span style={{ position: 'absolute', top: 2, left: on ? 18 : 2, width: 18, height: 18, borderRadius: '50%', background: '#fff', transition: 'left 0.2s' }} />
       </span>
-    </div>
+    </button>
   )
 }
 
-function TrendBadge({ trend }: { trend: string | null }) {
-  if (!trend) return null
-  const config = {
-    improving: { color: '#4ADE80', label: 'Improving', arrow: '↑' },
-    declining: { color: '#F87171', label: 'Declining', arrow: '↓' },
-    consistent: { color: 'var(--primary)', label: 'Consistent', arrow: '→' },
-  }[trend] || { color: 'var(--sage)', label: trend, arrow: '→' }
-  return (
-    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '3px 10px', borderRadius: 'var(--r-full)', background: `${config.color}20`, border: `1px solid ${config.color}40`, fontSize: 11, fontWeight: 700, color: config.color }}>
-      {config.arrow} {config.label}
-    </span>
-  )
-}
-
-function getWeekStart(date: Date): Date {
-  const d = new Date(date)
-  const day = d.getDay()
-  const diff = d.getDate() - day + (day === 0 ? -6 : 1)
-  d.setDate(diff); d.setHours(0, 0, 0, 0); return d
-}
-
-function formatWeekLabel(weekStart: Date): string {
-  const end = new Date(weekStart); end.setDate(end.getDate() + 6)
-  const opts: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric' }
-  return `${weekStart.toLocaleDateString('en-US', opts)} – ${end.toLocaleDateString('en-US', opts)}, ${end.getFullYear()}`
-}
-
-function getWeekKicks(kicks: any[], weekStart: Date): any[] {
-  const weekEnd = new Date(weekStart); weekEnd.setDate(weekEnd.getDate() + 7)
-  return kicks.filter(k => { const d = new Date(k.created_at); return d >= weekStart && d < weekEnd })
-}
-
-function autoSelectWeeklyReel(kicks: any[]): any[] {
-  const withVideo = kicks.filter(k => k.video_url)
-  if (!withVideo.length) return []
-  const selected = new Map<string, any>()
-  for (const type of ['Field goal', 'Kickoff', 'Punt']) {
-    const ofType = withVideo.filter(k => k.kick_type === type)
-    if (!ofType.length) continue
-    const bestScore = ofType.reduce((a: any, b: any) => (a.score ?? -1) > (b.score ?? -1) ? a : b)
-    selected.set(bestScore.id, bestScore)
-  }
-  for (const k of withVideo) { if (selected.size >= 6) break; if (!selected.has(k.id)) selected.set(k.id, k) }
-  return Array.from(selected.values()).sort((a, b) => (b.score ?? -1) - (a.score ?? -1)).slice(0, 6)
-}
-
-function generateBio(profile: any, stats: RecruitStats): string {
-  const pos = stats.position
-  const name = profile?.name || 'Kicker'
-  const age = profile?.age ? `${profile.age}-year-old ` : ''
-  const state = profile?.state ? `from ${profile.state}` : ''
-  const trendLine = stats.trend === 'improving' ? ' Currently trending upward.' : stats.trend === 'consistent' ? ' Consistent performer.' : ''
-  return `${age}${pos} ${name} ${state}. Form-based OVR ${stats.ovr} (${stats.tier}) from ProForm AI Lab's AI technique analysis.${trendLine} ${stats.kickCount} kicks analyzed.`
-}
+type Form = { grad_year: string; school: string; state: string; height_ft: string; height_in: string; weight_lb: string; contact_email: string; contact_phone: string; hudl_url: string; x_handle: string }
 
 export default function RecruitingProfile() {
   const router = useRouter()
+  const sb = createClient()
   const [userId, setUserId] = useState<string | null>(null)
   const [plan, setPlan] = useState<string | null>(null)
   const [profile, setProfile] = useState<any>(null)
-  const [stats, setStats] = useState<RecruitStats | null>(null)
+  const [kicks, setKicks] = useState<any[]>([])
   const [copied, setCopied] = useState(false)
-  const [copiedReel, setCopiedReel] = useState(false)
-
-  // Weekly reel state
-  const [allKicks, setAllKicks] = useState<any[]>([])
-  const [weekStart] = useState<Date>(() => getWeekStart(new Date()))
-  const [weeklySelection, setWeeklySelection] = useState<any[]>([])
-  const [removedIds, setRemovedIds] = useState<Set<string>>(new Set())
-  const [finalized, setFinalized] = useState(false)
-  const [finalizing, setFinalizing] = useState(false)
-  const [savedReels, setSavedReels] = useState<any[]>([])
-  const [currentClipIndex, setCurrentClipIndex] = useState(0)
-  const reelVideoRef = useRef<HTMLVideoElement>(null)
-
-  const sb = createClient()
+  const [form, setForm] = useState<Form>({ grad_year: '', school: '', state: '', height_ft: '', height_in: '', weight_lb: '', contact_email: '', contact_phone: '', hudl_url: '', x_handle: '' })
+  const [show, setShow] = useState<RecruitingShow>({})
+  const [saving, setSaving] = useState(false)
+  const [formError, setFormError] = useState<string | null>(null)
+  const [showAll, setShowAll] = useState(false)
 
   useEffect(() => {
     sb.auth.getSession().then(async ({ data }) => {
       if (!data.session) { router.push('/login'); return }
       const uid = data.session.user.id
       setUserId(uid)
-
-      const [{ data: prof }, { data: kicks, error: kicksError }, { data: reels }] = await Promise.all([
+      const [{ data: prof }, { data: ks }] = await Promise.all([
         sb.from('profiles').select('*').eq('id', uid).maybeSingle(),
-        sb.from('kicks').select('*').eq('user_id', uid).order('created_at', { ascending: false }),
-        sb.from('reels').select('*').eq('user_id', uid).order('week_start', { ascending: false }).limit(10),
+        sb.from('kicks').select('id, kick_type, score, created_at, video_url, thumbnail_url, analysis, recruiting_order').eq('user_id', uid).order('created_at', { ascending: false }),
       ])
-      if (kicksError) console.error('[recruiting-profile] kicks query error:', kicksError)
-
       if (!prof) { router.push('/onboarding'); return }
       setPlan(prof.plan || 'free')
       setProfile(prof)
-
-      if (!PRO_PLANS.includes(prof.plan)) return
-
-      const ks = kicks || []
-      setAllKicks(ks)
-      const ovr = calcOVR(ks)
-      const tier = getTier(ovr)
-
-      const avgTech = avgScore(ks, 0)
-      const typeCounts: Record<string, number> = {}
-      ks.forEach((k: any) => { typeCounts[k.kick_type] = (typeCounts[k.kick_type] || 0) + 1 })
-      const dominantType = Object.entries(typeCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || 'Field goal'
-      // Field goal only for launch: always "Kicker" (older punt kicks don't change it).
-      const position: string = 'Kicker'
-      const half = Math.floor(ks.length / 2)
-      const firstHalf = ks.slice(half); const recentHalf = ks.slice(0, half || 1)
-      const firstAvg = avgScore(firstHalf, null)
-      const recentAvg = avgScore(recentHalf, null)
-      const trend = firstAvg && recentAvg ? (recentAvg > firstAvg + 3 ? 'improving' : recentAvg < firstAvg - 3 ? 'declining' : 'consistent') : null
-
-      setStats({ ovr, tier, kickCount: ks.length, avgTech, position, trend, firstAvg, recentAvg })
-
-      const ws = getWeekStart(new Date())
-      const thisWeekKicks = getWeekKicks(ks, ws)
-      setWeeklySelection(autoSelectWeeklyReel(thisWeekKicks))
-
-      const thisWeekReel = (reels || []).find((r: any) => new Date(r.week_start).getTime() === ws.getTime())
-      if (thisWeekReel?.finalized) setFinalized(true)
-      setSavedReels(reels || [])
+      setKicks(ks || [])
+      const h = typeof prof.height_in === 'number' ? prof.height_in : null
+      setForm({
+        grad_year: prof.grad_year ? String(prof.grad_year) : '', school: prof.school || '', state: prof.state || '',
+        height_ft: h ? String(Math.floor(h / 12)) : '', height_in: h ? String(h % 12) : '', weight_lb: prof.weight_lb ? String(prof.weight_lb) : '',
+        contact_email: prof.contact_email || '', contact_phone: prof.contact_phone || '', hudl_url: prof.hudl_url || '', x_handle: prof.x_handle || '',
+      })
+      setShow(prof.recruiting_show && typeof prof.recruiting_show === 'object' ? prof.recruiting_show : {})
     })
   }, [])
 
+  const set = (k: keyof Form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm(f => ({ ...f, [k]: e.target.value }))
+  const toggle = (k: RecruitingField) => (v: boolean) => setShow(s => ({ ...s, [k]: v }))
+
+  async function saveDetails() {
+    if (!userId || saving) return
+    setFormError(null)
+    const num = (s: string) => (s.trim() === '' ? null : Number(s))
+    const grad = num(form.grad_year), ft = num(form.height_ft), inch = num(form.height_in), wt = num(form.weight_lb)
+    const year = new Date().getFullYear()
+    if (grad !== null && (!Number.isInteger(grad) || grad < year - 6 || grad > year + 8)) return setFormError('Enter a grad year like 2028.')
+    if ((ft !== null || inch !== null) && (ft === null || ft < 4 || ft > 7 || (inch ?? 0) < 0 || (inch ?? 0) > 11)) return setFormError('Enter height in feet (4–7) and inches (0–11).')
+    if (wt !== null && (!Number.isInteger(wt) || wt < 80 || wt > 400)) return setFormError('Enter weight in pounds, like 175.')
+    const email = form.contact_email.trim()
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setFormError('That email address doesn\'t look right.')
+    const hudl = form.hudl_url.trim()
+    if (hudl && !cleanHudl(hudl)) return setFormError('The Hudl link must start with https://www.hudl.com/')
+    const x = form.x_handle.trim()
+    if (x && !cleanXHandle(x)) return setFormError('Enter your X handle, like @yourname.')
+    setSaving(true)
+    const update = {
+      grad_year: grad, school: form.school.trim() || null, state: form.state.trim() || null,
+      height_in: ft !== null ? ft * 12 + (inch ?? 0) : null, weight_lb: wt,
+      contact_email: email || null, contact_phone: form.contact_phone.trim() || null,
+      hudl_url: hudl ? cleanHudl(hudl) : null, x_handle: x ? cleanXHandle(x) : null,
+      recruiting_show: show,
+    }
+    const { data, error } = await sb.from('profiles').update(update).eq('id', userId).select('id')
+    setSaving(false)
+    if (error || !Array.isArray(data) || data.length !== 1) { console.error('[recruiting-profile] save failed:', error?.message); showToast("Couldn't save, try again"); return }
+    setProfile((p: any) => ({ ...p, ...update }))
+    showToast('Saved')
+  }
+
   async function copyLink() {
     if (!userId) return
-    const url = `${window.location.origin}/r/${userId}`
-    try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 2000) } catch {}
-  }
-
-  async function copyReelLink() {
-    if (!userId) return
-    const url = `${window.location.origin}/r/${userId}?reel=1`
-    try { await navigator.clipboard.writeText(url); setCopiedReel(true); setTimeout(() => setCopiedReel(false), 2000) } catch {}
-  }
-
-  function removeFromReel(id: string) {
-    setRemovedIds(prev => { const s = new Set(Array.from(prev)); s.add(id); return s })
-    setCurrentClipIndex(0)
-  }
-
-  async function finalizeReel() {
-    if (!userId || finalizing) return
-    setFinalizing(true)
-    const activeClips = weeklySelection.filter(k => !removedIds.has(k.id))
-    const ws = weekStart.toISOString().split('T')[0]
-    await sb.from('reels').upsert({ user_id: userId, week_start: ws, kick_ids: activeClips.map(k => k.id), finalized: true, updated_at: new Date().toISOString() }, { onConflict: 'user_id,week_start' })
-    setFinalized(true); setFinalizing(false)
+    try { await navigator.clipboard.writeText(`${window.location.origin}/r/${userId}`); setCopied(true); setTimeout(() => setCopied(false), 2000) } catch {}
   }
 
   if (!plan) {
-    return (
-      <div className="app"><AppShell plan="free"><div className="loading-center"><div className="spinner" /></div></AppShell></div>
-    )
+    return <div className="app"><AppShell plan="free"><div className="loading-center"><div className="spinner" /></div></AppShell></div>
   }
 
-  if (!PRO_PLANS.includes(plan)) {
+  if (!PAID_PLANS.includes(plan)) {
     return (
       <div className="app">
         <AppShell plan={plan}>
           <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '0 32px 80px', gap: 24, textAlign: 'center' }}>
-            <div style={{ width: 72, height: 72, borderRadius: '50%', background: 'rgba(212,175,55,0.08)', border: '1px solid rgba(212,175,55,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
-                <path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-              </svg>
-            </div>
             <div>
               <div style={{ fontFamily: 'var(--font-display)', fontSize: 32, fontWeight: 900, color: 'var(--text)', lineHeight: 1.05, marginBottom: 8 }}>Recruiting Profile</div>
-              <div style={{ fontSize: 14, color: 'var(--sage)', lineHeight: 1.65 }}>
-                Your shareable recruiting card and weekly highlight reel — available on the Pro plan.
-              </div>
+              <div style={{ fontSize: 14, color: 'var(--sage)', lineHeight: 1.65 }}>One shareable page for college coaches, with your highlight videos and ProForm scores. Available on the Pro plan.</div>
             </div>
-            <div style={{ width: '100%', background: 'var(--card-bg)', backdropFilter: 'var(--card-blur)', WebkitBackdropFilter: 'var(--card-blur)', border: '1px solid var(--gold-border)', borderRadius: 'var(--r-lg)', padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 10 }}>
-              {['Shareable recruiting card with public URL', 'AI-generated recruiting bio', 'Weekly Highlight Reel builder', 'Shareable reel link for coaches'].map(f => (
+            <Card style={{ width: '100%', padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 10, textAlign: 'left' }}>
+              {['Shareable recruiting page for coaches', 'Up to 3 highlight videos', 'ProForm scores and rate of improvement', 'You choose which details coaches see'].map(f => (
                 <div key={f} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 15, color: 'var(--text)' }}>
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
                   {f}
                 </div>
               ))}
-            </div>
-            <button onClick={() => router.push('/pricing')} className="btn-primary" style={{ maxWidth: 320 }}>
-              Upgrade to Pro
-            </button>
+            </Card>
+            <button onClick={() => router.push('/pricing')} className="btn-primary" style={{ maxWidth: 320 }}>Upgrade to Pro</button>
           </div>
         </AppShell>
       </div>
     )
   }
 
-  const recruitingUrl = typeof window !== 'undefined' ? `${window.location.origin}/r/${userId}` : ''
-  const activeReelKicks = weeklySelection.filter(k => !removedIds.has(k.id))
+  const isPublic = profile?.is_public === true
+  const chosen = recruitingVideos(kicks)
+  const chosenIds = chosen.map(k => k.id)
+  const candidates = kicks.filter(k => k.video_url && !chosenIds.includes(k.id))
+  const reorder = (ids: string[]) => applyRecruitingOrder(sb, userId, kicks, ids, setKicks)
+  const move = (i: number, d: -1 | 1) => { const ids = [...chosenIds]; [ids[i], ids[i + d]] = [ids[i + d], ids[i]]; reorder(ids) }
+  const url = typeof window !== 'undefined' && userId ? `${window.location.origin}/r/${userId}` : ''
+
+  const field = (label: string, key: keyof Form, opts: { showKey?: RecruitingField; type?: string; placeholder?: string; inputMode?: React.HTMLAttributes<HTMLInputElement>['inputMode'] } = {}) => (
+    <div style={{ padding: '12px 0', borderTop: '1px solid var(--border)' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 6 }}>
+        <label htmlFor={`rf-${key}`} style={{ fontSize: 14, fontWeight: 700, color: 'var(--text)' }}>{label}</label>
+        {opts.showKey && <Switch on={shows(show, opts.showKey)} onChange={toggle(opts.showKey)} label={`Show ${label} to coaches`} />}
+      </div>
+      <input id={`rf-${key}`} value={form[key]} onChange={set(key)} type={opts.type ?? 'text'} placeholder={opts.placeholder} inputMode={opts.inputMode} style={INPUT} />
+    </div>
+  )
+  const toggleOnly = (label: string, key: RecruitingField, value: React.ReactNode) => (
+    <div style={{ padding: '12px 0', borderTop: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+      <div>
+        <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text)' }}>{label}</div>
+        <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 2 }}>{value}</div>
+      </div>
+      <Switch on={shows(show, key)} onChange={toggle(key)} label={`Show ${label} to coaches`} />
+    </div>
+  )
 
   return (
     <div className="app">
       <AppShell plan={plan}>
-        <div className="scroll-body" style={{ paddingBottom: 40 }}>
+        <div className="scroll-body" style={{ padding: '24px 20px 40px' }}>
+          <div style={{ fontFamily: 'var(--font-display)', fontSize: 32, fontWeight: 900, color: 'var(--text)', lineHeight: 1.05 }}>Recruiting Profile</div>
+          <p style={{ fontSize: 15, color: 'var(--text-secondary)', marginTop: 6, marginBottom: 22 }}>One link for college coaches: your highlight videos, ProForm scores and the details you choose to show.</p>
 
-          {/* Header */}
-          <div style={{ padding: '24px 20px 20px' }}>
-            <div style={{ fontFamily: 'var(--font-display)', fontSize: 32, fontWeight: 900, color: 'var(--text)', lineHeight: 1.05 }}>Recruiting Profile</div>
-          </div>
+          {/* Link */}
+          <Section title="Your recruiting link" line={isPublic ? 'Anyone with this link can see your recruiting page.' : 'Your link is off, so coaches can\'t open it.'}>
+            <Card style={{ padding: 16 }}>
+              {isPublic ? (
+                <>
+                  <div style={{ fontSize: 13, color: 'var(--text-secondary)', wordBreak: 'break-all', marginBottom: 12 }}>{url}</div>
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    <button onClick={copyLink} className="btn-primary" style={{ flex: 1, fontSize: 14 }}>{copied ? 'Link Copied!' : 'Copy Link'}</button>
+                    <a href={url} target="_blank" rel="noopener noreferrer" style={{ ...SMALL_BTN, flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none', fontSize: 14 }}>See what coaches see</a>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div style={{ fontSize: 14, color: 'var(--text)', lineHeight: 1.5, marginBottom: 12 }}>Turn on <strong>Public recruiting profile</strong> in Profile → Privacy to share your page.</div>
+                  <button onClick={() => router.push('/profile')} className="btn-primary" style={{ fontSize: 14 }}>Go to Profile</button>
+                </>
+              )}
+            </Card>
+          </Section>
 
-          {/* ── RECRUITING CARD ── */}
-          {stats && (
-            <div style={{ padding: '0 20px 32px' }}>
-              <div style={{ background: 'var(--card-bg)', backdropFilter: 'var(--card-blur)', WebkitBackdropFilter: 'var(--card-blur)', border: '1.5px solid var(--gold-border)', borderRadius: 'var(--r-xl)', overflow: 'hidden', marginBottom: 16, boxShadow: '0 0 30px rgba(212,160,23,0.08)' }}>
-                {/* Card header */}
-                <div style={{ background: 'linear-gradient(135deg, rgba(212,160,23,0.10) 0%, rgba(212,160,23,0.02) 100%)', borderBottom: '1px solid var(--gold-border)', padding: '20px 20px 16px' }}>
-                  <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 4 }}>
-                    <div>
-                      <div style={{ fontFamily: 'var(--font-display)', fontSize: 32, fontWeight: 900, color: 'var(--text)', lineHeight: 1.05 }}>{profile?.name || 'Kicker'}</div>
-                      <div style={{ fontSize: 15, color: 'var(--text-secondary)', marginTop: 6 }}>
-                        {stats.position}{profile?.age ? ` · Age ${profile.age}` : ''}{profile?.state ? ` · ${profile.state}` : ''}
+          {/* Videos */}
+          <Section title="Highlight videos" line={`Up to ${MAX_RECRUITING_VIDEOS} kicks with video. The main one plays first. Only these videos are ever shown to coaches.`}>
+            {chosen.length > 0 ? (
+              <Card style={{ padding: '4px 16px', marginBottom: 12 }}>
+                {chosen.map((k, i) => (
+                  <div key={k.id} style={{ padding: '12px 0', borderTop: i ? '1px solid var(--border)' : 'none' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                      {k.thumbnail_url
+                        // eslint-disable-next-line @next/next/no-img-element
+                        ? <img src={k.thumbnail_url} alt="" style={{ width: 72, height: 44, objectFit: 'cover', borderRadius: 8, flexShrink: 0, background: '#000' }} />
+                        : <div style={{ width: 72, height: 44, borderRadius: 8, background: 'var(--surface-2)', flexShrink: 0 }} />}
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)' }}>
+                          {k.kick_type}{i === 0 && <span style={{ marginLeft: 8, fontSize: 11, fontWeight: 800, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 1.5 }}>Main</span>}
+                        </div>
+                        <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{[typeof k.score === 'number' && `Form ${k.score}`, fmtDate(k.created_at), cameraAngle(k.analysis)].filter(Boolean).join(' · ')}</div>
                       </div>
                     </div>
-                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
-                      <ScoreRing value={stats.ovr} size={88} />
-                      <Badge style={{ marginTop: 0, fontSize: 13 }}>{stats.tier}</Badge>
+                    <div style={{ display: 'flex', gap: 6, marginTop: 10, flexWrap: 'wrap' }}>
+                      {i > 0 && <button style={SMALL_BTN} onClick={() => reorder([k.id, ...chosenIds.filter(id => id !== k.id)])}>Make main</button>}
+                      {i > 0 && <button style={SMALL_BTN} aria-label="Move up" onClick={() => move(i, -1)}>↑ Up</button>}
+                      {i < chosen.length - 1 && <button style={SMALL_BTN} aria-label="Move down" onClick={() => move(i, 1)}>↓ Down</button>}
+                      <button style={{ ...SMALL_BTN, color: '#F87171' }} onClick={() => reorder(chosenIds.filter(id => id !== k.id))}>Remove</button>
                     </div>
                   </div>
-                  <div style={{ marginTop: 10 }}><TrendBadge trend={stats.trend} /></div>
-                </div>
-
-                {/* AI Bio */}
-                <div style={{ padding: '14px 20px', borderBottom: '1px solid var(--border)', background: 'var(--surface-2)' }}>
-                  <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5, marginBottom: 6 }}>Recruiting Bio</div>
-                  <p style={{ fontSize: 15, color: 'var(--text-secondary)', lineHeight: 1.6, margin: 0 }}>{generateBio(profile, stats)}</p>
-                </div>
-
-                {/* Stats */}
-                <div style={{ padding: '16px 20px' }}>
-                  <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5, marginBottom: 10 }}>Technique</div>
-                  <StatRow label="Technique Score" value={`${stats.avgTech}/100`} />
-                  <StatRow label="OVR" value={stats.ovr} />
-                  <StatRow label="Total Kicks Analyzed" value={stats.kickCount} />
-                </div>
-
-                {/* ProForm AI Lab badge */}
-                <div style={{ padding: '12px 20px', borderTop: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <Logo href={null} size={16} />
-                  <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>· AI Kicking Analytics</span>
-                </div>
-              </div>
-
-              {/* Share */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                <button onClick={copyLink} className="btn-primary" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 14 }}>
-                  {copied ? (
-                    <><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>Link Copied!</>
-                  ) : (
-                    <><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>Copy Recruiting Link</>
-                  )}
-                </button>
-                <div style={{ fontSize: 13, color: 'var(--text-secondary)', textAlign: 'center', wordBreak: 'break-all' }}>{recruitingUrl}</div>
-              </div>
-            </div>
-          )}
-
-          {/* ── WEEKLY HIGHLIGHT REEL ── */}
-          <div style={{ padding: '0 20px' }}>
-            <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 3, marginBottom: 6 }}>Weekly Reel</div>
-
-            {/* Week label */}
-            <div style={{ marginBottom: 16, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <div style={{ fontFamily: 'var(--font-display)', fontSize: 24, fontWeight: 900, color: 'var(--text)' }}>{formatWeekLabel(weekStart)}</div>
-              {finalized && (
-                <span style={{ fontSize: 11, fontWeight: 700, color: '#4ADE80', background: 'rgba(74,222,128,0.1)', border: '1px solid rgba(74,222,128,0.3)', borderRadius: 'var(--r-full)', padding: '4px 10px' }}>Finalized</span>
-              )}
-            </div>
-
-            {activeReelKicks.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: '40px 0', background: 'var(--card-bg)', backdropFilter: 'var(--card-blur)', WebkitBackdropFilter: 'var(--card-blur)', border: '1px solid var(--border-strong)', borderRadius: 'var(--r-lg)', marginBottom: 16 }}>
-                <div style={{ width: 48, height: 48, borderRadius: 12, background: 'var(--surface-2)', border: '1px solid var(--border-strong)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px' }}>
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--text-tertiary)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
-                </div>
-                {getWeekKicks(allKicks, weekStart).length > 0 ? (
-                  <>
-                    <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text)', marginBottom: 6 }}>No video recorded this week</div>
-                    <div style={{ fontSize: 12, color: 'var(--text-tertiary)', lineHeight: 1.6 }}>You logged kicks this week but no video was recorded.<br />Record video during analysis to include clips in your reel.</div>
-                  </>
-                ) : (
-                  <>
-                    <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text)', marginBottom: 6 }}>No kicks logged this week</div>
-                    <div style={{ fontSize: 12, color: 'var(--text-tertiary)', lineHeight: 1.6 }}>Get out and train! Log kicks with video to build your weekly reel.</div>
-                  </>
-                )}
-                <button onClick={() => router.push('/analyze')} className="btn-primary" style={{ margin: '16px auto 0', maxWidth: 200, fontSize: 13 }}>Analyze a Kick</button>
-              </div>
+                ))}
+              </Card>
             ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                {/* Video player */}
-                <div style={{ background: '#000', borderRadius: 'var(--r-lg)', overflow: 'hidden', border: '1px solid var(--border-strong)' }}>
-                  {activeReelKicks[currentClipIndex]?.video_url ? (
-                    <video ref={reelVideoRef} key={activeReelKicks[currentClipIndex]?.id} src={activeReelKicks[currentClipIndex]?.video_url} controls autoPlay playsInline onEnded={() => setCurrentClipIndex(i => Math.min(i + 1, activeReelKicks.length - 1))} style={{ width: '100%', display: 'block', maxHeight: '56vw', objectFit: 'contain' }} />
-                  ) : (
-                    <div style={{ width: '100%', maxHeight: '56vw', minHeight: 120, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-tertiary)', fontSize: 13 }}>No video available for this kick</div>
-                  )}
-                  <div style={{ padding: '10px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <div>
-                      <span style={{ fontFamily: 'var(--font-display)', fontSize: 13, fontWeight: 700, color: 'var(--text)' }}>{activeReelKicks[currentClipIndex]?.kick_type}</span>
-                      <span style={{ fontSize: 12, color: 'var(--text-tertiary)', marginLeft: 8 }}>Form {activeReelKicks[currentClipIndex]?.score ?? '—'}</span>
-                    </div>
-                    <span style={{ fontFamily: 'var(--font-mono)', fontSize: 13, color: 'var(--text-secondary)' }}>{currentClipIndex + 1} / {activeReelKicks.length}</span>
-                  </div>
-                </div>
-
-                {/* Clip list */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5 }}>Auto-Selected · {activeReelKicks.length} clips · tap to remove</div>
-                  {activeReelKicks.map((clip, i) => (
-                    <div key={clip.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px', background: i === currentClipIndex ? 'var(--primary-subtle)' : 'var(--surface-1)', border: `1px solid ${i === currentClipIndex ? 'var(--primary-border)' : 'var(--border)'}`, borderRadius: 'var(--r-md)' }}>
-                      <button onClick={() => { setCurrentClipIndex(i); setTimeout(() => reelVideoRef.current?.play(), 50) }} style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 1, background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left', fontFamily: 'var(--font-body)', padding: 0 }}>
-                        <div style={{ width: 24, height: 24, borderRadius: '50%', background: i === currentClipIndex ? 'var(--primary-strong)' : 'var(--surface-2)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                          {i === currentClipIndex ? <svg width="8" height="8" viewBox="0 0 10 10" fill="#fff"><polygon points="3,1 9,5 3,9"/></svg> : <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, fontWeight: 700, color: 'var(--sage)' }}>{i + 1}</span>}
-                        </div>
-                        <div style={{ flex: 1 }}>
-                          <div style={{ fontSize: 15, fontWeight: 700, color: i === currentClipIndex ? 'var(--primary-alt)' : 'var(--text)' }}>{clip.kick_type}</div>
-                          <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>Form {clip.score ?? '—'}</div>
-                        </div>
-                      </button>
-                      {!finalized && (
-                        <button onClick={() => removeFromReel(clip.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#F87171', padding: 4, display: 'flex' }}>
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
-                        </button>
-                      )}
+              <Card style={{ padding: 16, fontSize: 14, color: 'var(--text-secondary)', marginBottom: 12 }}>No highlight videos yet. Add one below, or tap Recruiting + next to the star when you open a kick.</Card>
+            )}
+            {chosen.length < MAX_RECRUITING_VIDEOS && (
+              candidates.length ? (
+                <Card style={{ padding: '4px 16px' }}>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2, padding: '12px 0 4px' }}>Add a video</div>
+                  {(showAll ? candidates : candidates.slice(0, 6)).map(k => (
+                    <div key={k.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0', borderTop: '1px solid var(--border)' }}>
+                      {k.thumbnail_url
+                        // eslint-disable-next-line @next/next/no-img-element
+                        ? <img src={k.thumbnail_url} alt="" style={{ width: 60, height: 38, objectFit: 'cover', borderRadius: 6, flexShrink: 0, background: '#000' }} />
+                        : <div style={{ width: 60, height: 38, borderRadius: 6, background: 'var(--surface-2)', flexShrink: 0 }} />}
+                      <div style={{ flex: 1, minWidth: 0, fontSize: 13, color: 'var(--text-secondary)' }}>
+                        <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text)' }}>{k.kick_type}</div>
+                        {[typeof k.score === 'number' && `Form ${k.score}`, fmtDate(k.created_at)].filter(Boolean).join(' · ')}
+                      </div>
+                      <button style={SMALL_BTN} onClick={() => reorder([...chosenIds, k.id])}>Add</button>
                     </div>
                   ))}
-                </div>
-
-                {/* Actions */}
-                {!finalized ? (
-                  <button onClick={finalizeReel} disabled={finalizing || activeReelKicks.length === 0} className="btn-primary" style={{ fontSize: 14 }}>
-                    {finalizing ? 'Finalizing...' : `Finalize Reel (${activeReelKicks.length} clips)`}
-                  </button>
-                ) : (
-                  <button onClick={copyReelLink} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '13px', background: copiedReel ? '#4ADE80' : 'var(--surface-1)', border: `1px solid ${copiedReel ? '#4ADE80' : 'var(--border)'}`, borderRadius: 'var(--r-md)', fontSize: 14, fontWeight: 700, color: copiedReel ? '#fff' : 'var(--text)', cursor: 'pointer', fontFamily: 'var(--font-body)' }}>
-                    {copiedReel ? 'Link Copied!' : 'Copy Reel Link'}
-                  </button>
-                )}
-              </div>
+                  {candidates.length > 6 && !showAll && (
+                    <button onClick={() => setShowAll(true)} style={{ ...SMALL_BTN, width: '100%', margin: '4px 0 12px' }}>Show all {candidates.length} kicks with video</button>
+                  )}
+                </Card>
+              ) : (
+                <Card style={{ padding: 16, fontSize: 14, color: 'var(--text-secondary)' }}>Analyze a kick with video to add it here.</Card>
+              )
             )}
+          </Section>
 
-            {/* Previous weeks */}
-            {savedReels.filter((r: any) => r.finalized).length > 0 && (
-              <div style={{ marginTop: 28 }}>
-                <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 3, marginBottom: 12 }}>Previous Weeks</div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  {savedReels.filter((r: any) => r.finalized && r.kick_ids?.length > 0).map((reel: any) => {
-                    const ws = new Date(reel.week_start + 'T00:00:00')
-                    const reelKicks = allKicks.filter(k => (reel.kick_ids as string[]).includes(k.id))
-                    return (
-                      <div key={reel.id} style={{ background: 'var(--card-bg)', backdropFilter: 'var(--card-blur)', WebkitBackdropFilter: 'var(--card-blur)', border: '1px solid var(--border-strong)', borderRadius: 'var(--r-md)', padding: '14px 16px' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                          <div>
-                            <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)' }}>{formatWeekLabel(ws)}</div>
-                            <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 2 }}>{reelKicks.length} clips</div>
-                          </div>
-                          <span style={{ fontSize: 10, fontWeight: 700, color: '#4ADE80', background: 'rgba(74,222,128,0.1)', border: '1px solid rgba(74,222,128,0.25)', borderRadius: 'var(--r-full)', padding: '3px 8px' }}>Saved</span>
-                        </div>
-                      </div>
-                    )
-                  })}
+          {/* Details */}
+          <Section title="Details for coaches" line="Your name and position are always shown. Everything else stays hidden until you switch it on.">
+            <Card style={{ padding: '4px 16px 16px' }}>
+              <div style={{ fontSize: 13, color: 'var(--gold)', lineHeight: 1.5, padding: '12px 0' }}>Under 18? Ask a parent before showing your contact info, school or photo.</div>
+              {toggleOnly('Photo', 'photo', profile?.avatar_url ? 'Your profile photo' : 'Add a photo in Profile first')}
+              {field('Grad year', 'grad_year', { showKey: 'grad_year', placeholder: '2028', inputMode: 'numeric' })}
+              {field('School', 'school', { showKey: 'school', placeholder: 'High school' })}
+              {field('State', 'state', { showKey: 'state', placeholder: 'Texas' })}
+              <div style={{ padding: '12px 0', borderTop: '1px solid var(--border)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 6 }}>
+                  <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--text)' }}>Height</span>
+                  <Switch on={shows(show, 'height')} onChange={toggle('height')} label="Show height to coaches" />
+                </div>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <input aria-label="Height, feet" value={form.height_ft} onChange={set('height_ft')} placeholder="ft" inputMode="numeric" style={INPUT} />
+                  <input aria-label="Height, inches" value={form.height_in} onChange={set('height_in')} placeholder="in" inputMode="numeric" style={INPUT} />
                 </div>
               </div>
-            )}
-          </div>
-
+              {field('Weight (lb)', 'weight_lb', { showKey: 'weight', placeholder: '175', inputMode: 'numeric' })}
+              {toggleOnly('Kicking foot', 'kicking_foot', profile?.kicking_foot === 'left' ? 'Left-footed' : profile?.kicking_foot === 'right' ? 'Right-footed' : 'Set it in Profile first')}
+              {field('Contact email', 'contact_email', { showKey: 'contact_email', type: 'email', placeholder: 'name@example.com' })}
+              {field('Contact phone', 'contact_phone', { showKey: 'contact_phone', type: 'tel', placeholder: '(555) 555-5555' })}
+              {field('Hudl link', 'hudl_url', { showKey: 'hudl', type: 'url', placeholder: 'https://www.hudl.com/profile/...' })}
+              {field('X (Twitter)', 'x_handle', { showKey: 'x', placeholder: '@yourname' })}
+              {formError && <div role="alert" style={{ fontSize: 13, color: '#F87171', margin: '4px 0 10px' }}>{formError}</div>}
+              <button onClick={saveDetails} disabled={saving} className="btn-primary" style={{ marginTop: 8 }}>{saving ? 'Saving...' : 'Save Details'}</button>
+            </Card>
+          </Section>
         </div>
       </AppShell>
     </div>

@@ -8,6 +8,8 @@ import GoalpostOVR from '@/components/GoalpostOVR'
 import { getTier, formScoreColor } from '@/lib/kicker'
 import KickCard from '@/components/KickCard'
 import FavoriteStar from '@/components/FavoriteStar'
+import RecruitingButton from '@/components/RecruitingButton'
+import { toggleRecruiting } from '@/lib/recruiting'
 import { toggleFavoriteIn, showToast } from '@/lib/favorites'
 import { backfillKickThumbnails } from '@/lib/thumbnail'
 import { BADGE_DEFS, TOTAL_BADGE_COUNT, computeEarnedBadgeIds, getStoredBadgeIds, storeEarnedBadgeIds, type BadgeDef } from '@/lib/badges'
@@ -312,6 +314,12 @@ function Kicks() {
                 <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)', lineHeight: 1.1 }}>{selectedKick.kick_type}</div>
                 <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{fmtDate(selectedKick.created_at)}</div>
               </div>
+              {isPro && selectedKick.video_url && (
+                <RecruitingButton
+                  on={typeof kicks.find(k => k.id === selectedKick.id)?.recruiting_order === 'number'}
+                  onToggle={() => toggleRecruiting(sb, userId, kicks, kicks.find(k => k.id === selectedKick.id) ?? selectedKick, setKicks)}
+                />
+              )}
               <FavoriteStar
                 favorited={!!kicks.find(k => k.id === selectedKick.id)?.is_favorite}
                 onToggle={() => toggleFav(kicks.find(k => k.id === selectedKick.id) ?? selectedKick)}
