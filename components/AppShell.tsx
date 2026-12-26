@@ -58,10 +58,11 @@ export default function AppShell({ plan = 'free', children, hideAnalyzeButton, h
     router.push('/login')
   }
 
-  const menuItems = [
+  const menuItems: { href: string; label: string; icon: React.ReactNode; sub?: boolean; locked?: boolean; lockLabel?: string }[] = [
     { href: '/home', label: 'Home', icon: <HomeIcon /> },
     { href: '/kicks', label: 'My Kicks', icon: <KicksIcon /> },
-    { href: '/kicks?tab=favorites', label: 'Favorites', icon: <StarIcon /> },
+    // Sub-item of My Kicks: indented, smaller, gold filled star.
+    { href: '/kicks?tab=favorites', label: 'Favorites', icon: <StarIcon />, sub: true },
     { href: '/progress', label: 'Progress', icon: <ProgressIcon /> },
     { href: '/coach-chat', label: 'AI Coach Chat', icon: <ChatIcon />, locked: !isPro, lockLabel: 'Pro' },
     { href: '/recruiting-profile', label: 'Recruiting Profile', icon: <RecruitIcon />, locked: !isPro, lockLabel: 'Pro' },
@@ -112,25 +113,26 @@ export default function AppShell({ plan = 'free', children, hideAnalyzeButton, h
         </div>
 
         <div style={{ flex: 1, paddingTop: 4 }}>
-          {menuItems.map(item => {
+          {menuItems.map((item, i) => {
             const active = isActive(item.href)
+            const parentOfNext = !!menuItems[i + 1]?.sub
             return (
             <button
               key={item.href}
               aria-current={active ? 'page' : undefined}
               onClick={() => { setMenuOpen(false); router.push(item.href) }}
               style={{
-                width: '100%', padding: '15px 20px',
+                width: '100%', padding: item.sub ? '9px 20px 13px 52px' : parentOfNext ? '15px 20px 9px' : '15px 20px',
                 background: active ? 'var(--primary-subtle)' : 'none',
-                border: 'none', borderBottom: '1px solid var(--border)',
+                border: 'none', borderBottom: parentOfNext ? 'none' : '1px solid var(--border)',
                 boxShadow: active ? 'inset 3px 0 0 var(--primary-alt)' : 'none',
-                cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 14,
+                cursor: 'pointer', display: 'flex', alignItems: 'center', gap: item.sub ? 10 : 14,
                 textAlign: 'left',
               }}
             >
               {item.icon}
               <span style={{
-                flex: 1, fontSize: 17, fontWeight: active ? 700 : 600,
+                flex: 1, fontSize: item.sub ? 15 : 17, fontWeight: active ? 700 : 600,
                 color: active ? 'var(--primary-alt)' : item.locked ? 'var(--text-secondary)' : 'var(--text)',
               }}>
                 {item.label}
@@ -214,7 +216,7 @@ function HomeIcon() {
 
 function StarIcon() {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="var(--gold)" stroke="var(--gold)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }} aria-hidden="true">
       <polygon points="12 2.5 15 8.7 21.8 9.6 16.9 14.3 18.1 21 12 17.8 5.9 21 7.1 14.3 2.2 9.6 9 8.7 12 2.5" />
     </svg>
   )
