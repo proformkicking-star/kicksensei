@@ -48,6 +48,7 @@ export default function Profile() {
   const [deleteText, setDeleteText] = useState('')
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null)
   const [uploadingAvatar, setUploadingAvatar] = useState(false)
+  const [avatarMsg, setAvatarMsg] = useState<string | null>(null)
   const [syncing, setSyncing] = useState(false)
   const [syncMsg, setSyncMsg] = useState<string | null>(null)
   const [openingPortal, setOpeningPortal] = useState(false)
@@ -147,18 +148,38 @@ export default function Profile() {
     await upsert({ color_scheme: s })
   }
 
+  // A photo is saved under a new file name each time, so the browser and Supabase's CDN can't keep
+  // showing the old one. Phone photos are shrunk to a 512px JPEG first (small, fast, and avoids
+  // HEIC files that most browsers can't display). Only the user's own folder is used.
   async function handleAvatarUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0]
+    const input = e.target
+    const file = input.files?.[0]
+    input.value = '' // so picking the same file again still fires
     if (!file || !user) return
-    setUploadingAvatar(true)
-    const ext = file.name.split('.').pop()
-    const path = `${user.id}/avatar.${ext}`
-    const { error } = await sb.storage.from('avatars').upload(path, file, { upsert: true })
-    if (error) { alert('Upload failed: ' + error.message); setUploadingAvatar(false); return }
-    const { data: { publicUrl } } = sb.storage.from('avatars').getPublicUrl(path)
-    setAvatarUrl(publicUrl)
-    await upsert({ avatar_url: publicUrl })
-    setUploadingAvatar(false)
+    setUploadingAvatar(true); setAvatarMsg(null)
+    const fail = (why: unknown) => {
+      console.error('Profile photo update failed:', why)
+      setAvatarMsg("Couldn't update your photo, please try again.")
+      setUploadingAvatar(false)
+    }
+    try {
+      const small = await shrinkImage(file, 512)
+      const blob = small ?? file
+      const ext = small ? 'jpg' : ((file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg')
+      const path = `${user.id}/avatar-${Date.now()}.${ext}`
+      const { error: upErr } = await sb.storage.from('avatars').upload(path, blob, { contentType: small ? 'image/jpeg' : (file.type || undefined), cacheControl: '31536000' })
+      if (upErr) return fail(upErr)
+      const { data: { publicUrl } } = sb.storage.from('avatars').getPublicUrl(path)
+      // Save only the photo column, and confirm a row really changed (row-level security can block silently).
+      const { data: rows, error: dbErr } = await sb.from('profiles').update({ avatar_url: publicUrl }).eq('id', user.id).select('avatar_url')
+      if (dbErr) return fail(dbErr)
+      if (!rows || rows.length === 0) return fail('profile update changed 0 rows')
+      setAvatarUrl(publicUrl)
+      setProfile((p: any) => (p ? { ...p, avatar_url: publicUrl } : p))
+      setUploadingAvatar(false)
+    } catch (err) {
+      fail(err)
+    }
   }
 
   async function handleDeleteAccount() {
@@ -303,6 +324,7 @@ export default function Profile() {
             <ChevronRight />
             <input ref={fileRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleAvatarUpload} />
           </div>
+          {avatarMsg && <div role="alert" style={{ fontSize: 13, color: '#F87171', padding: '6px 16px 10px' }}>{avatarMsg}</div>}
 
           {/* Name */}
           <div>
@@ -623,3 +645,21 @@ export default function Profile() {
   )
 }
 export const dynamic = 'force-dynamic'
+
+/** Draws the photo onto a canvas at most `max` px on its long side and returns a JPEG, or null if the browser can't read it. */
+async function shrinkImage(file: File, max: number): Promise<Blob | null> {
+  try {
+    const url = URL.createObjectURL(file)
+    try {
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const i = new Image(); i.onload = () => resolve(i); i.onerror = reject; i.src = url
+      })
+      const scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight))
+      const w = Math.max(1, Math.round(img.naturalWidth * scale)), h = Math.max(1, Math.round(img.naturalHeight * scale))
+      const c = document.createElement('canvas'); c.width = w; c.height = h
+      const cx = c.getContext('2d'); if (!cx) return null
+      cx.drawImage(img, 0, 0, w, h)
+      return await new Promise<Blob | null>(r => c.toBlob(b => r(b), 'image/jpeg', 0.85))
+    } finally { URL.revokeObjectURL(url) }
+  } catch { return null }
+}
