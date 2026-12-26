@@ -42,6 +42,11 @@ export default function Home() {
   const [kicks, setKicks] = useState<any[]>([])
   const [recentFrames, setRecentFrames] = useState<Record<string, any[]>>({})
   const [knowledgeAnswers, setKnowledgeAnswers] = useState<KnowledgeAnswer[] | null>(null)
+  // Links from other pages (/home#knowledge-check): scroll once the card has loaded.
+  useEffect(() => {
+    if (knowledgeAnswers && window.location.hash === '#knowledge-check')
+      setTimeout(() => document.getElementById('knowledge-check')?.scrollIntoView({ block: 'start' }), 100)
+  }, [knowledgeAnswers !== null]) // eslint-disable-line react-hooks/exhaustive-deps
   const [streak, setStreak] = useState(0)
   const [loading, setLoading] = useState(true)
   const [email, setEmail] = useState('')
@@ -221,10 +226,12 @@ export default function Home() {
           {/* Kicker attributes, then the Knowledge Check that raises Knowledge */}
           <div style={{ padding: '28px 20px 0' }}>
             <SectionHeading style={{ marginBottom: 0, marginTop: 0 }}>Kicker Attributes</SectionHeading>
-            <AttributeBars attrs={attrs} />
+            <AttributeBars attrs={attrs} home={{ hasFocus: !!weakness, onKnowledgeTap: () => document.getElementById('knowledge-check')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }} />
             {knowledgeAnswers && <div style={{ height: 28 }} />}
+            <div id="knowledge-check" style={{ scrollMarginTop: 80 }}>
             <KnowledgeCard sb={sb} userId={userId} answers={knowledgeAnswers} topFixKey={topFixKey}
               onAnswersChange={fn => setKnowledgeAnswers(prev => fn(prev ?? []))} />
+            </div>
           </div>
 
           {/* Recent Activity */}

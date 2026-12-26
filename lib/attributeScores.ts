@@ -17,10 +17,11 @@
 
 import { knowledgeScore, type KnowledgeAnswer } from './knowledgeQuestions'
 
+/** "How to raise this" tips for pages other than Home (Home uses its own wording, in AttributeBars). */
 export const ATTRIBUTE_TIPS = {
-  technique: 'Work on the Top Fix from your latest analysis, then film again.',
-  application: 'Work on your Top Fix before your next video.',
-  knowledge: 'Answer the Knowledge Check on your home page.',
+  technique: 'Work on the Top Fix from your latest analysis, then film a new kick.',
+  application: 'Improve your Top Fix on your next kick. This rises when that checkpoint gets better.',
+  knowledge: 'Answer Knowledge Check questions on Home.',
 } as const
 
 export type KickerAttributes = { technique: number | null; knowledge: number; application: number | null; applicationBuilding: ApplicationResult['building'] }

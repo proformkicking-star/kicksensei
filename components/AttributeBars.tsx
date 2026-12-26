@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { ATTRIBUTE_TIPS, type KickerAttributes } from '@/lib/attributeScores'
 
 const ROWS = [
@@ -6,8 +7,26 @@ const ROWS = [
   { key: 'application', label: 'Application' },
 ] as const
 
-/** The three Kicker Attributes bars (home and profile), each with a short "how to raise this" tip. */
-export default function AttributeBars({ attrs, style }: { attrs: KickerAttributes | null; style?: React.CSSProperties }) {
+const tipLink: React.CSSProperties = { background: 'none', border: 'none', padding: 0, font: 'inherit', color: 'var(--primary-alt)', cursor: 'pointer', textAlign: 'left', textDecoration: 'underline', textUnderlineOffset: 3 }
+
+/**
+ * The three Kicker Attributes bars, each with a short "how to raise this" tip.
+ * On Home pass `home`: the tips then point at what's on that page (the Current focus above and
+ * the Knowledge Check below). Elsewhere the Knowledge tip links to the Knowledge Check on Home.
+ */
+export default function AttributeBars({ attrs, style, home }: {
+  attrs: KickerAttributes | null
+  style?: React.CSSProperties
+  home?: { hasFocus: boolean; onKnowledgeTap: () => void }
+}) {
+  const tip = (key: 'technique' | 'knowledge' | 'application'): React.ReactNode => {
+    if (key === 'knowledge') return home
+      ? <button type="button" onClick={home.onKnowledgeTap} style={tipLink}>Answer the Knowledge Check questions below.</button>
+      : <Link href="/home#knowledge-check" style={tipLink}>{ATTRIBUTE_TIPS.knowledge}</Link>
+    if (!home) return ATTRIBUTE_TIPS[key]
+    if (key === 'technique') return home.hasFocus ? 'Work on your Current focus above, then film a new kick.' : 'Analyze a kick to get your first Top Fix.'
+    return home.hasFocus ? 'Improve your Current focus on your next kick. This rises when it gets better.' : 'Analyze 2 kicks to start this score.'
+  }
   return (
     <div style={style}>
       {ROWS.map(({ key, label }) => {
@@ -30,7 +49,7 @@ export default function AttributeBars({ attrs, style }: { attrs: KickerAttribute
               </>
             )}
             <div style={{ flexBasis: '100%', fontSize: 13, color: 'var(--text-tertiary)', lineHeight: 1.4 }}>
-              How to raise this: {ATTRIBUTE_TIPS[key]}
+              How to raise this: {tip(key)}
             </div>
           </div>
         )
