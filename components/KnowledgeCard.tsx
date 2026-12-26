@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useMemo, useState } from 'react'
-import { KNOWLEDGE_QUESTIONS, nextKnowledgeQuestion, type KnowledgeAnswer, type KnowledgeQuestion } from '@/lib/knowledgeQuestions'
+import { KNOWLEDGE_QUESTIONS, missedQuestions, nextKnowledgeQuestion, refresherDue, refresherRound, type KnowledgeAnswer, type KnowledgeQuestion } from '@/lib/knowledgeQuestions'
 import { showToast } from '@/lib/favorites'
 
 function shuffled(n: number) {
@@ -12,6 +12,8 @@ function shuffled(n: number) {
 /**
  * Knowledge Check (home page): one question at a time. After an answer it shows the right
  * answer and the explanation, saves the answer, then offers the next question.
+ * Missed questions rest before coming back; a monthly refresher is recommended; athletes can
+ * review the questions they still need (rules in lib/knowledgeQuestions.ts).
  */
 export default function KnowledgeCard({ sb, userId, answers, topFixKey, onAnswersChange }: {
   sb: any
@@ -24,9 +26,33 @@ export default function KnowledgeCard({ sb, userId, answers, topFixKey, onAnswer
   const [order, setOrder] = useState<number[]>([0, 1, 2, 3])
   const [picked, setPicked] = useState<number | null>(null)
   const [started, setStarted] = useState(false)
+  const [refresherStarted, setRefresherStarted] = useState(false)
+  const [showReview, setShowReview] = useState(false)
+  // "Not now" on the refresher reminder hides it on this device for 7 days.
+  const snoozeKey = userId ? `ks-refresher-snooze-${userId}` : null
+  const [snoozedUntil, setSnoozedUntil] = useState(0)
+  useEffect(() => {
+    if (!snoozeKey) return
+    try { setSnoozedUntil(Number(localStorage.getItem(snoozeKey)) || 0) } catch {}
+  }, [snoozeKey])
 
   const total = KNOWLEDGE_QUESTIONS.length
   const rightCount = useMemo(() => new Set((answers ?? []).filter(a => a.correct).map(a => a.question_id)).size, [answers])
+  const round = useMemo(() => (answers ? refresherRound(answers) : null), [answers])
+  const due = useMemo(() => !!answers && refresherDue(answers), [answers])
+  const review = useMemo(() => (answers ? missedQuestions(answers) : { missed: [], untried: total }), [answers, total])
+  const showReminder = due && !refresherStarted && Date.now() >= snoozedUntil
+  const next = (skip?: string) => nextKnowledgeQuestion(answers ?? [], topFixKey, skip, { startRefresher: refresherStarted })
+
+  function startRefresher() {
+    setRefresherStarted(true)
+    if (!question || picked !== null) show(nextKnowledgeQuestion(answers ?? [], topFixKey, question?.id, { startRefresher: true }))
+  }
+  function notNow() {
+    const until = Date.now() + 7 * 86_400_000
+    setSnoozedUntil(until)
+    try { if (snoozeKey) localStorage.setItem(snoozeKey, String(until)) } catch {}
+  }
 
   // Pick the first question once the saved answers have loaded.
   useEffect(() => {
@@ -58,18 +84,73 @@ export default function KnowledgeCard({ sb, userId, answers, topFixKey, onAnswer
   const header = (
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 10 }}>
       <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2 }}>Knowledge Check</span>
-      <span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>{rightCount} of {total} correct</span>
+      <span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>
+        {rightCount} of {total} correct{round && !round.complete ? ` · Refresher ${round.done.size} of ${total}` : ''}
+      </span>
     </div>
   )
 
   if (!answers) return null
 
+  const reminder = showReminder && (
+    <div style={{ border: '1px solid var(--gold-border)', background: 'var(--gold-subtle)', borderRadius: 12, padding: '12px 13px', marginBottom: 12 }}>
+      <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 1.5 }}>Recommended · Monthly refresher</div>
+      <div style={{ fontSize: 14, color: 'var(--text)', lineHeight: 1.4, marginTop: 4 }}>Retake all {total} questions to keep your ProForm knowledge sharp.</div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 10 }}>
+        <button type="button" className="btn-ghost" onClick={startRefresher} style={{ width: 'auto', padding: '9px 16px', color: 'var(--gold)', borderColor: 'var(--gold-border)' }}>Start refresher</button>
+        <button type="button" onClick={notNow} style={{ background: 'none', border: 'none', color: 'var(--text-tertiary)', fontSize: 13, cursor: 'pointer', padding: '0 6px', whiteSpace: 'nowrap' }}>Not now</button>
+      </div>
+    </div>
+  )
+
+  const reviewBlock = review.missed.length > 0 && (
+    <div style={{ marginTop: 14, borderTop: '1px solid var(--border)', paddingTop: 12 }}>
+      <button type="button" onClick={() => setShowReview(v => !v)} aria-expanded={showReview}
+        style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontSize: 14, fontWeight: 600, color: 'var(--primary-alt)', fontFamily: 'var(--font-body)' }}>
+        {showReview ? 'Hide missed questions' : `Review missed questions (${review.missed.length})`}
+      </button>
+      {showReview && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 10 }}>
+          {review.missed.map(m => (
+            <div key={m.question.id} style={{ background: 'var(--surface-2)', border: '1px solid var(--border)', borderRadius: 10, padding: '10px 12px' }}>
+              <div style={{ fontSize: 14, color: 'var(--text)', lineHeight: 1.35 }}>{m.question.question}</div>
+              <div style={{ fontSize: 12, marginTop: 4, color: m.ready ? '#4ADE80' : 'var(--text-tertiary)' }}>
+                {m.inRefresher ? "Missed in this month's refresher · " : ''}
+                {m.ready ? 'Ready now' : `Back tomorrow, or after ${m.questionsLeft} more question${m.questionsLeft === 1 ? '' : 's'}`}
+              </div>
+            </div>
+          ))}
+          {review.untried > 0 && (
+            <div style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>{review.untried} question{review.untried === 1 ? '' : 's'} not tried yet.</div>
+          )}
+        </div>
+      )}
+    </div>
+  )
+
   if (!question) {
+    const allRight = rightCount >= total
     return (
       <div style={card}>
         {header}
-        <div style={{ fontSize: 15, color: 'var(--text)', fontWeight: 600 }}>You've answered every question correctly.</div>
-        <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 4 }}>Your Knowledge score is maxed out. Nice work.</div>
+        {reminder}
+        {round?.complete ? (
+          <>
+            <div style={{ fontSize: 15, color: 'var(--text)', fontWeight: 600 }}>Refresher complete. See you next month.</div>
+            <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 4 }}>Your ProForm knowledge is sharp on every question.</div>
+          </>
+        ) : allRight && !refresherStarted && !round ? (
+          <>
+            <div style={{ fontSize: 15, color: 'var(--text)', fontWeight: 600 }}>You've answered every question correctly.</div>
+            <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 4 }}>Your Knowledge score is maxed out. Nice work.</div>
+          </>
+        ) : (
+          <>
+            <div style={{ fontSize: 15, color: 'var(--text)', fontWeight: 600 }}>You're caught up for now.</div>
+            <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 4 }}>Your missed questions come back tomorrow, or after more questions.</div>
+          </>
+        )}
+        {reviewBlock}
       </div>
     )
   }
@@ -79,6 +160,7 @@ export default function KnowledgeCard({ sb, userId, answers, topFixKey, onAnswer
   return (
     <div style={card}>
       {header}
+      {reminder}
       <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--text)', lineHeight: 1.35, marginBottom: 12 }}>{question.question}</div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {order.map(i => {
@@ -105,11 +187,12 @@ export default function KnowledgeCard({ sb, userId, answers, topFixKey, onAnswer
           {!gotIt && <div style={{ fontSize: 14, color: 'var(--text)', marginTop: 4 }}>The answer: {options(question)[question.answer]}</div>}
           <div style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.45, marginTop: 6 }}>{question.explanation}</div>
           <button type="button" className="btn-ghost" style={{ marginTop: 12 }}
-            onClick={() => show(nextKnowledgeQuestion(answers, topFixKey, question.id))}>
+            onClick={() => show(next(question.id))}>
             Next question
           </button>
         </div>
       )}
+      {reviewBlock}
     </div>
   )
 }

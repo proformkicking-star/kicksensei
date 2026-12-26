@@ -181,18 +181,110 @@ export function knowledgeScore(answers: KnowledgeAnswer[]): number {
   return Math.round((right.size / KNOWLEDGE_QUESTIONS.length) * 100)
 }
 
+// ─── Retakes, spacing and the monthly refresher (approved 2026-12-26) ────────────────────────
+// Everything below is worked out from the saved answers (one row per answer, never edited),
+// so it works the same on every device and needs no extra storage.
+//  - A question counts once, the first time it is answered correctly (knowledgeScore above).
+//  - A missed question rests until 5 other questions have been answered, or until the next day.
+//  - Monthly refresher (recommended, optional): 30 days after the first answer, and 30 days
+//    after each refresher starts, the athlete is invited to retake all questions. A refresher
+//    answer is an answer to a question already answered correctly before. The score never drops.
+
+/** A missed question comes back after this many answers to other questions (or the next day). */
+export const RETRY_AFTER_QUESTIONS = 5
+/** Days between monthly refreshers. */
+export const REFRESHER_DAYS = 30
+const DAY_MS = 86_400_000
+
+type Timed = KnowledgeAnswer & { t: number }
+
+/** Answers to current questions, oldest first, with a time (answers without one count as long ago). */
+function timeline(answers: KnowledgeAnswer[]): Timed[] {
+  const ids = new Set(KNOWLEDGE_QUESTIONS.map(q => q.id))
+  return answers
+    .filter(a => ids.has(a.question_id))
+    .map((a, i) => ({ ...a, t: a.answered_at ? Date.parse(a.answered_at) || i : i }))
+    .sort((a, b) => a.t - b.t)
+}
+
+const localDay = (t: number) => { const d = new Date(t); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}` }
+
+/** Whether a question can be asked now. Only a question whose latest answer was wrong has to rest. */
+export function retryStatus(answers: KnowledgeAnswer[], questionId: string, now = Date.now()): { ready: boolean; questionsLeft: number } {
+  const tl = timeline(answers)
+  let last = -1
+  for (let i = tl.length - 1; i >= 0; i--) if (tl[i].question_id === questionId) { last = i; break }
+  if (last < 0 || tl[last].correct) return { ready: true, questionsLeft: 0 }
+  const others = tl.slice(last + 1).filter(a => a.question_id !== questionId).length
+  const questionsLeft = Math.max(0, RETRY_AFTER_QUESTIONS - others)
+  return { ready: questionsLeft === 0 || localDay(tl[last].t) !== localDay(now), questionsLeft }
+}
+
+export type RefresherRound = { start: number; done: Set<string>; complete: boolean }
+
+/** The refresher in progress (started in the last 30 days), or null. */
+export function refresherRound(answers: KnowledgeAnswer[], now = Date.now()): RefresherRound | null {
+  const tl = timeline(answers)
+  const rightBefore = new Set<string>()
+  let start: number | null = null
+  for (const a of tl) {
+    if (rightBefore.has(a.question_id) && (start === null || a.t - start >= REFRESHER_DAYS * DAY_MS)) start = a.t
+    if (a.correct) rightBefore.add(a.question_id)
+  }
+  if (start === null || now - start >= REFRESHER_DAYS * DAY_MS) return null
+  const done = new Set(tl.filter(a => a.correct && a.t >= start!).map(a => a.question_id))
+  return { start, done, complete: done.size >= KNOWLEDGE_QUESTIONS.length }
+}
+
+/** True when the monthly refresher should be recommended (even at 100%). */
+export function refresherDue(answers: KnowledgeAnswer[], now = Date.now()): boolean {
+  const tl = timeline(answers)
+  if (!tl.length || now - tl[0].t < REFRESHER_DAYS * DAY_MS) return false
+  return refresherRound(answers, now) === null
+}
+
 /**
- * The next question: first the athlete's Top Fix questions not yet answered correctly,
- * then any never answered, then ones answered wrong. Null once every question is right.
+ * The next question, or null when none is ready.
+ * 1. Questions never answered correctly (Top Fix ones first, then never tried, then missed ones
+ *    that have rested long enough).
+ * 2. During a refresher (one in progress, or `startRefresher` after the athlete tapped Start):
+ *    the questions not yet answered correctly in this refresher, in random order.
  * `skip` avoids repeating the question just shown.
  */
-export function nextKnowledgeQuestion(answers: KnowledgeAnswer[], topFixKey: string | null, skip?: string): KnowledgeQuestion | null {
+export function nextKnowledgeQuestion(
+  answers: KnowledgeAnswer[], topFixKey: string | null, skip?: string,
+  opts: { startRefresher?: boolean; now?: number } = {},
+): KnowledgeQuestion | null {
+  const now = opts.now ?? Date.now()
   const right = new Set(answers.filter(a => a.correct).map(a => a.question_id))
   const tried = new Set(answers.map(a => a.question_id))
-  const open = KNOWLEDGE_QUESTIONS.filter(q => !right.has(q.id))
-  if (!open.length) return null
-  const pool = open.length > 1 ? open.filter(q => q.id !== skip) : open
-  return pool.find(q => topFixKey && q.check === topFixKey)
-    ?? pool.find(q => !tried.has(q.id))
-    ?? pool[0]
+  const ready = (q: KnowledgeQuestion) => q.id !== skip && retryStatus(answers, q.id, now).ready
+  const open = KNOWLEDGE_QUESTIONS.filter(q => !right.has(q.id) && ready(q))
+  if (open.length) {
+    return open.find(q => topFixKey && q.check === topFixKey)
+      ?? open.find(q => !tried.has(q.id))
+      ?? open[0]
+  }
+  const round = refresherRound(answers, now)
+  if (round ? round.complete : !opts.startRefresher) return null
+  const pool = KNOWLEDGE_QUESTIONS.filter(q => !(round?.done.has(q.id)) && ready(q))
+  return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null
+}
+
+export type MissedQuestion = { question: KnowledgeQuestion; inRefresher: boolean; ready: boolean; questionsLeft: number }
+
+/** Questions still to get right: never answered correctly but tried, plus refresher misses. */
+export function missedQuestions(answers: KnowledgeAnswer[], now = Date.now()): { missed: MissedQuestion[]; untried: number } {
+  const tl = timeline(answers)
+  const right = new Set(tl.filter(a => a.correct).map(a => a.question_id))
+  const tried = new Set(tl.map(a => a.question_id))
+  const round = refresherRound(answers, now)
+  const missedInRound = new Set(round ? tl.filter(a => a.t >= round.start && !a.correct).map(a => a.question_id) : [])
+  const missed: MissedQuestion[] = []
+  for (const q of KNOWLEDGE_QUESTIONS) {
+    const everyday = tried.has(q.id) && !right.has(q.id)
+    const refresher = !everyday && !!round && missedInRound.has(q.id) && !round.done.has(q.id)
+    if (everyday || refresher) missed.push({ question: q, inRefresher: refresher, ...retryStatus(answers, q.id, now) })
+  }
+  return { missed, untried: KNOWLEDGE_QUESTIONS.filter(q => !tried.has(q.id)).length }
 }
