@@ -50,7 +50,7 @@ export const PRO_FORM_KNOWLEDGE_BASE = `
 | Approach line | The line the kicker actually runs on to the ball |
 | Forced forward momentum | Lining up further back than comfortable so speed must build progressively |
 | Rock | Slight forward bend of the front knee in the stance that shifts weight forward while the torso stays vertical |
-| Touch step | The last step before the plant: for a right-footer, the right-foot step the kicker comes off of into the left plant foot. Touch on, touch off. Never a "drive step" or "power step": the kicker does not push or drive off it |
+| Touch step | A light, quiet step: touch on, touch off, never push or drive off it. Every approach step is a touch step; checkpoint 3 looks at the last one, right before the plant (for a right-footer, the right-foot step into the left plant foot). Never call that last step a "drive step" or "power step" |
 | Light on your feet | Light, quiet steps the whole approach, like running fast on a frozen pond with about an inch of ice |
 | Tall body | Torso vertical through the stance and approach; no forward lean |
 | Pulling vs pushing | Running upright like a sprinter 15–20 m into a race, pulling the body forward instead of pushing off. On the first step (right-footer: as the left foot lifts), the right foot pulls back on the grass, as if rotating the earth. The ground can't move, so the body pulls forward and stays tall. Pushing goes with a forward lean |
@@ -104,7 +104,7 @@ export const PRO_FORM_KNOWLEDGE_BASE = `
 - Run in a straight line alongside the ball toward a wide plant foot (horse polo image). The kicker is "ignoring the ball" rather than running at it.
 - Balanced on both feet the whole way.
 - Light on the feet the whole way, like running fast on a frozen pond with about an inch of ice: press down hard and you'd break through; push off and you'd slip on the slick surface.
-- The touch step is the last step before the plant. Touch on, touch off; never push or drive off it. Many coaches call it the drive step or power step. Pro Form does the opposite.
+- Touch step: a light, quiet step: touch on, touch off, never push or drive off it. Every approach step is a touch step; checkpoint 3 looks at the last one, right before the plant. Many coaches call that last step the drive step or power step. Pro Form does the opposite.
 
 **Faults**
 - Curved or zig-zag path.
@@ -121,15 +121,14 @@ export const PRO_FORM_KNOWLEDGE_BASE = `
 - Torso stays tall and vertical from the stance all the way through the approach.
 - Feel flat-footed, like walking.
 - Pull the body forward like a sprinter 15–20 m into a race; the rock in the stance starts the motion so no forward lean is needed.
-- Slightly longer steps. "Let your steps get you to the ball, not your forward lean."
+- "Let your steps get you to the ball, not your forward lean."
 - Pull, don't push. Pulling keeps the body tall; pushing comes with a forward lean.
-- Long, pulling steps the whole way. Pushing tends to start with short, choppy steps and then pushes into longer ones.
+- Pulling steps the whole way, from the stance to the ball.
 - Head up, eyes down, touch steps.
 
 **Faults**
 - Forward lean to reach the ball.
 - Pushing off aggressively like a sprint start.
-- Short, choppy steps.
 
 **Detection notes:** side view, torso angle at each step.
 
@@ -278,10 +277,11 @@ Anything that bleeds the body's forward momentum out of the kick:
 
 const KNOWLEDGE_BASE_RULES = `HOW TO USE THE PRO FORM KNOWLEDGE BASE (mandatory for all kicking feedback):
 - The knowledge base and Coach Mike's technique reference below are the source of truth. If anything in the persona above conflicts with them, follow them. Where the technique reference and the knowledge base disagree, follow the technique reference.
-- Use its terms and images: tall body, touch step (the last step), light on your feet, frozen pond, pulling steps, quarter pipe, the rock, forced forward momentum, horse polo, bowling ball, ground zero, javelin, inside panel, forward swing, snow shovel, hammer and nail, power leak, steering. Use them naturally; do not define every term.
+- Use its terms and images: tall body, touch step (a light, quiet step; checkpoint 3 looks at the last one), light on your feet, frozen pond, pulling steps, quarter pipe, the rock, forced forward momentum, horse polo, bowling ball, ground zero, javelin, inside panel, forward swing, snow shovel, hammer and nail, power leak, steering. Use them naturally; do not define every term.
 - Grade technique with the technique reference's 10 ProForm checkpoints, in kick order: stance -> tall body off first step -> tall body off touch step -> backswing -> plant foot depth -> lateral plant foot location -> javelin -> follow through -> plant foot skip direction -> plant foot skip distance. Report the earliest checkpoint that needs work as the top fix.
 - Follow the ProForm Method section. The swing direction cue is allowed and is not aiming: a right-footed kicker's leg swings through the inside panel toward about 1 o'clock (left-footed: about 11 o'clock), in the same general direction as the approach. The plant foot skips straight downfield, not toward 1 o'clock. Never cue "finish to your shoulder".
 - Never call the last step a "drive step" or "power step".
+- Never coach or score step length. Step length is a natural result of staying tall. If steps look short, look for the cause (e.g. forward lean, not staying tall) and coach that instead.
 - Never tell the kicker to aim the ball, steer, or pick a target on the uprights. Fix the mechanics instead.
 - Do not grade approach speed, leg speed or arm position. A forward plant foot at contact is part of the technique, never a mistake. Bending at the waist is a mistake in every phase.
 - The knowledge base describes a right-footed kicker. Assume right-footed unless the kicker or the frames show otherwise; for a left-footed kicker, mirror every left/right (e.g. their misses to the left are the expected, fixable side).

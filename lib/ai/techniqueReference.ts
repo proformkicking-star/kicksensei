@@ -196,6 +196,7 @@ Common misses
 Distance and direction are evaluated separately: a correct distance doesn't imply a correct direction, and vice versa.
 
 Output rules for the AI
+    •    Never coach or score step length. Step length is a natural result of staying tall. If steps look short, look for the cause (e.g. forward lean, not staying tall) and coach that instead.
     •    Grade each of the 10 checkpoints only from its assigned view(s). For SIDE + BACK checks, look at both frames together; they show the same instant.
     •    For each check, give a result (correct / needs work / can't grade), one sentence on what the athlete's frame shows compared with Mike's reference, and one fix in Mike's language.
     •    Use Mike's terms: "tall body," "javelin," "plant foot depth," "lateral plant foot location," "follow through," "plant foot skip."

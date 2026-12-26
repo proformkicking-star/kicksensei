@@ -15,6 +15,7 @@ import { backfillKickThumbnails } from '@/lib/thumbnail'
 import ProfileHeader from '@/components/ProfileHeader'
 import AppShell from '@/components/AppShell'
 import { StatCard, SectionHeading, Logo, CheckCircleIcon, PulseIcon, BookmarkIcon, ClockIcon, ChevronRightIcon } from '@/components/ui'
+import { savedTopFix } from '@/lib/breakdown'
 
 const CURRENT_APP_VERSION = '2.0'
 
@@ -128,7 +129,7 @@ export default function Home() {
   // Find current weakness from recent analyses
   const weakness = (() => {
     for (const k of kicks.slice(0, 5)) {
-      if (k.analysis?.topFix && !(k.analysis.version >= 2 && !k.analysis.topFixKey)) return k.analysis.topFix
+      if (k.analysis?.topFix && !(k.analysis.version >= 2 && !k.analysis.topFixKey)) { const t = savedTopFix(k.analysis).title; if (t) return t }
     }
     return null
   })()

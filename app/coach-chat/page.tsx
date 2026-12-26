@@ -7,6 +7,7 @@ import AppShell from '@/components/AppShell'
 import ChatSidebar, { type Conversation } from '@/components/ChatSidebar'
 import { PAID_PLANS } from '@/lib/plans'
 import { kickerStats, coachableGoal } from '@/lib/kicker'
+import { savedTopFix } from '@/lib/breakdown'
 
 type Message = { role: 'user' | 'assistant'; content: string }
 type View = 'chat' | 'recovery'
@@ -128,7 +129,7 @@ export default function CoachChat() {
         kicks.forEach((k: any) => { typeCounts[k.kick_type] = (typeCounts[k.kick_type] || 0) + 1 })
         const topKickType = Object.entries(typeCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || null
         const weakSet = new Set<string>()
-        ;(recentAnalyses || []).forEach((k: any) => { if (k.analysis?.topFix && !(k.analysis.version >= 2 && !k.analysis.topFixKey)) weakSet.add(k.analysis.topFix) })
+        ;(recentAnalyses || []).forEach((k: any) => { if (k.analysis?.topFix && !(k.analysis.version >= 2 && !k.analysis.topFixKey)) { const t = savedTopFix(k.analysis).title; if (t) weakSet.add(t) } })
         setUserContext({
           name: prof?.name,
           goal_improve: coachableGoal(prof?.goal_improve),

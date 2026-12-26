@@ -41,15 +41,15 @@ export const KNOWLEDGE_QUESTIONS: KnowledgeQuestion[] = [
     options: ['A tall body', 'A forward lean', 'Lighter steps', 'A smaller backswing'], answer: 1,
     explanation: 'Pulling keeps the body tall while you step; pushing goes with a forward lean.' },
   { id: 'pulling-steps', check: 'firstStep', question: 'What should get you to the ball?',
-    options: ['Your forward lean', 'Short, quick steps, then pushing into longer ones', 'Long, pulling steps with a tall body', 'A big jump at the end'], answer: 2,
-    explanation: 'Pushing tends to start with short, choppy steps. Stay tall and pull with longer steps the whole way.' },
+    options: ['Your forward lean', 'Pushing off each step', 'Pulling steps with a tall body', 'A big jump at the end'], answer: 2,
+    explanation: 'Stay tall and pull from the stance to the ball. Step length takes care of itself when you stay tall.' },
   { id: 'waist-every-phase', check: 'firstStep', question: 'Bending at the waist is…',
     options: ['Fine in the stance only', 'Fine on the first step only', 'A mistake in every phase', 'Needed to reach the ball'], answer: 2,
     explanation: 'Any fold at the waist breaks the tall body, in every phase of the kick.' },
 
   // ── The touch step
   { id: 'touch-step-what', check: 'touchStep', question: 'In Pro Form, what is the "touch step"?',
-    options: ['Every step of the approach', 'The last step before the plant: for a right-footer, the right-foot step you come off of into the left plant foot', 'The first step out of the stance', 'The plant step itself'], answer: 1,
+    options: ['A hard drive step into the plant', 'The last step before the plant: for a right-footer, the right-foot step you come off of into the left plant foot', 'The first step out of the stance', 'The plant step itself'], answer: 1,
     explanation: 'It literally is a touch step: touch on, touch off.' },
   { id: 'touch-not-drive', check: 'touchStep', question: 'Many coaches call that last step the "drive step" or "power step". Why does Pro Form call it a touch step?',
     options: ["Because it's the slowest step", 'Because you touch on and off it lightly instead of pushing or driving off it', 'Because your hand touches the ground', "Because it's the shortest step"], answer: 1,

@@ -12,7 +12,7 @@ import { toggleFavoriteIn, showToast } from '@/lib/favorites'
 import { backfillKickThumbnails } from '@/lib/thumbnail'
 import { BADGE_DEFS, TOTAL_BADGE_COUNT, computeEarnedBadgeIds, getStoredBadgeIds, storeEarnedBadgeIds, type BadgeDef } from '@/lib/badges'
 import { PAID_PLANS } from '@/lib/plans'
-import { analysisVersion, breakdownDefs, breakdownItems, isBreakdownAnalysis } from '@/lib/breakdown'
+import { analysisVersion, breakdownDefs, breakdownItems, isBreakdownAnalysis, savedTopFix } from '@/lib/breakdown'
 import { AttributeChips, AttributeCards, UnlockTips } from '@/components/AttributeBreakdown'
 
 function RatingPill({ rating, label }: { rating: string; label?: string }) {
@@ -471,12 +471,12 @@ function Kicks() {
             )}
 
             {/* AI Feedback */}
-            {selectedKick.analysis?.topFix && (
+            {savedTopFix(selectedKick.analysis).title && (
               <>
                 <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5, padding: '20px 20px 12px' }}>AI Feedback</div>
                 <div style={{ margin: '0 20px', borderRadius: 'var(--r-lg)', border: '1px solid rgba(239,68,68,0.2)', background: 'rgba(239,68,68,0.04)', padding: '20px', marginBottom: 12 }}>
-                  <div style={{ fontSize: 12, color: '#F87171', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 2, marginBottom: 8 }}>{selectedKick.analysis.topFix}{isBreakdownAnalysis(selectedKick.analysis) && !selectedKick.analysis.topFixKey ? '' : ' — fix this first'}</div>
-                  <p style={{ fontSize: 15, color: 'var(--text-secondary)', lineHeight: 1.7, margin: 0 }}>{selectedKick.analysis.topFixDetail}</p>
+                  <div style={{ fontSize: 12, color: '#F87171', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 2, marginBottom: 8 }}>{savedTopFix(selectedKick.analysis).title}{isBreakdownAnalysis(selectedKick.analysis) && !selectedKick.analysis.topFixKey ? '' : ' — fix this first'}</div>
+                  <p style={{ fontSize: 15, color: 'var(--text-secondary)', lineHeight: 1.7, margin: 0 }}>{savedTopFix(selectedKick.analysis).detail}</p>
                 </div>
               </>
             )}

@@ -51,7 +51,7 @@ export const CHECKPOINT_INFO: Record<CurrentCheckKey, CheckpointInfo> = {
     photos: ['02_first_step_side_wide', '02_first_step_back'],
   },
   touchStep: {
-    what: 'The touch step is the last step before the plant. It has landed and the trailing leg is extended long behind. Touch on, touch off; never push or drive off it.',
+    what: 'A touch step is a light, quiet step: touch on, touch off, never push or drive off it. Every approach step is a touch step; this checkpoint looks at the last one, right before the plant, once it has landed and the trailing leg is extended long behind.',
     why: null, // PLACEHOLDER: Coach Mike to supply why the tall body off the touch step matters.
     lookFor: 'The torso stays tall and vertical, with no bend at the waist or chest. The legs are free.',
     faults: [
