@@ -44,6 +44,8 @@ const PHASES = MOMENTS
 const PHASE_DESCRIPTIONS: Record<string, string> = MOMENT_DESCRIPTIONS
 const N_PHASES = PHASES.length
 const TEE_KEY = 'ks-tee-height'
+/** Tee heights offered, in inches (0 = no tee). 3-in. tees aren't used anymore. */
+const TEE_HEIGHTS = [0, 1, 2]
 const CONTACT_IDX = PHASES.indexOf('Contact')
 
 type PhaseCapture = {
@@ -251,7 +253,8 @@ export default function Analyze() {
       const { data: body, error: bodyErr } = await sb.from('profiles').select('leg_length_in, kicking_foot').eq('id', uid).maybeSingle()
       setBodyInputs(bodyErr ? { leg: null, foot: null } : { leg: body?.leg_length_in ?? null, foot: body?.kicking_foot ?? null })
     })
-    try { const t = localStorage.getItem(TEE_KEY); if (t !== null && t !== '') setTeeHeight(Number(t)) } catch {}
+    // 3-in. tees are no longer offered: a remembered 3 in. (or more) becomes 2 in.
+    try { const t = localStorage.getItem(TEE_KEY); if (t !== null && t !== '' && Number.isFinite(Number(t))) setTeeHeight(Math.min(2, Math.max(0, Number(t)))) } catch {}
     return () => { stopCamera() }
   }, [])
 
@@ -1122,8 +1125,8 @@ export default function Analyze() {
             <div style={{ padding: '16px 20px 4px' }}>
               <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5 }}>Tee height</div>
               <div style={{ fontSize: 12, color: 'var(--text-tertiary)', margin: '4px 0 10px', lineHeight: 1.5 }}>Your plant foot depth target moves back 1 inch for every inch of tee.</div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
-                {[0, 1, 2, 3].map(h => {
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
+                {TEE_HEIGHTS.map(h => {
                   const on = teeHeight === h
                   return (
                     <button key={h} type="button" aria-pressed={on} onClick={() => setTeeHeight(h)}

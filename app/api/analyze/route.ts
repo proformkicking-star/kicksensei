@@ -118,7 +118,8 @@ function skipFromBody(pose: any, inputs: CheckInputs): SkipMeasure {
 
 const cleanTeeHeight = (v: unknown): number | null => {
   const n = Number(v)
-  return v !== null && v !== undefined && v !== '' && Number.isFinite(n) && n >= 0 && n <= 4 ? n : null
+  if (v === null || v === undefined || v === '' || !Number.isFinite(n) || n < 0 || n > 4) return null
+  return Math.min(n, 2) // the app offers no tee, 1 in. or 2 in.; an older page sending 3 in. is treated as 2 in.
 }
 
 // ─── Scoring ──────────────────────────────────────────────────────────────────
