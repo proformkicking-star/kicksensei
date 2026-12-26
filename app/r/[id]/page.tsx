@@ -61,6 +61,9 @@ export default function PublicRecruitingCard() {
   const [copied, setCopied] = useState(false)
   const [clipIdx, setClipIdx] = useState(0)
   const reloaded = useRef(false)
+  // ?preview=1 comes from the athlete's own "See what coaches see" button.
+  const [preview, setPreview] = useState(false)
+  useEffect(() => { setPreview(new URLSearchParams(window.location.search).get('preview') === '1') }, [])
 
   const load = useCallback(() => {
     if (!id) return
@@ -118,6 +121,12 @@ export default function PublicRecruitingCard() {
       <HeroBackground />
       <style>{`@keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }`}</style>
 
+      {preview && (
+        <div style={{ position: 'sticky', top: 0, zIndex: 5, background: 'var(--primary-subtle)', borderBottom: '1px solid var(--primary-border)', padding: '10px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, fontSize: 13, backdropFilter: 'blur(8px)' }}>
+          <span style={{ color: 'var(--text)' }}>This is what coaches see.</span>
+          <a href="/recruiting-profile" style={{ color: 'var(--primary-alt)', fontWeight: 700, textDecoration: 'none', whiteSpace: 'nowrap' }}>← Back to edit</a>
+        </div>
+      )}
       <div style={{ padding: '20px 24px 16px', borderBottom: '1px solid rgba(255,255,255,0.07)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <a href="/" style={{ textDecoration: 'none' }}><Logo href={null} size={22} /></a>
         <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2, background: 'rgba(212,160,23,0.1)', border: '1px solid rgba(212,160,23,0.2)', borderRadius: 999, padding: '3px 10px' }}>

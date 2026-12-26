@@ -32,7 +32,7 @@ function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boolean) =
   return (
     <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)}
       style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: on ? 'var(--primary-alt)' : 'var(--text-tertiary)', fontSize: 12, fontWeight: 700, fontFamily: 'inherit', flexShrink: 0 }}>
-      {on ? 'Shown' : 'Hidden'}
+      {on ? 'Shown to coaches' : 'Hidden from coaches'}
       <span style={{ width: 38, height: 22, borderRadius: 11, background: on ? 'var(--primary)' : 'var(--surface-3)', position: 'relative', transition: 'background 0.2s' }}>
         <span style={{ position: 'absolute', top: 2, left: on ? 18 : 2, width: 18, height: 18, borderRadius: '50%', background: '#fff', transition: 'left 0.2s' }} />
       </span>
@@ -55,6 +55,8 @@ export default function RecruitingProfile() {
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
   const [showAll, setShowAll] = useState(false)
+  /** The form as last saved, to tell when there are unsaved changes. */
+  const [savedForm, setSavedForm] = useState<Form | null>(null)
 
   useEffect(() => {
     sb.auth.getSession().then(async ({ data }) => {
@@ -70,33 +72,53 @@ export default function RecruitingProfile() {
       setProfile(prof)
       setKicks(ks || [])
       const h = typeof prof.height_in === 'number' ? prof.height_in : null
-      setForm({
+      const loaded: Form = {
         grad_year: prof.grad_year ? String(prof.grad_year) : '', school: prof.school || '', state: prof.state || '',
         height_ft: h ? String(Math.floor(h / 12)) : '', height_in: h ? String(h % 12) : '', weight_lb: prof.weight_lb ? String(prof.weight_lb) : '',
         contact_email: prof.contact_email || '', contact_phone: prof.contact_phone || '', hudl_url: prof.hudl_url || '', x_handle: prof.x_handle || '',
-      })
+      }
+      setForm(loaded)
+      setSavedForm(loaded)
       setShow(prof.recruiting_show && typeof prof.recruiting_show === 'object' ? prof.recruiting_show : {})
     })
   }, [])
 
   const set = (k: keyof Form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm(f => ({ ...f, [k]: e.target.value }))
-  const toggle = (k: RecruitingField) => (v: boolean) => setShow(s => ({ ...s, [k]: v }))
+  const dirty = !!savedForm && JSON.stringify(form) !== JSON.stringify(savedForm)
 
-  async function saveDetails() {
-    if (!userId || saving) return
+  // A switch saves straight away (only which details are shown; typed values need Save Details).
+  const toggle = (k: RecruitingField) => async (v: boolean) => {
+    if (!userId) return
+    const prev = show
+    const next = { ...show, [k]: v }
+    setShow(next)
+    const { data, error } = await sb.from('profiles').update({ recruiting_show: next }).eq('id', userId).select('id')
+    if (error || !Array.isArray(data) || data.length !== 1) {
+      console.error('[recruiting-profile] switch save failed:', error?.message)
+      setShow(prev)
+      setFormError("Couldn't save that switch. Check your connection and try again.")
+      return
+    }
+    setFormError(null)
+    setProfile((p: any) => ({ ...p, recruiting_show: next }))
+  }
+
+  /** Saves the typed details. true when saved (or nothing needed saving). */
+  async function saveDetails(): Promise<boolean> {
+    if (!userId || saving) return false
     setFormError(null)
     const num = (s: string) => (s.trim() === '' ? null : Number(s))
     const grad = num(form.grad_year), ft = num(form.height_ft), inch = num(form.height_in), wt = num(form.weight_lb)
     const year = new Date().getFullYear()
-    if (grad !== null && (!Number.isInteger(grad) || grad < year - 6 || grad > year + 8)) return setFormError('Enter a grad year like 2028.')
-    if ((ft !== null || inch !== null) && (ft === null || ft < 4 || ft > 7 || (inch ?? 0) < 0 || (inch ?? 0) > 11)) return setFormError('Enter height in feet (4–7) and inches (0–11).')
-    if (wt !== null && (!Number.isInteger(wt) || wt < 80 || wt > 400)) return setFormError('Enter weight in pounds, like 175.')
+    if (grad !== null && (!Number.isInteger(grad) || grad < year - 6 || grad > year + 8)) { setFormError('Enter a grad year like 2028.'); return false }
+    if ((ft !== null || inch !== null) && (ft === null || ft < 4 || ft > 7 || (inch ?? 0) < 0 || (inch ?? 0) > 11)) { setFormError('Enter height in feet (4–7) and inches (0–11).'); return false }
+    if (wt !== null && (!Number.isInteger(wt) || wt < 80 || wt > 400)) { setFormError('Enter weight in pounds, like 175.'); return false }
     const email = form.contact_email.trim()
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setFormError('That email address doesn\'t look right.')
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setFormError('That email address doesn\'t look right.'); return false }
     const hudl = form.hudl_url.trim()
-    if (hudl && !cleanHudl(hudl)) return setFormError('The Hudl link must start with https://www.hudl.com/')
+    if (hudl && !cleanHudl(hudl)) { setFormError('The Hudl link must start with https://www.hudl.com/'); return false }
     const x = form.x_handle.trim()
-    if (x && !cleanXHandle(x)) return setFormError('Enter your X handle, like @yourname.')
+    if (x && !cleanXHandle(x)) { setFormError('Enter your X handle, like @yourname.'); return false }
     setSaving(true)
     const update = {
       grad_year: grad, school: form.school.trim() || null, state: form.state.trim() || null,
@@ -107,9 +129,25 @@ export default function RecruitingProfile() {
     }
     const { data, error } = await sb.from('profiles').update(update).eq('id', userId).select('id')
     setSaving(false)
-    if (error || !Array.isArray(data) || data.length !== 1) { console.error('[recruiting-profile] save failed:', error?.message); showToast("Couldn't save, try again"); return }
+    if (error || !Array.isArray(data) || data.length !== 1) {
+      console.error('[recruiting-profile] save failed:', error?.message)
+      setFormError("Couldn't save. Check your connection and try again.")
+      return false
+    }
     setProfile((p: any) => ({ ...p, ...update }))
+    setSavedForm(form)
     showToast('Saved')
+    return true
+  }
+
+  /** "See what coaches see": saves any unsaved typing first, then opens the coach page. */
+  async function seeAsCoach() {
+    if (!userId) return
+    if (dirty && !(await saveDetails())) {
+      document.getElementById('details-for-coaches')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      return
+    }
+    router.push(`/r/${userId}?preview=1`)
   }
 
   async function copyLink() {
@@ -153,6 +191,19 @@ export default function RecruitingProfile() {
   const move = (i: number, d: -1 | 1) => { const ids = [...chosenIds]; [ids[i], ids[i + d]] = [ids[i + d], ids[i]]; reorder(ids) }
   const url = typeof window !== 'undefined' && userId ? `${window.location.origin}/r/${userId}` : ''
 
+  // What the coach page shows right now (saved values only), in page order.
+  const saved = (k: RecruitingField): boolean => {
+    const p = profile ?? {}
+    const has: Record<RecruitingField, unknown> = {
+      photo: p.avatar_url, grad_year: p.grad_year, school: p.school, state: p.state, height: p.height_in, weight: p.weight_lb,
+      kicking_foot: p.kicking_foot, contact_email: p.contact_email, contact_phone: p.contact_phone, hudl: cleanHudl(p.hudl_url), x: cleanXHandle(p.x_handle),
+    }
+    return shows(show, k) && !!has[k]
+  }
+  const LABELS: Record<RecruitingField, string> = { photo: 'Photo', grad_year: 'Grad year', school: 'School', state: 'State', height: 'Height', weight: 'Weight', kicking_foot: 'Kicking foot', contact_email: 'Contact email', contact_phone: 'Contact phone', hudl: 'Hudl link', x: 'X (Twitter)' }
+  const coachSees = ['Name', 'Position', ...(Object.keys(LABELS) as RecruitingField[]).filter(saved).map(k => LABELS[k])]
+  const onButEmpty = (Object.keys(LABELS) as RecruitingField[]).filter(k => shows(show, k) && !saved(k)).map(k => LABELS[k])
+
   const field = (label: string, key: keyof Form, opts: { showKey?: RecruitingField; type?: string; placeholder?: string; inputMode?: React.HTMLAttributes<HTMLInputElement>['inputMode'] } = {}) => (
     <div style={{ padding: '12px 0', borderTop: '1px solid var(--border)' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 6 }}>
@@ -187,7 +238,7 @@ export default function RecruitingProfile() {
                   <div style={{ fontSize: 13, color: 'var(--text-secondary)', wordBreak: 'break-all', marginBottom: 12 }}>{url}</div>
                   <div style={{ display: 'flex', gap: 8 }}>
                     <button onClick={copyLink} className="btn-primary" style={{ flex: 1, fontSize: 14 }}>{copied ? 'Link Copied!' : 'Copy Link'}</button>
-                    <a href={url} target="_blank" rel="noopener noreferrer" style={{ ...SMALL_BTN, flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none', fontSize: 14 }}>See what coaches see</a>
+                    <button onClick={seeAsCoach} style={{ ...SMALL_BTN, flex: 1, fontSize: 14 }}>See what coaches see</button>
                   </div>
                 </>
               ) : (
@@ -257,7 +308,18 @@ export default function RecruitingProfile() {
           </Section>
 
           {/* Details */}
-          <Section title="Details for coaches" line="Your name and position are always shown. Everything else stays hidden until you switch it on.">
+          <div id="details-for-coaches" style={{ scrollMarginTop: 80 }} />
+          <Section title="Details for coaches" line="Everything starts hidden from coaches. Flip a detail's switch to Shown to coaches: switches save straight away. Typed details save when you tap Save Details.">
+            <Card style={{ padding: '14px 16px', marginBottom: 10, border: '1px solid var(--primary-border)' }}>
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--primary-alt)', textTransform: 'uppercase', letterSpacing: 2, marginBottom: 6 }}>Coaches will see</div>
+              <div style={{ fontSize: 15, color: 'var(--text)', lineHeight: 1.5 }}>{coachSees.join(' · ')}</div>
+              {onButEmpty.length > 0 && (
+                <div style={{ fontSize: 13, color: 'var(--gold)', marginTop: 6, lineHeight: 1.45 }}>
+                  Switched on but not saved yet{dirty ? '' : ' or empty'}: {onButEmpty.join(', ')}.{dirty ? ' Tap Save Details.' : ''}
+                </div>
+              )}
+              <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 6 }}>Plus your highlight videos and ProForm scores.</div>
+            </Card>
             <Card style={{ padding: '4px 16px 16px' }}>
               <div style={{ fontSize: 13, color: 'var(--gold)', lineHeight: 1.5, padding: '12px 0' }}>Under 18? Ask a parent before showing your contact info, school or photo.</div>
               {toggleOnly('Photo', 'photo', profile?.avatar_url ? 'Your profile photo' : 'Add a photo in Profile first')}
@@ -281,6 +343,7 @@ export default function RecruitingProfile() {
               {field('Hudl link', 'hudl_url', { showKey: 'hudl', type: 'url', placeholder: 'https://www.hudl.com/profile/...' })}
               {field('X (Twitter)', 'x_handle', { showKey: 'x', placeholder: '@yourname' })}
               {formError && <div role="alert" style={{ fontSize: 13, color: '#F87171', margin: '4px 0 10px' }}>{formError}</div>}
+              {dirty && !formError && <div style={{ fontSize: 13, color: 'var(--gold)', margin: '4px 0 6px' }}>You have unsaved changes.</div>}
               <button onClick={saveDetails} disabled={saving} className="btn-primary" style={{ marginTop: 8 }}>{saving ? 'Saving...' : 'Save Details'}</button>
             </Card>
           </Section>
