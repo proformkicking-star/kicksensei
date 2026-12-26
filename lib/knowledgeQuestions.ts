@@ -153,7 +153,7 @@ export const KNOWLEDGE_QUESTIONS: KnowledgeQuestion[] = [
   { id: 'cut-off-brain', check: 'highLeg', question: 'You stay tall and balanced but swing across your body (to the left, for a right-footer). Why does your follow-through get cut off?',
     options: ['The ball is too heavy', "Your brain stops the leg so you don't twist and fall over", 'Your plant foot slips', "It doesn't; it goes higher"], answer: 1,
     explanation: 'A high leg swinging sideways while your body moves forward would twist you off balance, so your brain cuts it short.' },
-  { id: 'one-oclock', check: 'highLeg', question: "For a right-footed kicker, where should the swing aim?",
+  { id: 'one-oclock', check: 'highLeg', question: "For a right-footed kicker, which way should the swing go?",
     options: ['Your left shoulder', '1 o\'clock', '9 o\'clock', 'The left upright'], answer: 1,
     explanation: 'If 12 o\'clock is your target, 1 o\'clock is where you should feel like you\'re swinging. (Left-footed: 11 o\'clock.) Never "finish to your shoulder".' },
   { id: 'head-down', check: 'highLeg', question: 'Why is a "head down" follow-through a problem?',
