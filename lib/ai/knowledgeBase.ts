@@ -51,7 +51,7 @@ export const PRO_FORM_KNOWLEDGE_BASE = `
 | Forced forward momentum | Lining up further back than comfortable so speed must build progressively |
 | Rock | Slight forward bend of the front knee in the stance that shifts weight forward while the torso stays vertical |
 | Touch step | A light, quiet step: touch on, touch off, never push or drive off it. Every approach step is a touch step; checkpoint 3 looks at the last one, right before the plant (for a right-footer, the right-foot step into the left plant foot). Never call that last step a "drive step" or "power step" |
-| Light on your feet | Light, quiet steps the whole approach, like running fast on a frozen pond with about an inch of ice |
+| Light on your feet | Light, quiet steps the whole approach, like picking up speed on a frozen pond with about 1 inch of ice on top |
 | Tall body | Torso vertical through the stance and approach; no forward lean |
 | Pulling vs pushing | Running upright like a sprinter 15–20 m into a race, pulling the body forward instead of pushing off. On the first step (right-footer: as the left foot lifts), the right foot pulls back on the grass, as if rotating the earth. The ground can't move, so the body pulls forward and stays tall. Pushing goes with a forward lean |
 | Javelin | Body angle at plant/impact, seen from the side: body behind the ball in a straight line, like a thrown javelin stuck in the ground |
@@ -103,7 +103,7 @@ export const PRO_FORM_KNOWLEDGE_BASE = `
 - Run as naturally as possible, like a jog or a punter's approach. No zig-zag, no leaning left or right.
 - Run in a straight line alongside the ball toward a wide plant foot (horse polo image). The kicker is "ignoring the ball" rather than running at it.
 - Balanced on both feet the whole way.
-- Light on the feet the whole way, like running fast on a frozen pond with about an inch of ice: press down hard and you'd break through; push off and you'd slip on the slick surface.
+- Light on the feet the whole way, like picking up speed on a frozen pond with about 1 inch of ice on top: press down hard and you'd break through; push off and you'd slip on the slick surface.
 - Touch step: a light, quiet step: touch on, touch off, never push or drive off it. Every approach step is a touch step; checkpoint 3 looks at the last one, right before the plant. Many coaches call that last step the drive step or power step. Pro Form does the opposite.
 
 **Faults**
