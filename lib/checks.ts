@@ -223,5 +223,14 @@ export function lateralBand(gapIn: number, legLengthIn: number): LateralBand {
 export function depthTarget(teeHeightIn: number | null): string {
   if (teeHeightIn === null) return 'heel even with the seam of the ball (the target moves back 1 in. per inch of tee height, which was not given)'
   if (teeHeightIn <= 0) return 'heel even with the seam of the ball (no tee)'
-  return `heel ${teeHeightIn} in. behind the seam of the ball (${teeHeightIn}-in. tee)`
+  const h = teeInches(teeHeightIn)
+  return `heel ${h} in. behind the seam of the ball (${h}-in. tee)`
+}
+
+/** Tee height for display: 0.5 -> "½", 1 -> "1", 1.5 -> "1½". */
+export function teeInches(teeHeightIn: number): string {
+  const whole = Math.floor(teeHeightIn)
+  const half = Math.abs(teeHeightIn - whole - 0.5) < 0.01
+  if (half) return whole ? `${whole}½` : '½'
+  return String(Math.round(teeHeightIn * 100) / 100)
 }

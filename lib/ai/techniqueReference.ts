@@ -95,6 +95,7 @@ What Mike's lines show
 Correct: at contact, the plant foot's heel is even with the seam of the ball. That puts the plant foot forward, with the foot extending ahead of the ball. Per Mike, a forward plant foot is intentional and not an error; it ties directly into the javelin (#7).
 Tee height adjustment (high school and younger): the heel moves back from the seam by 1 inch for every inch of tee height.
     •    Ball on the ground (no tee): heel even with the seam
+    •    ½-inch tee: heel ½ inch behind the seam
     •    1-inch tee: heel 1 inch behind the seam
     •    2-inch tee: heel 2 inches behind the seam
     •    The app asks for tee height before the analysis and passes the adjusted target to the AI. If no tee height was given and the athlete is using a tee, say the depth target depends on tee height.

@@ -13,7 +13,7 @@ import AppShell from '@/components/AppShell'
 import GoalpostOVR from '@/components/GoalpostOVR'
 import { getTier, formScoreColor } from '@/lib/kicker'
 import { PAID_PLANS } from '@/lib/plans'
-import { MOMENTS, MOMENT_DESCRIPTIONS, VIEWS, VIEW_LABEL, type View } from '@/lib/checks'
+import { MOMENTS, MOMENT_DESCRIPTIONS, VIEWS, VIEW_LABEL, teeInches, type View } from '@/lib/checks'
 import { isBreakdownAnalysis, type BreakdownAnalysis } from '@/lib/breakdown'
 import { insertKick } from '@/lib/kickRow'
 import { detectKickerPose, poseLoadState, preloadPose, subscribePoseLoad, type PoseLoadState, type PoseResult } from '@/lib/poseClient'
@@ -45,7 +45,7 @@ const PHASE_DESCRIPTIONS: Record<string, string> = MOMENT_DESCRIPTIONS
 const N_PHASES = PHASES.length
 const TEE_KEY = 'ks-tee-height'
 /** Tee heights offered, in inches (0 = no tee). 3-in. tees aren't used anymore. */
-const TEE_HEIGHTS = [0, 1, 2]
+const TEE_HEIGHTS = [0, 0.5, 1, 2]
 const CONTACT_IDX = PHASES.indexOf('Contact')
 
 type PhaseCapture = {
@@ -1125,13 +1125,13 @@ export default function Analyze() {
             <div style={{ padding: '16px 20px 4px' }}>
               <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5 }}>Tee height</div>
               <div style={{ fontSize: 12, color: 'var(--text-tertiary)', margin: '4px 0 10px', lineHeight: 1.5 }}>Your plant foot depth target moves back 1 inch for every inch of tee.</div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
                 {TEE_HEIGHTS.map(h => {
                   const on = teeHeight === h
                   return (
                     <button key={h} type="button" aria-pressed={on} onClick={() => setTeeHeight(h)}
                       style={{ padding: '12px 4px', borderRadius: 12, border: `2px solid ${on ? '#1BA5A8' : 'var(--border)'}`, background: on ? 'rgba(27,165,168,0.1)' : 'var(--surface-1)', color: on ? '#1BA5A8' : 'var(--text-secondary)', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'var(--font-body)' }}>
-                      {h === 0 ? 'No tee' : `${h} in`}
+                      {h === 0 ? 'No tee' : `${teeInches(h)} in`}
                     </button>
                   )
                 })}
