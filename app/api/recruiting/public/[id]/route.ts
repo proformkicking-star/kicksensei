@@ -61,6 +61,8 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
         showTextStart: typeof rs === 'string' ? rs.slice(0, 40) : null,
         filled: Object.fromEntries(['avatar_url', 'grad_year', 'school', 'state', 'height_in', 'weight_lb', 'kicking_foot', 'contact_email', 'contact_phone', 'hudl_url', 'x_handle'].map(k => [k, (profile as any)[k] !== null && (profile as any)[k] !== undefined])),
         returnedColumns: Object.keys(profile),
+        databaseProject: (process.env.NEXT_PUBLIC_SUPABASE_URL || '').replace(/^https?:\/\//, '').split('.')[0],
+        rowTimes: await admin.from('profiles').select('*').eq('id', id).maybeSingle().then(({ data }) => data ? Object.fromEntries(Object.entries(data).filter(([k]) => /(_at|_date)$/.test(k) && !/plan_reset|trial/.test(k))) : null),
       }, { headers: NO_STORE })
     }
 
