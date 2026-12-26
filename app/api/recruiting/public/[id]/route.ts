@@ -52,6 +52,18 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
       videos.push({ url: signed.signedUrl, kickType: k.kick_type ?? 'Field goal', score: k.score ?? null, date: k.created_at ?? '', angle: cameraAngle(k.analysis), main: videos.length === 0 })
     }
 
+    // TEMPORARY DIAGNOSTIC (preview only, removed after): types and yes/no only, no values.
+    if (process.env.VERCEL_ENV === 'preview' && _req.nextUrl.searchParams.get('diag') === '1') {
+      const rs: any = profile.recruiting_show
+      return NextResponse.json({
+        showType: rs === null ? 'null' : Array.isArray(rs) ? 'array' : typeof rs,
+        showKeysTrue: rs && typeof rs === 'object' ? Object.keys(rs).filter(k => rs[k] === true) : null,
+        showTextStart: typeof rs === 'string' ? rs.slice(0, 40) : null,
+        filled: Object.fromEntries(['avatar_url', 'grad_year', 'school', 'state', 'height_in', 'weight_lb', 'kicking_foot', 'contact_email', 'contact_phone', 'hudl_url', 'x_handle'].map(k => [k, (profile as any)[k] !== null && (profile as any)[k] !== undefined])),
+        returnedColumns: Object.keys(profile),
+      }, { headers: NO_STORE })
+    }
+
     // Basics: name and position always; everything else only if the athlete turned it on.
     const show = profile.recruiting_show
     const basics: Record<string, string> = {}
