@@ -101,7 +101,7 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
       position: 'Kicker',
       basics,
       videos,
-      scores: { ovr, tier: getTier(ovr), technique: attrs.technique, knowledge: attrs.knowledge, application: attrs.application },
+      scores: { ovr, tier: getTier(ovr, scoredKicks(kicks).length > 0), technique: attrs.technique, knowledge: attrs.knowledge, application: attrs.application },
       improvement: timeline.length >= 2 ? { points: timeline.slice(-12), first: timeline[0], latest: timeline[timeline.length - 1] } : null,
       strongest,
       focus,

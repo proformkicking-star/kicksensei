@@ -2,14 +2,13 @@
 import Glyph from '@/components/ui/Glyph'
 import { useState } from 'react'
 import { BADGE_DEFS, badgeColors } from '@/lib/badges'
-import { TITLE_DEFS, BANNER_DEFS, TITLE_GLYPH } from '@/lib/customization'
+import { BANNER_DEFS } from '@/lib/customization'
 import BadgeIcon from './BadgeIcon'
 import Nav from './Nav'
 
 interface Props {
   earnedBadgeIds: string[]
   earnedBannerIds: string[]
-  earnedTitleIds: string[]
   currentBadgeId: string | null
   currentBanner: string | null
   currentTitle: string | null
@@ -17,7 +16,7 @@ interface Props {
   onBack: () => void
 }
 
-type Tab = 'badges' | 'banners' | 'titles'
+type Tab = 'badges' | 'banners'
 
 function ChevronLeft() {
   return (
@@ -64,7 +63,7 @@ function BannerPreview({ id }: { id: string }) {
 }
 
 export default function CustomizeProfile({
-  earnedBadgeIds, earnedBannerIds, earnedTitleIds,
+  earnedBadgeIds, earnedBannerIds,
   currentBadgeId, currentBanner, currentTitle,
   onSave, onBack,
 }: Props) {
@@ -75,8 +74,8 @@ export default function CustomizeProfile({
   // A retired banner or title (e.g. Transcendent, Top 3) starts as Default / no title.
   const [selectedBanner, setSelectedBanner] = useState<string | null>(
     currentBanner && BANNER_DEFS.some(b => b.id === currentBanner) ? currentBanner : 'default')
-  const [selectedTitle, setSelectedTitle] = useState<string | null>(
-    currentTitle && TITLE_DEFS.some(t => t.id === currentTitle) ? currentTitle : null)
+  // Titles are retired (development levels replaced them): a saved title is passed back unchanged.
+  const selectedTitle = currentTitle
   const [saving, setSaving] = useState(false)
 
   async function handleSave() {
@@ -85,7 +84,7 @@ export default function CustomizeProfile({
     setSaving(false)
   }
 
-  const TABS: Tab[] = ['badges', 'banners', 'titles']
+  const TABS: Tab[] = ['badges', 'banners']
 
   return (
     <div className="app">
@@ -209,63 +208,6 @@ export default function CustomizeProfile({
                         </div>
                       )}
                     </div>
-                  </div>
-                )
-              })}
-            </div>
-          </>
-        )}
-
-        {/* ── TITLES ─────────────────────────────────────────── */}
-        {tab === 'titles' && (
-          <>
-            <div style={{ padding: '14px 20px 12px', fontSize: 13, color: 'var(--text-tertiary)', lineHeight: 1.5 }}>
-              Choose the title that displays under your name on your profile.
-            </div>
-            {selectedTitle && (
-              <div style={{ padding: '0 20px 12px' }}>
-                <button onClick={() => setSelectedTitle(null)} style={{ fontSize: 12, color: 'var(--text-tertiary)', background: 'var(--surface-2)', border: '1px solid var(--border-strong)', borderRadius: 8, padding: '5px 14px', cursor: 'pointer' }}>
-                  Clear selection
-                </button>
-              </div>
-            )}
-            <div style={{ padding: '0 20px 24px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {TITLE_DEFS.map(title => {
-                const isEarned = earnedTitleIds.includes(title.id)
-                const isSelected = selectedTitle === title.id
-                return (
-                  <div
-                    key={title.id}
-                    onClick={() => isEarned && setSelectedTitle(isSelected ? null : title.id)}
-                    style={{
-                      display: 'flex', alignItems: 'center', gap: 14, padding: '13px 14px',
-                      borderRadius: 12,
-                      background: isSelected ? `${title.color}0c` : 'var(--surface-1)',
-                      border: isSelected ? `1.5px solid ${title.color}40` : '1px solid var(--border)',
-                      boxShadow: isSelected ? `0 0 12px ${title.color}18` : 'none',
-                      cursor: isEarned ? 'pointer' : 'default',
-                      opacity: isEarned ? 1 : 0.32,
-                      transition: 'all 0.2s',
-                    }}
-                  >
-                    <div style={{ width: 38, height: 38, borderRadius: 10, background: `${title.color}18`, border: `1px solid ${title.color}30`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, color: title.color }}>
-                      <Glyph name={TITLE_GLYPH[title.id] || 'medal'} size={19} />
-                    </div>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 14, fontWeight: 800, color: isEarned ? title.color : 'var(--text-tertiary)', letterSpacing: 0 }}>
-                        {title.label}
-                      </div>
-                      <div style={{ fontSize: 11, color: isEarned ? 'var(--text-tertiary)' : '#F87171', marginTop: 2 }}>
-                        {isEarned ? 'Earned' : <><Glyph name="lock" size={11} style={{ verticalAlign: -1, marginRight: 4 }} />{title.description}</>}
-                      </div>
-                    </div>
-                    {isSelected ? (
-                      <div style={{ width: 22, height: 22, borderRadius: '50%', background: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                        <CheckIcon />
-                      </div>
-                    ) : !isEarned ? (
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-tertiary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                    ) : null}
                   </div>
                 )
               })}

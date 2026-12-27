@@ -27,13 +27,20 @@ export function calcOVR(allKicks: any[]) {
   return Math.min(97, Math.round(avgScore))
 }
 
-export function getTier(ovr: number) {
-  if (ovr >= 90) return 'Legend'
-  if (ovr >= 85) return 'Elite+'
-  if (ovr >= 80) return 'Elite'
-  if (ovr >= 75) return 'Starter'
-  if (ovr >= 65) return 'Developing'
-  return 'Prospect'
+/**
+ * Development level from the ProForm Rating (approved 2026-12-27): Foundation (below 60),
+ * Developing (60-69), Proficient (70-79), Advanced (80-89), Elite (90+). A personal development
+ * stage, never a ranking against other athletes. No scored kick yet = Foundation.
+ */
+export const LEVELS = ['Foundation', 'Developing', 'Proficient', 'Advanced', 'Elite'] as const
+export type Level = (typeof LEVELS)[number]
+export function getTier(ovr: number, hasScoredKick = true): Level {
+  if (!hasScoredKick) return 'Foundation'
+  if (ovr >= 90) return 'Elite'
+  if (ovr >= 80) return 'Advanced'
+  if (ovr >= 70) return 'Proficient'
+  if (ovr >= 60) return 'Developing'
+  return 'Foundation'
 }
 
 // Kicker Attributes (Technique, Knowledge, Application) live in lib/attributeScores.ts.

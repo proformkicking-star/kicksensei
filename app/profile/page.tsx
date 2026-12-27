@@ -3,10 +3,10 @@ import { useEffect, useState, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import { SCHEMES, DEFAULT_SCHEME, normalizeScheme, applyScheme } from '@/lib/colorScheme'
-import { calcOVR, getTier, kickerStats } from '@/lib/kicker'
+import { calcOVR, getTier, kickerStats, scoredKicks } from '@/lib/kicker'
 import { TOTAL_BADGE_COUNT, badgeColors, computeEarnedBadgeIds } from '@/lib/badges'
 import BadgeShelf, { earnedActiveCount } from '@/components/BadgeShelf'
-import { computeEarnedBannerIds, computeEarnedTitleIds, getActiveBanner, loadCaptainFrame } from '@/lib/customization'
+import { computeEarnedBannerIds, getActiveBanner, loadCaptainFrame } from '@/lib/customization'
 import InviteCard from '@/components/InviteCard'
 import { isAdmin } from '@/lib/admin'
 import ProfileHeader from '@/components/ProfileHeader'
@@ -15,12 +15,12 @@ import type { ShareContent } from '@/lib/shareCard'
 import PlayerCard, { RatingLabel, cardFrame } from '@/components/PlayerCard'
 import { getKickerAttributes, loadKnowledgeAnswers } from '@/lib/attributeScores'
 import type { KnowledgeAnswer } from '@/lib/knowledgeQuestions'
-import { FeaturedBadgeDot, FeaturedTitleLabel } from '@/components/FeaturedItems'
+import { FeaturedBadgeDot } from '@/components/FeaturedItems'
 import CustomizeProfile from '@/components/CustomizeProfile'
 import { ChangePasswordSection } from '@/components/auth/EmailPasswordForm'
 import { AUTH_METHODS } from '@/lib/auth/config'
 import {
-  LegendParticles, LegendTag, EliteRotatingRings, EliteStatusBadge, EliteAuroraBanner,
+  LegendParticles, LegendTag, EliteRotatingRings, EliteAuroraBanner,
 } from '@/components/EliteEffects'
 import AppShell from '@/components/AppShell'
 import { SectionHeading } from '@/components/ui'
@@ -278,14 +278,13 @@ export default function Profile() {
 
   const stats = kickerStats(kicks)
   const ovr = stats.ovr
-  const tier = getTier(ovr)
+  const tier = getTier(ovr, scoredKicks(kicks).length > 0)
   // Knowledge badges wait for the answers to load (the count would jump otherwise).
   const earnedBadgeIds = computeEarnedBadgeIds(kicks, knowledgeAnswers)
   const earnedCount = earnedActiveCount(earnedBadgeIds)
 
   // Customization
   const earnedBannerIds = computeEarnedBannerIds({ ovr, captain })
-  const earnedTitleIds  = computeEarnedTitleIds({ ovr, kickCount: kicks.length, createdAt: user?.created_at })
   const activeBanner    = getActiveBanner(featuredBanner, earnedBannerIds)
   const displayName = profile?.name || user?.email?.split('@')[0] || 'Kicker'
   const initials = displayName.slice(0, 2).toUpperCase()
@@ -303,7 +302,6 @@ export default function Profile() {
       <CustomizeProfile
         earnedBadgeIds={earnedBadgeIds}
         earnedBannerIds={earnedBannerIds}
-        earnedTitleIds={earnedTitleIds}
         currentBadgeId={featuredBadgeId}
         currentBanner={featuredBanner ?? 'default'}
         currentTitle={featuredTitle}
@@ -540,9 +538,8 @@ export default function Profile() {
               ? <FeaturedBadgeDot badgeId={featuredBadgeId} />
               : undefined,
           }
-          const titleEl = featuredTitle && earnedTitleIds.includes(featuredTitle)
-            ? <FeaturedTitleLabel titleId={featuredTitle} />
-            : null
+          // Titles are retired: the development level shows under the name (a saved title is kept, not shown).
+          const titleEl = <div className="tier-badge" title="Your development level">{tier}</div>
 
           const card = (body: React.ReactNode) => (
             <div style={{ padding: '28px 20px 4px' }}>
@@ -556,7 +553,7 @@ export default function Profile() {
             <EliteAuroraBanner>
               <div style={{ padding: '4px 0 0' }}>
                 <ProfileHeader {...header} nameVariant="gold"
-                  label={titleEl ?? <EliteStatusBadge />}
+                  label={titleEl}
                   ring={
                     <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                       <EliteRotatingRings />
@@ -574,7 +571,7 @@ export default function Profile() {
           if (activeBanner === 'legend') return card(
             <div>
               <ProfileHeader {...header}
-                label={titleEl ?? <div className="tier-badge">{tier}</div>}
+                label={titleEl}
                 ring={<>
                   <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                     <LegendParticles />
@@ -592,7 +589,7 @@ export default function Profile() {
           return card(
             <div>
               <ProfileHeader {...header} ringLabel={<RatingLabel />}
-                label={titleEl ?? <div className="tier-badge">{tier}</div>}
+                label={titleEl}
                 ringStyle={{
                   animation: ovrRevealed ? 'ovrReveal 0.6s cubic-bezier(0.34,1.56,0.64,1) forwards' : 'none',
                   boxShadow: ovrRevealed ? '0 0 22px var(--primary-glow), 0 0 44px rgba(27,165,168,0.15)' : 'none',

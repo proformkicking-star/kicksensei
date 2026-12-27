@@ -202,7 +202,8 @@ export default function PublicRecruitingCard() {
           <div style={{ ...BOX, padding: 16, display: 'flex', alignItems: 'center', gap: 16, marginBottom: 8 }}>
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
               <ScoreRing value={scores.ovr} size={84} />
-              <Badge style={{ marginTop: 6, fontSize: 12 }}>{scores.tier}</Badge>
+              <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: 1.2, textTransform: 'uppercase', color: 'var(--text-tertiary)', marginTop: 8 }}>Development level</div>
+              <Badge style={{ marginTop: 3, fontSize: 12 }}>{scores.tier}</Badge>
             </div>
             <div>
               <div style={{ fontSize: 15, fontWeight: 800 }}>OVR</div>

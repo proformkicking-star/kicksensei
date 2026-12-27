@@ -8,14 +8,14 @@ import type { KickerAttributes } from '@/lib/attributeScores'
 
 export type CardFrame = 'teal' | 'teal-gold' | 'gold' | 'gold-shine' | 'legend' | 'aurora' | 'captain'
 
-/** Frame for a level and the active banner ("default", "legend" or "elite-aurora"). */
+/** Frame for a development level and the active banner ("default", "legend" or "elite-aurora"). */
 export function cardFrame(tier: string, activeBanner: string): CardFrame {
   if (activeBanner === 'elite-aurora') return 'aurora'
   if (activeBanner === 'legend') return 'legend'
   if (activeBanner === 'captain') return 'captain'
-  if (tier === 'Legend' || tier === 'Elite+') return 'gold-shine'
-  if (tier === 'Elite') return 'gold'
-  if (tier === 'Starter') return 'teal-gold'
+  if (tier === 'Elite') return 'gold-shine'
+  if (tier === 'Advanced') return 'gold'
+  if (tier === 'Proficient') return 'teal-gold'
   return 'teal'
 }
 

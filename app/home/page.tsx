@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import { applyScheme } from '@/lib/colorScheme'
-import { kickerStats, getTier } from '@/lib/kicker'
+import { kickerStats, getTier, scoredKicks } from '@/lib/kicker'
 import { getKickerAttributes, latestTopFixKey, loadKnowledgeAnswers } from '@/lib/attributeScores'
 import type { KnowledgeAnswer } from '@/lib/knowledgeQuestions'
 import KnowledgeCard from '@/components/KnowledgeCard'
@@ -146,7 +146,7 @@ export default function Home() {
   // Stat cards: form scores only.
   const stats = kickerStats(kicks)
   const ovr = stats.ovr
-  const tier = getTier(ovr)
+  const tier = getTier(ovr, scoredKicks(kicks).length > 0)
   const attrs = knowledgeAnswers ? getKickerAttributes(kicks, knowledgeAnswers) : null
   const topFixKey = latestTopFixKey(kicks)
   const recentKicks = kicks.slice(0, 3)

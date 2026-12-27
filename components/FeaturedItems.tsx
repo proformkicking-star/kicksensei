@@ -1,6 +1,5 @@
 'use client'
 import { badgeDef, badgeColors } from '@/lib/badges'
-import { TITLE_DEFS } from '@/lib/customization'
 import BadgeIcon from './BadgeIcon'
 
 export function FeaturedBadgeDot({
@@ -25,22 +24,5 @@ export function FeaturedBadgeDot({
     }}>
       <BadgeIcon category={def.category} size={iconSize} color={c.text} />
     </div>
-  )
-}
-
-export function FeaturedTitleLabel({ titleId, style }: { titleId: string; style?: React.CSSProperties }) {
-  const def = TITLE_DEFS.find(t => t.id === titleId)
-  if (!def) return null
-  return (
-    <span style={{
-      display: 'inline-flex', alignItems: 'center', marginTop: 4,
-      background: `${def.color}18`, border: `1px solid ${def.color}35`,
-      borderRadius: 6, padding: '2px 8px',
-      fontSize: 10, fontWeight: 800, color: def.color,
-      letterSpacing: 0.3,
-      ...style,
-    }}>
-      {def.label}
-    </span>
   )
 }

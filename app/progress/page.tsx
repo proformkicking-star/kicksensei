@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
-import { kickerStats, getTier } from '@/lib/kicker'
+import { kickerStats, getTier, scoredKicks } from '@/lib/kicker'
 import ShareCardSheet, { ShareButton } from '@/components/ShareCardSheet'
 import type { ShareContent } from '@/lib/shareCard'
 import { Card, SectionHeading } from '@/components/ui'
@@ -342,7 +342,7 @@ export default function Progress() {
           {hasScores && (
             <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 10 }}>
               <ShareButton label="Share my progress" onClick={() => setShare({
-                type: 'score', rating: currentOvr, level: getTier(currentOvr),
+                type: 'score', rating: currentOvr, level: getTier(currentOvr, scoredKicks(kicks).length > 0),
                 // Same numbers as the cards above (changes only where Progress shows them).
                 stats: CARDS.map(({ key, label }) => ({ label, value: attrs.now[key], change: isPro && !attrs.newThisMonth[key] ? attrs.change[key] : null })),
                 chart: isPro ? ovrDays.map(d => d.ovr) : undefined,
