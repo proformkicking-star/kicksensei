@@ -13,7 +13,7 @@ import { kickVideoProps } from '@/lib/videoPreview'
 import { toggleRecruiting } from '@/lib/recruiting'
 import { toggleFavoriteIn, showToast } from '@/lib/favorites'
 import { backfillKickThumbnails } from '@/lib/thumbnail'
-import { BADGE_DEFS, TOTAL_BADGE_COUNT, computeEarnedBadgeIds, getStoredBadgeIds, storeEarnedBadgeIds, type BadgeDef } from '@/lib/badges'
+import { syncBadges, type BadgeDef } from '@/lib/badges'
 import { PAID_PLANS } from '@/lib/plans'
 import { analysisVersion, breakdownDefs, breakdownItems, isBreakdownAnalysis, savedTopFix } from '@/lib/breakdown'
 import { formOnly } from '@/lib/retiredCoaching'
@@ -124,16 +124,7 @@ function Kicks() {
       if (toOpen) setSelectedKick(toOpen)
       setLoading(false)
       fetch('/api/notifications/count', { method: 'PATCH', headers: { Authorization: `Bearer ${data.session.access_token}` } }).catch(() => {})
-      if (kickList.length && uid) {
-        const earned = computeEarnedBadgeIds(kickList)
-        const prev = getStoredBadgeIds(uid)
-        storeEarnedBadgeIds(uid, earned)
-        const newIds = earned.filter(id => !prev.includes(id))
-        if (newIds.length) {
-          if (earned.length >= TOTAL_BADGE_COUNT && prev.length < TOTAL_BADGE_COUNT) setShowGoat(true)
-          else setNewBadges(newIds.map(id => BADGE_DEFS.find(b => b.id === id)).filter((b): b is BadgeDef => !!b))
-        }
-      }
+      if (kickList.length && uid) syncBadges(sb, uid).then(fresh => { if (fresh.length) setNewBadges(fresh) }).catch(() => {})
     })
   }, [])
 

@@ -1,8 +1,9 @@
 'use client'
 import { useState, useEffect, useMemo } from 'react'
 import ShareCardSheet, { ShareButton } from '@/components/ShareCardSheet'
-import { BadgeDef, CATEGORY_COLORS } from '@/lib/badges'
+import { BadgeDef, badgeColors, TIER_LABEL } from '@/lib/badges'
 import BadgeIcon from './BadgeIcon'
+import { BadgeMedallion } from './BadgeShelf'
 
 function ConfettiPiece({ delay, left, color, dur }: { delay: number; left: number; color: string; dur: number }) {
   return (
@@ -106,7 +107,7 @@ export default function BadgeCelebration({
   if (badges.length === 0) return null
 
   const badge = badges[index]
-  const c = CATEGORY_COLORS[badge.category]
+  const c = badgeColors(badge)
 
   return (
     <>
@@ -132,25 +133,16 @@ export default function BadgeCelebration({
         }}
       >
         <div style={{ fontSize: 10, fontWeight: 700, color: 'rgba(255,255,255,0.4)', letterSpacing: 2.5, textTransform: 'uppercase' }}>
-          Badge Unlocked{badges.length > 1 ? ` (${index + 1} of ${badges.length})` : ''}
+          Achievement Unlocked{badges.length > 1 ? ` (${index + 1} of ${badges.length})` : ''}
         </div>
 
-        {/* Badge icon */}
-        <div
-          key={badge.id}
-          style={{
-            width: 100, height: 100, borderRadius: '50%',
-            background: c.bg,
-            border: `2px solid ${c.border}`,
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            boxShadow: `0 0 32px ${c.glow}, 0 0 8px ${c.glow}`,
-            animation: 'badgePop 0.5s cubic-bezier(0.34,1.56,0.64,1)',
-          }}
-        >
-          <BadgeIcon category={badge.category} size={46} color={c.text} />
+        {/* Badge, with a shine sweep (none with Reduce Motion) */}
+        <div key={badge.id} style={{ animation: 'badgePop 0.5s cubic-bezier(0.34,1.56,0.64,1)', borderRadius: '50%', boxShadow: `0 0 32px ${c.glow}` }}>
+          <BadgeMedallion def={badge} earned size={100} shine />
         </div>
 
-        <div style={{ textAlign: 'center' }}>
+        <div style={{ textAlign: 'center', marginTop: badge.tier ? 6 : 0 }}>
+          {badge.tier && <div style={{ fontSize: 12, fontWeight: 900, letterSpacing: 2, color: c.text, marginBottom: 4 }}>{TIER_LABEL[badge.tier].toUpperCase()} MEDAL</div>}
           <div style={{ fontSize: 26, fontWeight: 900, color: 'white', letterSpacing: -0.5, marginBottom: 5 }}>{badge.label}</div>
           <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.5)', lineHeight: 1.5 }}>{badge.description}</div>
         </div>

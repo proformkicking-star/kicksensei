@@ -1,7 +1,7 @@
 'use client'
 import Glyph from '@/components/ui/Glyph'
 import { useState } from 'react'
-import { BADGE_DEFS, CATEGORY_COLORS } from '@/lib/badges'
+import { BADGE_DEFS, badgeColors, TIER_LABEL } from '@/lib/badges'
 import { TITLE_DEFS, BANNER_DEFS, TITLE_GLYPH } from '@/lib/customization'
 import BadgeIcon from './BadgeIcon'
 import Nav from './Nav'
@@ -120,7 +120,7 @@ export default function CustomizeProfile({
         {tab === 'badges' && (
           <>
             <div style={{ padding: '14px 20px 12px', fontSize: 13, color: 'var(--text-tertiary)', lineHeight: 1.5 }}>
-              Choose your featured badge — shown on your profile.
+              Choose your featured badge — shown on your profile.{earnedBadgeIds.length === 0 ? ' Badges you earn will appear here.' : ''}
             </div>
             {/* Clear selection */}
             {selectedBadge && (
@@ -131,10 +131,10 @@ export default function CustomizeProfile({
               </div>
             )}
             <div style={{ padding: '0 20px 24px', display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px 10px' }}>
-              {BADGE_DEFS.map(badge => {
-                const isEarned = earnedBadgeIds.includes(badge.id)
+              {BADGE_DEFS.filter(b => earnedBadgeIds.includes(b.id)).map(badge => {
+                const isEarned = true
                 const isSelected = selectedBadge === badge.id
-                const c = CATEGORY_COLORS[badge.category]
+                const c = badgeColors(badge)
                 return (
                   <div
                     key={badge.id}
@@ -162,7 +162,7 @@ export default function CustomizeProfile({
                       )}
                     </div>
                     <div style={{ fontSize: 10, color: isEarned ? (isSelected ? 'var(--text)' : c.text) : 'var(--text-tertiary)', textAlign: 'center', fontWeight: 700, lineHeight: 1.3, letterSpacing: 0.2, maxWidth: 64 }}>
-                      {badge.label}
+                      {badge.label}{badge.tier ? ` · ${TIER_LABEL[badge.tier]}` : ''}
                     </div>
                   </div>
                 )

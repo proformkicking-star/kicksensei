@@ -1029,3 +1029,19 @@ select.input option { background: #151D24; color: var(--text); }
   font-size: 14px; font-weight: 700; letter-spacing: 0.2px; white-space: nowrap; font-family: var(--font-body);
   display: inline-flex; align-items: center; justify-content: center;
 }
+
+/* ─── BADGES: shine on unlock ─── */
+.pf-badge { overflow: visible; }
+.pf-badge-shine::after {
+  content: ''; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,0.75) 48%, rgba(255,240,190,0.5) 52%, transparent 70%);
+  background-size: 250% 100%; background-position: 130% 0; mix-blend-mode: screen;
+  animation: pfBadgeShine 1.4s ease-in-out 0.35s 2 both;
+}
+.pf-badge-shine { animation: pfBadgeGlow 1.6s ease-out 0.2s both; }
+@keyframes pfBadgeShine { from { background-position: 130% 0; } to { background-position: -30% 0; } }
+@keyframes pfBadgeGlow { 0% { filter: brightness(1); } 35% { filter: brightness(1.45) drop-shadow(0 0 14px rgba(250,204,21,0.55)); } 100% { filter: brightness(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .pf-badge-shine, .pf-badge-shine::after { animation: none !important; }
+  .pf-badge-shine::after { display: none; }
+}
