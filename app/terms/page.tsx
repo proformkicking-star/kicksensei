@@ -17,7 +17,7 @@ export default function Terms() {
     <div style={s.wrap}>
       <a href="/login" style={s.back}>← Back to login</a>
       <h1 style={s.h1}>Terms of Service</h1>
-      <p style={s.date}>Last updated: November 18, 2026</p>
+      <p style={s.date}>Last updated: December 27, 2026</p>
 
       <div style={s.box}>
         <strong>Summary:</strong> ProForm AI Lab is a football kicking analytics platform. By using it you agree to these terms. Key points: you must be 13+, subscriptions auto-renew, AI analysis is not medical or professional coaching advice, and your uploaded content belongs to you. Read the full terms below.
@@ -197,7 +197,26 @@ export default function Terms() {
       </section>
 
       <section style={s.section}>
-        <h2 style={s.h2}>10. Intellectual Property</h2>
+        <h2 style={s.h2}>10. Referral Program (&ldquo;Invite a Teammate&rdquo;)</h2>
+        <p style={s.p}>
+          <strong>Eligibility.</strong> Any registered user in good standing may share their personal invite link or code. A referral counts only when a new person creates a new ProForm AI Lab account with that link or code within 7 days of signing up and before their first analysis. Self-referrals, duplicate or fake accounts, and accounts created mainly to earn rewards do not count. We never ask you for a friend&rsquo;s phone number or email address; you choose who to share your link with.
+        </p>
+        <p style={s.p}>
+          <strong>Rewards.</strong> The Captain card frame unlocks when your first referred friend signs up and completes their first analysis. A free 60-minute ProForm virtual training session with Mike Hollis unlocks when three referred friends have each been paying Pro members for at least 30 days (free trials do not count). Each reward is given once per person, and the training session is limited to one per athlete, ever.
+        </p>
+        <p style={s.p}>
+          <strong>No cash value.</strong> Rewards have no cash value and cannot be exchanged for money, credit, discounts, plan time or analyses, or transferred or sold. The program does not change any prices, plans or billing.
+        </p>
+        <p style={s.p}>
+          <strong>Training sessions.</strong> An earned session must be booked within 6 months of being earned, or it expires. Sessions are held online at a time agreed by email. Athletes under 18 need a parent or guardian&rsquo;s confirmation to book, and a parent or guardian should be aware of the session.
+        </p>
+        <p style={s.p}>
+          <strong>Changes and misuse.</strong> We may change, pause or end the referral program at any time. We may withhold or remove a reward if we believe the program has been misused.
+        </p>
+      </section>
+
+      <section style={s.section}>
+        <h2 style={s.h2}>11. Intellectual Property</h2>
         <p style={s.p}>
           The Service, including its design, software, AI models, algorithms, text, graphics, logos, and all other content created by us, is owned by ProForm AI Lab and protected by U.S. and international intellectual property laws.
         </p>
@@ -213,7 +232,7 @@ export default function Terms() {
       </section>
 
       <section style={s.section}>
-        <h2 style={s.h2}>11. Third-Party Services and Links</h2>
+        <h2 style={s.h2}>12. Third-Party Services and Links</h2>
         <p style={s.p}>
           The Service integrates with third-party services including Supabase (database and authentication), Stripe (payments), Anthropic (AI analysis), and Vercel (hosting). Your use of these services through ProForm AI Lab is subject to their respective terms of service and privacy policies, in addition to these Terms.
         </p>
@@ -223,7 +242,7 @@ export default function Terms() {
       </section>
 
       <section style={s.section}>
-        <h2 style={s.h2}>12. Disclaimer of Warranties</h2>
+        <h2 style={s.h2}>13. Disclaimer of Warranties</h2>
         <p style={s.p}>
           THE SERVICE IS PROVIDED "AS IS" AND "AS AVAILABLE" WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED. TO THE FULLEST EXTENT PERMITTED BY LAW, PROFORM AI LAB EXPRESSLY DISCLAIMS ALL WARRANTIES, INCLUDING BUT NOT LIMITED TO IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, TITLE, AND NON-INFRINGEMENT.
         </p>
@@ -236,7 +255,7 @@ export default function Terms() {
       </section>
 
       <section style={s.section}>
-        <h2 style={s.h2}>13. Limitation of Liability</h2>
+        <h2 style={s.h2}>14. Limitation of Liability</h2>
         <p style={s.p}>
           TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, IN NO EVENT SHALL PROFORM AI LAB, ITS OFFICERS, DIRECTORS, EMPLOYEES, AGENTS, OR LICENSORS BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, PUNITIVE, OR EXEMPLARY DAMAGES, INCLUDING BUT NOT LIMITED TO LOSS OF PROFITS, LOSS OF DATA, LOSS OF GOODWILL, PERSONAL INJURY, OR PROPERTY DAMAGE, ARISING OUT OF OR RELATED TO YOUR USE OF OR INABILITY TO USE THE SERVICE, EVEN IF WE HAVE BEEN ADVISED OF THE POSSIBILITY OF SUCH DAMAGES.
         </p>
@@ -249,7 +268,7 @@ export default function Terms() {
       </section>
 
       <section style={s.section}>
-        <h2 style={s.h2}>14. Indemnification</h2>
+        <h2 style={s.h2}>15. Indemnification</h2>
         <p style={s.p}>
           You agree to indemnify, defend, and hold harmless ProForm AI Lab and its officers, directors, employees, and agents from and against any claims, liabilities, damages, losses, and expenses (including reasonable attorneys' fees) arising out of or in any way related to:
         </p>
@@ -266,7 +285,7 @@ export default function Terms() {
       </section>
 
       <section style={s.section}>
-        <h2 style={s.h2}>15. Termination</h2>
+        <h2 style={s.h2}>16. Termination</h2>
         <p style={s.p}>
           <strong>By Us:</strong> We may suspend or terminate your access to the Service immediately, without prior notice or liability, for any reason, including if we reasonably believe you have violated these Terms, engaged in fraudulent conduct, or if required by law. Upon termination, your right to use the Service ceases immediately.
         </p>
@@ -279,7 +298,7 @@ export default function Terms() {
       </section>
 
       <section style={s.section}>
-        <h2 style={s.h2}>16. Modifications to the Service and Terms</h2>
+        <h2 style={s.h2}>17. Modifications to the Service and Terms</h2>
         <p style={s.p}>
           <strong>Service Changes:</strong> We reserve the right to modify, suspend, or discontinue any aspect of the Service at any time with or without notice. We will not be liable to you or any third party for any modification, suspension, or discontinuation of the Service.
         </p>
@@ -292,7 +311,7 @@ export default function Terms() {
       </section>
 
       <section style={s.section}>
-        <h2 style={s.h2}>17. Governing Law and Jurisdiction</h2>
+        <h2 style={s.h2}>18. Governing Law and Jurisdiction</h2>
         <p style={s.p}>
           These Terms shall be governed by and construed in accordance with the laws of the State of Florida, United States, without regard to its conflict of law provisions.
         </p>
@@ -302,7 +321,7 @@ export default function Terms() {
       </section>
 
       <section style={s.section}>
-        <h2 style={s.h2}>18. Dispute Resolution and Arbitration</h2>
+        <h2 style={s.h2}>19. Dispute Resolution and Arbitration</h2>
         <p style={s.p}>
           <strong>Informal Resolution First:</strong> Before initiating any formal proceeding, you agree to contact us at <a href="mailto:support@proformailab.app" style={s.link}>support@proformailab.app</a> and give us 30 days to attempt informal resolution of any dispute.
         </p>
@@ -318,7 +337,7 @@ export default function Terms() {
       </section>
 
       <section style={s.section}>
-        <h2 style={s.h2}>19. General Provisions</h2>
+        <h2 style={s.h2}>20. General Provisions</h2>
         <p style={s.p}>
           <strong>Entire Agreement:</strong> These Terms, together with our Privacy Policy, constitute the entire agreement between you and ProForm AI Lab regarding the Service and supersede all prior agreements, representations, or understandings.
         </p>
@@ -340,7 +359,7 @@ export default function Terms() {
       </section>
 
       <section style={s.section}>
-        <h2 style={s.h2}>20. Contact Us</h2>
+        <h2 style={s.h2}>21. Contact Us</h2>
         <p style={s.p}>
           If you have questions about these Terms, please contact us:
         </p>

@@ -48,6 +48,7 @@ function BannerPreview({ id }: { id: string }) {
     default:       { bg: 'linear-gradient(135deg, #0A0A0A 0%, #161616 100%)',                                                                         label: 'Default Theme',      labelColor: 'rgba(255,255,255,0.18)' },
     legend:        { bg: 'linear-gradient(135deg, rgba(245,158,11,0.1) 0%, #0A0A0A 60%, rgba(245,158,11,0.06) 100%)',                                 label: 'Legend Aura',      labelColor: 'rgba(245,158,11,0.65)'  },
     'elite-aurora':{ bg: 'linear-gradient(135deg, rgba(124,58,237,0.15) 0%, rgba(29,158,117,0.1) 50%, rgba(245,158,11,0.12) 100%)',                   label: 'Elite Aurora',     labelColor: 'rgba(245,158,11,0.75)'  },
+    captain:       { bg: 'linear-gradient(135deg, rgba(27,165,168,0.22) 0%, #0A0A0A 55%, rgba(242,179,61,0.18) 100%)', label: 'Captain', labelColor: '#F2B33D' },
   }
   const cfg = configs[id] || configs.default
   return (

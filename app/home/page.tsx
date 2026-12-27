@@ -16,7 +16,7 @@ import { toggleFavoriteIn } from '@/lib/favorites'
 import { backfillKickThumbnails } from '@/lib/thumbnail'
 import ProfileHeader from '@/components/ProfileHeader'
 import PlayerCard, { RatingLabel, cardFrame } from '@/components/PlayerCard'
-import { computeEarnedBannerIds, getActiveBanner } from '@/lib/customization'
+import { computeEarnedBannerIds, getActiveBanner, loadCaptainFrame } from '@/lib/customization'
 import AppShell from '@/components/AppShell'
 import { StatCard, SectionHeading, Logo, CheckCircleIcon, PulseIcon, BookmarkIcon, ClockIcon, ChevronRightIcon } from '@/components/ui'
 import { savedTopFix } from '@/lib/breakdown'
@@ -56,6 +56,7 @@ export default function Home() {
   const [email, setEmail] = useState('')
   const [userId, setUserId] = useState<string | null>(null)
   const [newBadges, setNewBadges] = useState<BadgeDef[]>([])
+  const [captain, setCaptain] = useState(false)
   // Knowledge badges: checked after each new Knowledge Check answer (not on the first load).
   const answersSeen = useRef<number | null>(null)
   const [showTrainingBanner, setShowTrainingBanner] = useState(false)
@@ -78,6 +79,7 @@ export default function Home() {
       const uid = data.session.user.id
       setUserId(uid)
       seedBadgesIfNeeded(sb, uid)
+      loadCaptainFrame(sb, uid).then(setCaptain)
       setEmail(data.session.user.email || '')
 
       const [{ data: profRaw }, { data: ks }] = await Promise.all([
@@ -194,7 +196,7 @@ export default function Home() {
 
           {/* Hero: the same header as the profile page */}
           <div style={{ padding: '28px 20px 12px' }}>
-            <PlayerCard frame={cardFrame(tier, getActiveBanner(profile?.featured_banner ?? null, computeEarnedBannerIds({ ovr })))} level={tier} attrs={attrs}>
+            <PlayerCard frame={cardFrame(tier, getActiveBanner(profile?.featured_banner ?? null, computeEarnedBannerIds({ ovr, captain })))} level={tier} attrs={attrs}>
               <ProfileHeader avatarUrl={profile?.avatar_url} fullName={profile?.name} fallbackName={email.split('@')[0] || 'Kicker'} ovr={ovr} subLine={subLine}
                 label={<div className="tier-badge">{tier}</div>} ringLabel={<RatingLabel />} />
             </PlayerCard>

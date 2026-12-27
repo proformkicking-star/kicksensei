@@ -6,7 +6,9 @@ import { SCHEMES, DEFAULT_SCHEME, normalizeScheme, applyScheme } from '@/lib/col
 import { calcOVR, getTier, kickerStats } from '@/lib/kicker'
 import { TOTAL_BADGE_COUNT, badgeColors, computeEarnedBadgeIds } from '@/lib/badges'
 import BadgeShelf, { earnedActiveCount } from '@/components/BadgeShelf'
-import { computeEarnedBannerIds, computeEarnedTitleIds, getActiveBanner } from '@/lib/customization'
+import { computeEarnedBannerIds, computeEarnedTitleIds, getActiveBanner, loadCaptainFrame } from '@/lib/customization'
+import InviteCard from '@/components/InviteCard'
+import { isAdmin } from '@/lib/admin'
 import ProfileHeader from '@/components/ProfileHeader'
 import ShareCardSheet from '@/components/ShareCardSheet'
 import type { ShareContent } from '@/lib/shareCard'
@@ -62,6 +64,7 @@ export default function Profile() {
   const [knowledgeAnswers, setKnowledgeAnswers] = useState<KnowledgeAnswer[] | null>(null)
   const [share, setShare] = useState<ShareContent | null>(null)
   const [featuredBanner, setFeaturedBanner] = useState<string | null>(null)
+  const [captain, setCaptain] = useState(false)
   const [featuredTitle, setFeaturedTitle] = useState<string | null>(null)
   const [showCustomize, setShowCustomize] = useState(false)
   const [isPublic, setIsPublic] = useState(true)
@@ -99,6 +102,7 @@ export default function Profile() {
         setAvatarUrl(prof.avatar_url || null)
         setFeaturedBadgeId(prof.featured_badge_id ?? null)
         setFeaturedBanner(prof.featured_banner ?? null)
+        loadCaptainFrame(sb, prof.id).then(setCaptain)
         setFeaturedTitle(prof.featured_title ?? null)
         setIsPublic(prof.is_public === true) // the link only works when this is exactly true
         applyScheme(prof.color_scheme)
@@ -280,7 +284,7 @@ export default function Profile() {
   const earnedCount = earnedActiveCount(earnedBadgeIds)
 
   // Customization
-  const earnedBannerIds = computeEarnedBannerIds({ ovr })
+  const earnedBannerIds = computeEarnedBannerIds({ ovr, captain })
   const earnedTitleIds  = computeEarnedTitleIds({ ovr, kickCount: kicks.length, createdAt: user?.created_at })
   const activeBanner    = getActiveBanner(featuredBanner, earnedBannerIds)
   const displayName = profile?.name || user?.email?.split('@')[0] || 'Kicker'
@@ -608,6 +612,10 @@ export default function Profile() {
         <BadgeShelf earned={earnedBadgeIds} userId={user?.id ?? null}
           onShare={b => { const c = badgeColors(b); setShare({ type: 'badge', label: b.label, description: b.description, category: b.category, color: c.text, glow: c.glow }) }} />
 
+        {/* Invite a teammate (referral program) */}
+        <SectionHeading style={{ padding: '8px 20px 0', marginBottom: 12 }}>Invite a teammate</SectionHeading>
+        <div style={{ padding: '0 20px 24px' }}><InviteCard sb={sb} /></div>
+
         {/* Customize, recruiting, plan and settings */}
         <SectionHeading style={{ padding: '8px 20px 0', marginBottom: 12 }}>Account</SectionHeading>
         <div style={{ borderTop: '1px solid var(--border-strong)' }}>
@@ -615,6 +623,7 @@ export default function Profile() {
           {row('Recruiting Profile', isPro ? (isPublic ? 'Public' : 'Private') : 'Pro', () => router.push('/recruiting-profile'))}
           {row('Plan', <>{({ free: 'Free', pro: 'Pro', unlimited: 'Unlimited' } as Record<string, string>)[profile?.plan || 'free'] ?? 'Free'}{isPro ? '' : ' · Upgrade'}</>, () => router.push('/pricing'))}
           {row('Settings', null, () => setEditing(true))}
+          {isAdmin(user?.id) && row('Admin', 'Referral sessions', () => router.push('/admin'))}
         </div>
 
         <div style={{ height: 20 }} />

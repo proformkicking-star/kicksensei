@@ -94,6 +94,9 @@ export default function Onboarding() {
   const [goalOutcome, setGoalOutcome] = useState('')
 
   const [errors, setErrors] = useState<Record<string, string>>({})
+  // Optional invite code (from a teammate's /join link, or typed in).
+  const [inviteCode, setInviteCode] = useState('')
+  const [checkingCode, setCheckingCode] = useState(false)
   const sb = createClient()
 
   const TOTAL_STEPS = 6
@@ -109,6 +112,7 @@ export default function Onboarding() {
       if (prof?.age) setAge(String(prof.age))
       if (prof?.state) setState(prof.state)
       setColorScheme(normalizeScheme(prof?.color_scheme))
+      try { const saved = JSON.parse(localStorage.getItem('pf-invite') || 'null'); if (saved?.code) setInviteCode(saved.code) } catch {}
     })
   }, [])
 
@@ -124,6 +128,29 @@ export default function Onboarding() {
     if (!state) e.state = 'Please select your state'
     setErrors(e)
     return Object.keys(e).length === 0
+  }
+
+  /** An invite code, if given, must exist (checked before moving on; linked at the end). */
+  async function inviteCodeOk(): Promise<boolean> {
+    if (!inviteCode.trim()) return true
+    setCheckingCode(true)
+    try {
+      const token = (await sb.auth.getSession()).data.session?.access_token ?? ''
+      const r = await fetch(`/api/referrals/claim?code=${encodeURIComponent(inviteCode)}`, { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' })
+      if (r.status >= 500) return true // program unavailable: don't hold up sign-up
+      const j = await r.json()
+      if (!j.ok) { setErrors(p => ({ ...p, invite: j.message })); return false }
+      return true
+    } catch { return true } finally { setCheckingCode(false) }
+  }
+
+  async function claimInvite() {
+    if (!inviteCode.trim()) return
+    try {
+      const token = (await sb.auth.getSession()).data.session?.access_token ?? ''
+      await fetch('/api/referrals/claim', { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ code: inviteCode }) })
+      localStorage.removeItem('pf-invite')
+    } catch {}
   }
 
   async function completeOnboarding() {
@@ -144,6 +171,7 @@ export default function Onboarding() {
       goal_outcome: goalOutcome || null,
       app_version_seen: '2.0',
     })
+    await claimInvite()
     setSaving(false)
     setShowConfetti(true)
     setStep(7)
@@ -333,9 +361,15 @@ export default function Onboarding() {
                   <option value="Other">Other</option>
                 </select>
               </div>
+              <div>
+                <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5, marginBottom: 7 }}>Invite code <span style={{ color: 'var(--text-tertiary)', letterSpacing: 1 }}>(optional)</span></label>
+                <input className="input" placeholder="From a teammate, e.g. 7Q4MXR" value={inviteCode} autoCapitalize="characters" autoComplete="off" maxLength={12}
+                  onChange={e => { setInviteCode(e.target.value.toUpperCase()); setErrors(p => ({ ...p, invite: '' })) }} />
+                {errors.invite && <div style={{ fontSize: 12, color: '#F87171', marginTop: 4 }}>{errors.invite}</div>}
+              </div>
             </div>
             <div style={{ padding: '32px 20px 0' }}>
-              <button className="btn-primary" onClick={() => { if (validateStep2()) setStep(3) }}>Continue</button>
+              <button className="btn-primary" disabled={checkingCode} onClick={async () => { if (validateStep2() && await inviteCodeOk()) setStep(3) }}>{checkingCode ? 'Checking…' : 'Continue'}</button>
             </div>
           </div>
         )}

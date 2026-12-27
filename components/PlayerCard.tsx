@@ -6,12 +6,13 @@
 import type { ReactNode } from 'react'
 import type { KickerAttributes } from '@/lib/attributeScores'
 
-export type CardFrame = 'teal' | 'teal-gold' | 'gold' | 'gold-shine' | 'legend' | 'aurora'
+export type CardFrame = 'teal' | 'teal-gold' | 'gold' | 'gold-shine' | 'legend' | 'aurora' | 'captain'
 
 /** Frame for a level and the active banner ("default", "legend" or "elite-aurora"). */
 export function cardFrame(tier: string, activeBanner: string): CardFrame {
   if (activeBanner === 'elite-aurora') return 'aurora'
   if (activeBanner === 'legend') return 'legend'
+  if (activeBanner === 'captain') return 'captain'
   if (tier === 'Legend' || tier === 'Elite+') return 'gold-shine'
   if (tier === 'Elite') return 'gold'
   if (tier === 'Starter') return 'teal-gold'
@@ -39,7 +40,7 @@ export default function PlayerCard({ frame, level, attrs, children }: {
   return (
     <div className={`pf-card pf-card--${frame}`}>
       <div className="pf-card-strip">
-        <span>ProForm AI Lab</span>
+        <span>{frame === 'captain' && <span className="pf-card-captain" aria-label="Captain">C</span>}ProForm AI Lab</span>
         <span className="pf-card-level">{level}</span>
       </div>
       {children}

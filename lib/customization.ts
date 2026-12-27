@@ -23,6 +23,7 @@ export const BANNER_DEFS: BannerDef[] = [
   { id: 'default',      label: 'Default',       description: 'Always available'  },
   { id: 'legend',       label: 'Legend Aura',   description: 'Reach OVR 90'      },
   { id: 'elite-aurora', label: 'Elite Aurora',  description: 'Reach OVR 95'      },
+  { id: 'captain',      label: 'Captain',       description: 'Invite a teammate who completes a first analysis' },
 ]
 
 export const TITLE_GLYPH: Record<string, GlyphName> = {
@@ -56,11 +57,20 @@ export function computeEarnedTitleIds({
   return earned
 }
 
-export function computeEarnedBannerIds({ ovr }: { ovr: number }): string[] {
+export function computeEarnedBannerIds({ ovr, captain = false }: { ovr: number; captain?: boolean }): string[] {
   const earned = ['default']
   if (ovr >= 90) earned.push('legend')
   if (ovr >= 95) earned.push('elite-aurora')
+  if (captain) earned.push('captain') // "Invite a teammate" reward
   return earned
+}
+
+/** Has this athlete unlocked the Captain card frame? (false until the referral tables exist) */
+export async function loadCaptainFrame(sb: any, userId: string): Promise<boolean> {
+  try {
+    const { data, error } = await sb.from('referral_rewards').select('reward').eq('user_id', userId).eq('reward', 'captain_frame').limit(1)
+    return !error && !!data?.length
+  } catch { return false }
 }
 
 export function getActiveBanner(featuredBanner: string | null, earnedBannerIds: string[]): string {
