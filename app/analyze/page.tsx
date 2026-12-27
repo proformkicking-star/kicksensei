@@ -16,6 +16,9 @@ import GoalpostOVR from '@/components/GoalpostOVR'
 import { getTier, formScoreColor } from '@/lib/kicker'
 import { PAID_PLANS } from '@/lib/plans'
 import { MOMENTS, MOMENT_DESCRIPTIONS, VIEWS, VIEW_LABEL, teeInches, type View } from '@/lib/checks'
+import { celebrationFor, type Celebration } from '@/lib/celebration'
+import { latestTopFixKey } from '@/lib/attributeScores'
+import ScoreReveal from '@/components/ScoreReveal'
 import { isBreakdownAnalysis, type BreakdownAnalysis } from '@/lib/breakdown'
 import { insertKick } from '@/lib/kickRow'
 import { detectKickerPose, poseLoadState, preloadPose, subscribePoseLoad, type PoseLoadState, type PoseResult } from '@/lib/poseClient'
@@ -159,6 +162,9 @@ export default function Analyze() {
     setKickFavorite(sb, userId, savedKickId, next).then(ok => { if (!ok) { setIsFavorite(!next); showToast("Couldn't save, try again") } })
   }
   const [revealPhase, setRevealPhase] = useState(0)
+  // Score Reveal: confetti reasons for this result, and whether the count-up has finished.
+  const [celebration, setCelebration] = useState<Celebration>({ personalBest: false, fixedName: null })
+  const [scoreRevealed, setScoreRevealed] = useState(false)
   const [revealedCount, setRevealedCount] = useState(0)
   const [techRevealed, setTechRevealed] = useState(0)
   const [expandedUpgrade, setExpandedUpgrade] = useState<number | null>(null)
@@ -304,13 +310,19 @@ export default function Analyze() {
     setTechRevealed(0)
     attrAnimStarted.current = false
     techAnimStarted.current = false
+    setScoreRevealed(false)
+    // The score build-up and count-up take about 2.2 s, so the later sections wait for it
+    // (not with Reduce motion, where the score shows at once).
+    let reduce = false
+    try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches } catch {}
+    const wait = reduce ? 0 : 900
     const timers = [
       setTimeout(() => setRevealPhase(1), 300),
       setTimeout(() => setRevealPhase(2), 1000),
-      setTimeout(() => setRevealPhase(3), 2500),
-      setTimeout(() => setRevealPhase(4), 4000),
-      setTimeout(() => setRevealPhase(5), 5500),
-      setTimeout(() => setRevealPhase(6), 6200),
+      setTimeout(() => setRevealPhase(3), 2500 + wait),
+      setTimeout(() => setRevealPhase(4), 4000 + wait),
+      setTimeout(() => setRevealPhase(5), 5500 + wait),
+      setTimeout(() => setRevealPhase(6), 6200 + wait),
     ]
     return () => timers.forEach(clearTimeout)
   }, [step, result])
@@ -643,6 +655,17 @@ export default function Analyze() {
     if (!isUnlimited && profile?.analyses_used >= profile?.analyses_limit) { router.push('/pricing'); return }
 
     setStep('loading'); setLoadStep(0); setAnalyzeError(null); setNeedsSignIn(false)
+    // Before this kick is saved: the best earlier form score for this kick type, and the
+    // previous analysis's Top Fix (Current Focus), for the Score Reveal's confetti.
+    const earlierPromise = userId
+      ? Promise.all([
+          sb.from('kicks').select('score').eq('user_id', userId).eq('kick_type', kickType).not('score', 'is', null).order('score', { ascending: false }).limit(1),
+          sb.from('kicks').select('created_at, analysis').eq('user_id', userId).order('created_at', { ascending: false }).limit(10),
+        ]).then(([best, recent]) => ({
+          best: typeof best.data?.[0]?.score === 'number' ? best.data[0].score as number : null,
+          topFixKey: latestTopFixKey(recent.data ?? []),
+        })).catch(() => ({ best: null, topFixKey: null }))
+      : Promise.resolve({ best: null as number | null, topFixKey: null as string | null })
     let s = 0
     const interval = setInterval(() => { s++; setLoadStep(s); if (s >= STEPS.length) clearInterval(interval) }, 900)
 
@@ -733,6 +756,8 @@ export default function Analyze() {
 
     // The server counted this analysis; show the new count.
     if (usedAfter !== null) setProfile((p: any) => p ? { ...p, analyses_used: usedAfter } : p)
+    const earlier = await earlierPromise
+    setCelebration(celebrationFor(data, earlier.best, earlier.topFixKey))
     const capturesWithTips = attachPhaseTips(allCaptures, data.phaseAnalyses, twoViews)
     setResultCaptures(capturesWithTips)
     setResult(data); setSlideshowIndex(0); setStep('result')
@@ -1559,14 +1584,17 @@ export default function Analyze() {
             <div>
               <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5, marginBottom: 4 }}>{kickType}</div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <div style={{ fontFamily: 'var(--font-display)', fontSize: 32, fontWeight: 900, color: 'var(--text)', lineHeight: 1.05 }}>{resultOvr === null ? 'Unscored' : getTier(resultOvr)}</div>
+                <div style={{ fontFamily: 'var(--font-display)', fontSize: 32, fontWeight: 900, color: 'var(--text)', lineHeight: 1.05, opacity: resultOvr === null || scoreRevealed ? 1 : 0, transition: 'opacity 0.4s ease' }}>{resultOvr === null ? 'Unscored' : getTier(resultOvr)}</div>
               </div>
             </div>
-            {resultOvr !== null && <GoalpostOVR ovr={resultOvr} tier={getTier(resultOvr)} size="lg" />}
+            {resultOvr !== null && <div style={{ opacity: scoreRevealed ? 1 : 0, transition: 'opacity 0.4s ease' }}><GoalpostOVR ovr={resultOvr} tier={getTier(resultOvr)} size="lg" /></div>}
           </div>
 
           {/* Phase 2: Score */}
           <div style={{ padding: '16px 20px 0', opacity: revealPhase >= 2 ? 1 : 0, transition: 'opacity 0.3s ease' }}>
+            {resultOvr !== null && revealPhase >= 2 ? (
+              <ScoreReveal score={resultOvr} color={formScoreColor(resultOvr)} celebration={celebration} onDone={() => setScoreRevealed(true)} />
+            ) : (
             <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8 }}>
               <div
                 style={{
@@ -1575,12 +1603,13 @@ export default function Analyze() {
                   letterSpacing: -2,
                 }}
               >
-                {resultOvr ?? '—'}
+                {resultOvr === null ? '—' : ''}
               </div>
               <div style={{ paddingBottom: 10 }}>
                 <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5 }}>Form score</div>
               </div>
             </div>
+            )}
             {resultV2?.noVideo && (
               <div style={{ marginTop: 10, fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
                 No video, so nothing could be graded and this kick doesn&apos;t count toward your OVR. Upload a video to get Coach Mike&apos;s 10 checkpoints graded.
