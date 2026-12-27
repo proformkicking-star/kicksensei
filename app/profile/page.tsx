@@ -8,6 +8,9 @@ import { BADGE_DEFS, TOTAL_BADGE_COUNT, CATEGORY_COLORS, SECRET_BADGE_ID, comput
 import { computeEarnedBannerIds, computeEarnedTitleIds, getActiveBanner } from '@/lib/customization'
 import BadgeIcon from '@/components/BadgeIcon'
 import ProfileHeader from '@/components/ProfileHeader'
+import PlayerCard, { RatingLabel, cardFrame } from '@/components/PlayerCard'
+import { getKickerAttributes, loadKnowledgeAnswers } from '@/lib/attributeScores'
+import type { KnowledgeAnswer } from '@/lib/knowledgeQuestions'
 import { FeaturedBadgeDot, FeaturedTitleLabel } from '@/components/FeaturedItems'
 import CustomizeProfile from '@/components/CustomizeProfile'
 import { ChangePasswordSection } from '@/components/auth/EmailPasswordForm'
@@ -54,6 +57,7 @@ export default function Profile() {
   const [openingPortal, setOpeningPortal] = useState(false)
   const [ovrRevealed, setOvrRevealed] = useState(false)
   const [featuredBadgeId, setFeaturedBadgeId] = useState<string | null>(null)
+  const [knowledgeAnswers, setKnowledgeAnswers] = useState<KnowledgeAnswer[] | null>(null)
   const [featuredBanner, setFeaturedBanner] = useState<string | null>(null)
   const [featuredTitle, setFeaturedTitle] = useState<string | null>(null)
   const [showCustomize, setShowCustomize] = useState(false)
@@ -79,6 +83,7 @@ export default function Profile() {
         sb.from('profiles').select('*').eq('id', uid).maybeSingle()
       ])
       setKicks(ks || [])
+      loadKnowledgeAnswers(sb, uid).then(setKnowledgeAnswers)
       if (prof) {
         if (!prof.onboarding_complete && !prof.name) { router.push('/onboarding'); return }
         setProfile(prof)
@@ -532,10 +537,17 @@ export default function Profile() {
             ? <FeaturedTitleLabel titleId={featuredTitle} />
             : null
 
+          const card = (body: React.ReactNode) => (
+            <div style={{ padding: '28px 20px 4px' }}>
+              <PlayerCard frame={cardFrame(tier, activeBanner)} level={tier}
+                attrs={knowledgeAnswers ? getKickerAttributes(kicks, knowledgeAnswers) : null}>{body}</PlayerCard>
+            </div>
+          )
+
           // ── ELITE AURORA (95+) ────────────────────────────
-          if (activeBanner === 'elite-aurora') return (
+          if (activeBanner === 'elite-aurora') return card(
             <EliteAuroraBanner>
-              <div style={{ padding: '28px 20px 24px' }}>
+              <div style={{ padding: '4px 0 0' }}>
                 <ProfileHeader {...header} nameVariant="gold"
                   label={titleEl ?? <EliteStatusBadge />}
                   ring={
@@ -543,7 +555,7 @@ export default function Profile() {
                       <EliteRotatingRings />
                       <div className="ovr-ring" style={{ animation: ovrRevealed ? 'ovrReveal 0.6s cubic-bezier(0.34,1.56,0.64,1) forwards' : 'none' }}>
                         <span className="ovr-num">{ovr}</span>
-                        <span className="ovr-label">OVR</span>
+                        <RatingLabel />
                       </div>
                     </div>
                   } />
@@ -552,8 +564,8 @@ export default function Profile() {
           )
 
           // ── LEGEND AURA (90+) ─────────────────────────────
-          if (activeBanner === 'legend') return (
-            <div className="profile-hero">
+          if (activeBanner === 'legend') return card(
+            <div>
               <ProfileHeader {...header}
                 label={titleEl ?? <div className="tier-badge">{tier}</div>}
                 ring={<>
@@ -561,7 +573,7 @@ export default function Profile() {
                     <LegendParticles />
                     <div className="ovr-ring" style={{ animationName: 'legendAura', animationDuration: '2.2s', animationIterationCount: 'infinite', animationTimingFunction: 'ease-in-out' }}>
                       <span className="ovr-num">{ovr}</span>
-                      <span className="ovr-label">OVR</span>
+                      <RatingLabel />
                     </div>
                   </div>
                   <LegendTag />
@@ -570,9 +582,9 @@ export default function Profile() {
           )
 
           // ── DEFAULT ───────────────────────────────────────
-          return (
-            <div className="profile-hero">
-              <ProfileHeader {...header}
+          return card(
+            <div>
+              <ProfileHeader {...header} ringLabel={<RatingLabel />}
                 label={titleEl ?? <div className="tier-badge">{tier}</div>}
                 ringStyle={{
                   animation: ovrRevealed ? 'ovrReveal 0.6s cubic-bezier(0.34,1.56,0.64,1) forwards' : 'none',

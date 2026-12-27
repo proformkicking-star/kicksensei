@@ -10,7 +10,7 @@ import { GoldShimmerName } from './EliteEffects'
  */
 export default function ProfileHeader({
   avatarUrl, fullName, fallbackName, ovr, subLine,
-  label, avatarExtra, nameVariant = 'default', ring, ringStyle, onAvatarClick, style,
+  label, avatarExtra, nameVariant = 'default', ring, ringStyle, ringLabel, onAvatarClick, style,
 }: {
   avatarUrl?: string | null
   /** The account's full name (profiles.name, entered as "Full name" at onboarding). */
@@ -29,6 +29,8 @@ export default function ProfileHeader({
   ring?: ReactNode
   /** Extra style for the standard OVR circle, e.g. the reveal animation. */
   ringStyle?: CSSProperties
+  /** Label under the number in the standard circle (default "OVR"). */
+  ringLabel?: ReactNode
   onAvatarClick?: () => void
   style?: CSSProperties
 }) {
@@ -60,7 +62,7 @@ export default function ProfileHeader({
         {ring ?? (
           <div className="ovr-ring" style={ringStyle}>
             <span className="ovr-num">{ovr}</span>
-            <span className="ovr-label">OVR</span>
+            {ringLabel ?? <span className="ovr-label">OVR</span>}
           </div>
         )}
       </div>

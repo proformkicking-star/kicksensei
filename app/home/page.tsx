@@ -13,6 +13,8 @@ import KickCard from '@/components/KickCard'
 import { toggleFavoriteIn } from '@/lib/favorites'
 import { backfillKickThumbnails } from '@/lib/thumbnail'
 import ProfileHeader from '@/components/ProfileHeader'
+import PlayerCard, { RatingLabel, cardFrame } from '@/components/PlayerCard'
+import { computeEarnedBannerIds, getActiveBanner } from '@/lib/customization'
 import AppShell from '@/components/AppShell'
 import { StatCard, SectionHeading, Logo, CheckCircleIcon, PulseIcon, BookmarkIcon, ClockIcon, ChevronRightIcon } from '@/components/ui'
 import { savedTopFix } from '@/lib/breakdown'
@@ -174,9 +176,11 @@ export default function Home() {
           )}
 
           {/* Hero: the same header as the profile page */}
-          <div style={{ padding: '28px 20px 0' }}>
-            <ProfileHeader avatarUrl={profile?.avatar_url} fullName={profile?.name} fallbackName={email.split('@')[0] || 'Kicker'} ovr={ovr} subLine={subLine}
-              label={<div className="tier-badge">{tier}</div>} />
+          <div style={{ padding: '28px 20px 12px' }}>
+            <PlayerCard frame={cardFrame(tier, getActiveBanner(profile?.featured_banner ?? null, computeEarnedBannerIds({ ovr })))} level={tier} attrs={attrs}>
+              <ProfileHeader avatarUrl={profile?.avatar_url} fullName={profile?.name} fallbackName={email.split('@')[0] || 'Kicker'} ovr={ovr} subLine={subLine}
+                label={<div className="tier-badge">{tier}</div>} ringLabel={<RatingLabel />} />
+            </PlayerCard>
           </div>
 
           {/* Streak bar */}

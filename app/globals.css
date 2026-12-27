@@ -908,3 +908,76 @@ select.input option { background: #151D24; color: var(--text); }
     animation: none !important; opacity: 1 !important; stroke-dashoffset: 0 !important; transform: none !important;
   }
 }
+
+/* ─── PLAYER CARD (Home / Profile header) ─── */
+.pf-card {
+  position: relative; overflow: hidden; border-radius: 20px; padding: 12px 16px 16px;
+  background: var(--card-bg); backdrop-filter: var(--card-blur); -webkit-backdrop-filter: var(--card-blur);
+  border: 1.5px solid var(--primary-border); box-shadow: 0 0 26px rgba(27,165,168,0.14);
+}
+.pf-card > * { position: relative; z-index: 1; }
+.pf-card-strip, .pf-card-stats { padding-left: 6px; padding-right: 6px; }
+.pf-card .hero-top { margin-bottom: 14px; }
+.pf-card-strip {
+  display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;
+  font-size: 10px; font-weight: 800; letter-spacing: 2.2px; text-transform: uppercase; color: var(--primary-alt);
+}
+.pf-card-level { color: var(--gold-bright); }
+.pf-rating-label { font-size: 8.5px; letter-spacing: 1.2px; line-height: 1.15; text-align: center; margin-top: 2px; }
+.pf-card-stats { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--border); }
+.pf-card-stat { display: grid; grid-template-columns: 92px 1fr 64px; align-items: center; gap: 10px; }
+.pf-card-stat-label { font-size: 11px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; color: var(--text-secondary); }
+.pf-card-bar { height: 8px; border-radius: 4px; background: rgba(255,255,255,0.08); overflow: hidden; }
+.pf-card-bar-fill {
+  display: block; height: 100%; border-radius: 4px; transform-origin: left center;
+  background: linear-gradient(90deg, var(--primary) 0%, var(--primary-alt) 70%, var(--gold-bright) 100%);
+  box-shadow: 0 0 10px rgba(27,165,168,0.5); animation: pfBarFill 0.9s cubic-bezier(0.2,0.8,0.2,1) both;
+}
+.pf-card-stat-value { font-family: var(--font-num); font-size: 18px; font-weight: 800; color: var(--text); text-align: right; line-height: 1; }
+.pf-card-stat-value:not(:empty) { white-space: nowrap; }
+@keyframes pfBarFill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* Frames, by level */
+.pf-card--teal-gold { box-shadow: inset 0 0 0 3px rgba(242,179,61,0.45), 0 0 26px rgba(27,165,168,0.16); }
+.pf-card--gold, .pf-card--gold-shine, .pf-card--legend { border: 2px solid var(--gold); box-shadow: inset 0 0 0 1px rgba(255,220,120,0.25), 0 0 28px rgba(212,160,23,0.22); }
+.pf-card--aurora {
+  border: 2px solid transparent;
+  background: linear-gradient(var(--bg), var(--bg)) padding-box, linear-gradient(135deg, var(--primary), var(--gold-bright), var(--primary), var(--gold-bright)) border-box;
+  box-shadow: 0 0 34px rgba(212,160,23,0.28), 0 0 60px rgba(27,165,168,0.18);
+}
+/* Gold corner brackets (Elite and up) */
+.pf-card--gold::before, .pf-card--gold-shine::before, .pf-card--legend::before, .pf-card--aurora::before {
+  content: ''; position: absolute; inset: 6px; pointer-events: none; z-index: 2; --c: var(--gold-bright);
+  background:
+    linear-gradient(var(--c), var(--c)) top left / 18px 3px no-repeat, linear-gradient(var(--c), var(--c)) top left / 3px 18px no-repeat,
+    linear-gradient(var(--c), var(--c)) top right / 18px 3px no-repeat, linear-gradient(var(--c), var(--c)) top right / 3px 18px no-repeat,
+    linear-gradient(var(--c), var(--c)) bottom left / 18px 3px no-repeat, linear-gradient(var(--c), var(--c)) bottom left / 3px 18px no-repeat,
+    linear-gradient(var(--c), var(--c)) bottom right / 18px 3px no-repeat, linear-gradient(var(--c), var(--c)) bottom right / 3px 18px no-repeat;
+  border-radius: 14px;
+}
+/* Slow shine across the card (Elite+ and up) */
+.pf-card--gold-shine::after, .pf-card--legend::after, .pf-card--aurora::after {
+  content: ''; position: absolute; top: 0; bottom: 0; left: -60%; width: 45%; pointer-events: none; z-index: 2;
+  background: linear-gradient(100deg, transparent 0%, rgba(255,230,160,0.16) 45%, rgba(255,255,255,0.22) 50%, rgba(255,230,160,0.16) 55%, transparent 100%);
+  animation: pfCardShine 6s ease-in-out 1.2s infinite;
+}
+.pf-card--legend { animation: legendAura 2.6s ease-in-out infinite; }
+@keyframes pfCardShine { 0% { left: -60%; } 35%, 100% { left: 130%; } }
+@media (prefers-reduced-motion: reduce) {
+  .pf-card-bar-fill, .pf-card--legend, .pf-card--gold-shine::after, .pf-card--legend::after, .pf-card--aurora::after { animation: none !important; }
+  .pf-card--gold-shine::after, .pf-card--legend::after, .pf-card--aurora::after { display: none; }
+}
+/* Narrow phones: smaller photo and rating circle inside the card, so the name has room. */
+@media (max-width: 400px) {
+  .pf-card { padding: 12px 12px 14px; }
+  .pf-card .hero-top { grid-template-columns: 68px minmax(0, 1fr) 68px; gap: 10px; }
+  .pf-card .hero-top > div:first-child, .pf-card .hero-top .pf-avatar { width: 68px !important; height: 68px !important; }
+  .pf-card .hero-top > div:last-child { width: 68px !important; }
+  .pf-card .ovr-ring { width: 68px; height: 68px; }
+  .pf-card .ovr-num { font-size: 27px; }
+  .pf-card .pf-rating-label { font-size: 7.5px; letter-spacing: 0.8px; }
+  .pf-card .hero-info .tier-badge { font-size: 13px; padding: 3px 10px; }
+  .pf-card .hero-sub { font-size: 13px; }
+  .pf-card-stat { grid-template-columns: 84px 1fr 58px; gap: 8px; }
+  .pf-card-stat-label { font-size: 10px; letter-spacing: 1.2px; }
+}

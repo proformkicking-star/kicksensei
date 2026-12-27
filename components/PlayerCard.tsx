@@ -1,0 +1,63 @@
+'use client'
+// Player Card: the Home / Profile header in a sports-video-game card. The frame gets fancier with
+// the athlete's level, which comes from OVR (form scores only), so it rewards technique, never
+// uploads. Banners earned on Profile (Legend Aura, Elite Aurora) are the top frames. Stat bars
+// use the same Kicker Attributes numbers as Home. Animations stop with "Reduce motion".
+import type { ReactNode } from 'react'
+import type { KickerAttributes } from '@/lib/attributeScores'
+
+export type CardFrame = 'teal' | 'teal-gold' | 'gold' | 'gold-shine' | 'legend' | 'aurora'
+
+/** Frame for a level and the active banner ("default", "legend" or "elite-aurora"). */
+export function cardFrame(tier: string, activeBanner: string): CardFrame {
+  if (activeBanner === 'elite-aurora') return 'aurora'
+  if (activeBanner === 'legend') return 'legend'
+  if (tier === 'Legend' || tier === 'Elite+') return 'gold-shine'
+  if (tier === 'Elite') return 'gold'
+  if (tier === 'Starter') return 'teal-gold'
+  return 'teal'
+}
+
+/** "ProForm Rating" label inside the rating circle (the card's name for OVR). */
+export function RatingLabel() {
+  return <span className="ovr-label pf-rating-label">ProForm<br />Rating</span>
+}
+
+const STATS: { key: 'technique' | 'knowledge' | 'application'; label: string }[] = [
+  { key: 'technique', label: 'Technique' },
+  { key: 'knowledge', label: 'Knowledge' },
+  { key: 'application', label: 'Application' },
+]
+
+export default function PlayerCard({ frame, level, attrs, children }: {
+  frame: CardFrame
+  level: string
+  /** null while loading. */
+  attrs: KickerAttributes | null
+  children: ReactNode
+}) {
+  return (
+    <div className={`pf-card pf-card--${frame}`}>
+      <div className="pf-card-strip">
+        <span>ProForm AI Lab</span>
+        <span className="pf-card-level">{level}</span>
+      </div>
+      {children}
+      <div className="pf-card-stats">
+        {STATS.map(({ key, label }, i) => {
+          const value = attrs ? attrs[key] : null
+          const building = attrs !== null && value === null
+          return (
+            <div key={key} className="pf-card-stat">
+              <span className="pf-card-stat-label">{label}</span>
+              <span className="pf-card-bar" aria-hidden="true">
+                {typeof value === 'number' && <span className="pf-card-bar-fill" style={{ width: `${Math.max(0, Math.min(100, value))}%`, animationDelay: `${0.15 + i * 0.12}s` }} />}
+              </span>
+              <span className="pf-card-stat-value">{typeof value === 'number' ? value : building ? 'Building' : '–'}</span>
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
