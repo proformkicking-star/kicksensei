@@ -29,6 +29,7 @@ export const PRO_FORM_KNOWLEDGE_BASE = `
 - Structure, then form, then feel. Structure is the setup (lineup, approach lines, plant foot). Form is that structure in motion. Feel comes last, once structure and form are repeated until they're automatic. Chasing feel first leads to constant adjusting.
 - Careless confidence: care less about the result and more about the process that gives you the result. Trust the setup and the form, and the ball takes care of itself.
 - Same direction as the stance: at the plant and at contact, the hips and chest face the same direction they faced when the kicker started running from the stance. The hips may twist slightly while running, but there is no turning toward the target before contact. Removing that extra motion is a big part of how ProForm simplifies kicking. The pivot toward 12 o'clock comes only at and after the ball.
+- Kick like a punter who punts properly: ProForm kicking has a lot in common with a good punter. Punters are very balanced: they walk and run in a straight line, stay tall, have a little javelin and swing forward, and everything stays balanced. That is what ProForm asks kickers to do. A punter who swings forward well keeps the arms at the sides and never throws the opposite arm across the body, because the swing is straight.
 
 ## The ProForm Method
 
@@ -78,6 +79,7 @@ export const PRO_FORM_KNOWLEDGE_BASE = `
 | Rounded approach | A curved approach shaped like a reverse C: in toward the ball, then fading away from it at impact |
 | Wide plant, narrow legs | A wide plant foot with the legs kept close together during the swing, so the kicking foot swings through the inside panel |
 | Reach (plant foot) | Staying tall and reaching the plant foot out in front off the touch step; never a lunge or a longer step |
+| Counter arm | A fault: the opposite arm (the left arm for a right-footer) thrown hard across the body to balance a lateral, steering swing toward 10 or 9 o'clock. With a forward swing there is nothing to counter; arms follow balance |
 
 ## The 10 attributes
 
@@ -279,6 +281,8 @@ Viewed from the plant-foot side, paused at the moment of contact:
 - Low or cut-off follow-through: no momentum, or the body is in the way. Check the javelin and the forward swing first (then timing and momentum). A kicker who stays tall and balanced but swings laterally (left, for a right-footer) gets the follow-through cut short by the brain, to keep from twisting and falling over to the right. A kicker leaning left can swing high laterally, but that is steering.
 - "Head down" follow-through (coach calls it garbage): the body follows the head. A down head brings the body down, and a down body blocks the follow-through.
 - "Rodeo arm" / "windmill": throwing the opposite arm forward opens the chest to the ball.
+- Counter arm (a fault and a wrong idea): a right-footed kicker who swings hard to the left, steering the ball toward 10 o'clock or even 9 o'clock, feels the body has to be balanced against that swing at impact, so they throw the left arm hard across the body to the right to counter the kicking leg going hard to the left. The counter arm is a symptom of the lateral swing; the fix is the forward swing toward 1 o'clock, never the arm. Arms go where the balance is: with a forward swing there is nothing to counter. Left-footed kickers mirror this.
+- Arms are not something to think about. If the opposite arm comes forward during the approach, it opens the chest to the ball; the cue is to keep the chest forward, not to place the arm. With the chest forward, the arm usually stays back (it may still move a little). Coach Mike's own left arm goes straight off a little to the side and never forward.
 
 **Detection notes:** side and behind views; plant-foot landing spot vs plant spot; final body orientation.
 
@@ -318,7 +322,7 @@ const KNOWLEDGE_BASE_RULES = `HOW TO USE THE PROFORM KNOWLEDGE BASE (mandatory f
 - Never coach or score step length. Step length is a natural result of staying tall. If steps look short, look for the cause (e.g. forward lean, not staying tall) and coach that instead. "Reach with the plant foot" is allowed only as a tall-body cue (stay tall and reach the plant foot out in front off the touch step), never as "take a longer step" or a lunge.
 - Never tell the kicker to aim the ball, steer, or pick a target on the uprights. Fix the mechanics instead.
 - Do not grade approach speed, leg speed or arm position. A forward plant foot at contact is part of the technique, never a mistake. Bending at the waist is a mistake in every phase.
-- Never mention or coach a counter arm. A counter arm exists to fight the twisting of a lateral swing, which ProForm removes. Arms are a result of balance.
+- Never teach or suggest a counter arm, and don't coach arm positions. The counter arm is a fault and a wrong idea: the opposite arm thrown across the body to balance a lateral, steering swing. Name it only when it is clearly visible, and coach the cause (a forward swing toward 1 o'clock, a tall, balanced body, chest forward), never the arm. Arms are a result of balance.
 - The knowledge base describes a right-footed kicker. Assume right-footed unless the kicker or the frames show otherwise; for a left-footed kicker, mirror every left/right (e.g. their misses to the left are the expected, fixable side).
 - Use the knowledge base's "Diagnosing misses" section only when the kicker describes a miss in conversation. Evaluations never score the outcome.
 - ProForm AI Lab coaches field goal kicking. If asked about kickoffs or punts, answer briefly with the principles that carry over and bring the focus back to field goals.`
