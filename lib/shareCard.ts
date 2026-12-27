@@ -2,6 +2,7 @@
 // uploaded. Only what's listed here is drawn: never age, state, school, email or phone; the
 // athlete's name and photo only when they switch them on.
 import type { BadgeCategory } from '@/lib/badges'
+import { BADGE_ICON_SVG } from '@/lib/badgeIcons'
 
 export const CARD_W = 1080
 export const CARD_H = 1920
@@ -47,14 +48,8 @@ export function loadImage(src: string, cors = false): Promise<HTMLImageElement |
   })
 }
 
-const BADGE_PATHS: Record<BadgeCategory | 'secret', (c: string) => string> = {
-  kicks: c => `<g fill="none" stroke="${c}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2z"/></g>`,
-  ovr: c => `<polygon fill="${c}" stroke="${c}" stroke-width="1.2" stroke-linejoin="round" points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>`,
-  secret: c => `<polygon fill="${c}" stroke="${c}" points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>`,
-  technique: c => `<g fill="none" stroke="${c}" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2" fill="${c}"/></g>`,
-}
 const badgeImage = (category: BadgeCategory, color: string) =>
-  loadImage('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 24 24">${BADGE_PATHS[category](color)}</svg>`))
+  loadImage('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 24 24">${BADGE_ICON_SVG[category](color)}</svg>`))
 
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   ctx.beginPath()
@@ -231,8 +226,14 @@ async function drawBadge(ctx: CanvasRenderingContext2D, f: Fonts, c: Extract<Sha
   while (ctx.measureText(c.label).width > CARD_W - 180 && size > 70) { size -= 6; ctx.font = `italic 900 ${size}px ${f.display}` }
   ctx.fillStyle = TEXT
   ctx.fillText(c.label, CARD_W / 2, cy + r + 170)
-  ctx.font = `500 46px ${f.body}`; ctx.fillStyle = TEXT_2
-  ctx.fillText(c.description, CARD_W / 2, cy + r + 250)
+  // How it was earned, on up to two lines.
+  ctx.font = `500 42px ${f.body}`; ctx.fillStyle = TEXT_2
+  const words = c.description.split(' '), lines: string[] = ['']
+  for (const w of words) {
+    const t = lines[lines.length - 1] ? `${lines[lines.length - 1]} ${w}` : w
+    if (ctx.measureText(t).width > CARD_W - 200 && lines[lines.length - 1]) lines.push(w); else lines[lines.length - 1] = t
+  }
+  lines.slice(0, 3).forEach((l, i) => ctx.fillText(l, CARD_W / 2, cy + r + 245 + i * 56))
 }
 
 async function drawThenNow(ctx: CanvasRenderingContext2D, f: Fonts, c: Extract<ShareContent, { type: 'thenNow' }>, top: number) {

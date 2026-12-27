@@ -4,9 +4,9 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import { SCHEMES, DEFAULT_SCHEME, normalizeScheme, applyScheme } from '@/lib/colorScheme'
 import { calcOVR, getTier, kickerStats } from '@/lib/kicker'
-import { BADGE_DEFS, TOTAL_BADGE_COUNT, CATEGORY_COLORS, SECRET_BADGE_ID, computeEarnedBadgeIds } from '@/lib/badges'
+import { TOTAL_BADGE_COUNT, badgeColors, computeEarnedBadgeIds } from '@/lib/badges'
+import BadgeShelf, { earnedActiveCount } from '@/components/BadgeShelf'
 import { computeEarnedBannerIds, computeEarnedTitleIds, getActiveBanner } from '@/lib/customization'
-import BadgeIcon from '@/components/BadgeIcon'
 import ProfileHeader from '@/components/ProfileHeader'
 import ShareCardSheet from '@/components/ShareCardSheet'
 import type { ShareContent } from '@/lib/shareCard'
@@ -275,9 +275,9 @@ export default function Profile() {
   const stats = kickerStats(kicks)
   const ovr = stats.ovr
   const tier = getTier(ovr)
-  const earnedBadgeIds = computeEarnedBadgeIds(kicks)
-  const earnedCount = earnedBadgeIds.length
-  const hasGoat = earnedCount >= TOTAL_BADGE_COUNT
+  // Knowledge badges wait for the answers to load (the count would jump otherwise).
+  const earnedBadgeIds = computeEarnedBadgeIds(kicks, knowledgeAnswers)
+  const earnedCount = earnedActiveCount(earnedBadgeIds)
 
   // Customization
   const earnedBannerIds = computeEarnedBannerIds({ ovr })
@@ -605,51 +605,8 @@ export default function Profile() {
           </span>
         }>Badges</SectionHeading>
 
-        {/* Secret GOAT badge — only shown once earned */}
-        {hasGoat && (
-          <div style={{ margin: '0 20px 16px', background: 'rgba(0,0,0,0.5)', border: '1.5px solid rgba(255,100,255,0.35)', borderRadius: 'var(--r-lg)', padding: '16px 20px', display: 'flex', alignItems: 'center', gap: 14 }}>
-            <div className="goat-badge-outer" style={{ width: 60, height: 60 }}>
-              <div className="goat-badge-inner" style={{ width: 52, height: 52 }}>
-                <BadgeIcon category="secret" size={26} color="white" />
-              </div>
-            </div>
-            <div>
-              <div style={{ fontSize: 16, fontWeight: 900, color: 'white', letterSpacing: -0.3 }}>GOAT</div>
-              <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.5)', marginTop: 2 }}>All badges unlocked</div>
-            </div>
-          </div>
-        )}
-
-        {earnedCount > 0 && (
-          <div style={{ padding: '0 20px 12px', fontSize: 13, color: 'var(--text-tertiary)', marginTop: -4 }}>Tap an earned badge to share it.</div>
-        )}
-        <div style={{ padding: '0 20px 24px', display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '20px 12px' }}>
-          {BADGE_DEFS.map(badge => {
-            const isEarned = earnedBadgeIds.includes(badge.id)
-            const c = CATEGORY_COLORS[badge.category]
-            return (
-              <div key={badge.id} role={isEarned ? 'button' : undefined} tabIndex={isEarned ? 0 : undefined}
-                aria-label={isEarned ? `Share your ${badge.label} badge` : undefined}
-                onClick={isEarned ? () => setShare({ type: 'badge', label: badge.label, description: badge.description, category: badge.category, color: c.text, glow: c.glow }) : undefined}
-                onKeyDown={isEarned ? e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setShare({ type: 'badge', label: badge.label, description: badge.description, category: badge.category, color: c.text, glow: c.glow }) } } : undefined}
-                style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, opacity: isEarned ? 1 : 0.28, cursor: isEarned ? 'pointer' : undefined }}>
-                <div style={{
-                  width: 62, height: 62, borderRadius: '50%',
-                  background: isEarned ? c.bg : 'var(--surface-2)',
-                  border: `1.5px solid ${isEarned ? c.border : 'var(--border)'}`,
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  boxShadow: isEarned ? `0 0 14px ${c.glow}` : 'none',
-                  transition: 'all 0.3s',
-                }}>
-                  <BadgeIcon category={badge.category} size={26} color={isEarned ? c.text : 'rgba(255,255,255,0.3)'} />
-                </div>
-                <div style={{ fontSize: 11, color: isEarned ? c.text : 'var(--text-tertiary)', textAlign: 'center', fontWeight: 700, lineHeight: 1.3, letterSpacing: 0.2, maxWidth: 70 }}>
-                  {badge.label}
-                </div>
-              </div>
-            )
-          })}
-        </div>
+        <BadgeShelf earned={earnedBadgeIds} userId={user?.id ?? null}
+          onShare={b => { const c = badgeColors(b); setShare({ type: 'badge', label: b.label, description: b.description, category: b.category, color: c.text, glow: c.glow }) }} />
 
         {/* Customize, recruiting, plan and settings */}
         <SectionHeading style={{ padding: '8px 20px 0', marginBottom: 12 }}>Account</SectionHeading>

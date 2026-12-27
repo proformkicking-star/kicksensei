@@ -5,11 +5,7 @@ import AIVisionOverlay from '@/components/AIVisionOverlay'
 import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
-import {
-  BADGE_DEFS, TOTAL_BADGE_COUNT,
-  computeEarnedBadgeIds, getStoredBadgeIds, storeEarnedBadgeIds,
-  type BadgeDef,
-} from '@/lib/badges'
+import { syncBadges, seedBadgesIfNeeded, type BadgeDef } from '@/lib/badges'
 import BadgeCelebration from '@/components/BadgeCelebration'
 import AppShell from '@/components/AppShell'
 import GoalpostOVR from '@/components/GoalpostOVR'
@@ -230,6 +226,7 @@ export default function Analyze() {
       if (!data.session) { router.push('/login'); return }
       const uid = data.session.user.id
       setUserId(uid)
+      seedBadgesIfNeeded(sb, uid)
 
       // Direct Supabase read — same pattern as chat page, immune to HTTP caching
       const { data: profRow } = await sb
@@ -838,17 +835,9 @@ export default function Analyze() {
   async function checkBadgesAfterSave() {
     if (!userId) return
     try {
-      const { data: allKicks } = await sb.from('kicks').select('score, kick_type').eq('user_id', userId)
-      if (!allKicks?.length) return
-      const earned = computeEarnedBadgeIds(allKicks)
-      const prev = getStoredBadgeIds(userId)
-      storeEarnedBadgeIds(userId, earned)
-      const newIds = earned.filter(id => !prev.includes(id))
-      if (newIds.length === 0) return
-      const justUnlockedGoat = earned.length >= TOTAL_BADGE_COUNT && prev.length < TOTAL_BADGE_COUNT
-      if (justUnlockedGoat) { setNewBadges([]); setShowGoat(true); return }
-      const newBadgeDefs = newIds.map(id => BADGE_DEFS.find(b => b.id === id)).filter((b): b is BadgeDef => !!b)
-      setNewBadges(newBadgeDefs); setShowGoat(false)
+      // Form, fixer and level badges, from the saved grades (no AI calls). Never for upload counts.
+      const fresh = await syncBadges(sb, userId)
+      if (fresh.length) { setNewBadges(fresh); setShowGoat(false) }
     } catch {}
   }
 

@@ -1,5 +1,5 @@
 'use client'
-import { BADGE_DEFS, CATEGORY_COLORS } from '@/lib/badges'
+import { badgeDef, badgeColors } from '@/lib/badges'
 import { TITLE_DEFS } from '@/lib/customization'
 import BadgeIcon from './BadgeIcon'
 
@@ -10,9 +10,9 @@ export function FeaturedBadgeDot({
   size?: number
   position?: 'bottom-right' | 'bottom-left'
 }) {
-  const def = BADGE_DEFS.find(b => b.id === badgeId)
+  const def = badgeDef(badgeId)
   if (!def) return null
-  const c = CATEGORY_COLORS[def.category]
+  const c = badgeColors(def)
   const iconSize = Math.round(size * 0.48)
   const posStyle = position === 'bottom-left' ? { bottom: -1, left: -1 } : { bottom: -1, right: -1 }
   return (

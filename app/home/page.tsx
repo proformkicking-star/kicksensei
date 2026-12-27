@@ -1,6 +1,6 @@
 'use client'
 import Glyph from '@/components/ui/Glyph'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import { applyScheme } from '@/lib/colorScheme'
@@ -8,6 +8,8 @@ import { kickerStats, getTier } from '@/lib/kicker'
 import { getKickerAttributes, latestTopFixKey, loadKnowledgeAnswers } from '@/lib/attributeScores'
 import type { KnowledgeAnswer } from '@/lib/knowledgeQuestions'
 import KnowledgeCard from '@/components/KnowledgeCard'
+import BadgeCelebration from '@/components/BadgeCelebration'
+import { syncBadges, seedBadgesIfNeeded, type BadgeDef } from '@/lib/badges'
 import AttributeBars from '@/components/AttributeBars'
 import KickCard from '@/components/KickCard'
 import { toggleFavoriteIn } from '@/lib/favorites'
@@ -53,14 +55,29 @@ export default function Home() {
   const [loading, setLoading] = useState(true)
   const [email, setEmail] = useState('')
   const [userId, setUserId] = useState<string | null>(null)
+  const [newBadges, setNewBadges] = useState<BadgeDef[]>([])
+  // Knowledge badges: checked after each new Knowledge Check answer (not on the first load).
+  const answersSeen = useRef<number | null>(null)
   const [showTrainingBanner, setShowTrainingBanner] = useState(false)
   const sb = createClient()
+
+  useEffect(() => {
+    if (!knowledgeAnswers || !userId) return
+    const n = knowledgeAnswers.length
+    if (answersSeen.current === null || n <= answersSeen.current) { answersSeen.current = n; return }
+    answersSeen.current = n
+    const t = setTimeout(() => { syncBadges(sb, userId, knowledgeAnswers).then(f => { if (f.length) setNewBadges(f) }).catch(() => {}) }, 1200)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [knowledgeAnswers, userId])
+
 
   useEffect(() => {
     sb.auth.getSession().then(async ({ data }) => {
       if (!data.session) { router.push('/login'); return }
       const uid = data.session.user.id
       setUserId(uid)
+      seedBadgesIfNeeded(sb, uid)
       setEmail(data.session.user.email || '')
 
       const [{ data: profRaw }, { data: ks }] = await Promise.all([
@@ -266,6 +283,7 @@ export default function Home() {
 
           <div style={{ height: 24 }} />
         </div>
+      {newBadges.length > 0 && <BadgeCelebration badges={newBadges} goat={false} onDismiss={() => setNewBadges([])} />}
       </AppShell>
     </div>
   )
