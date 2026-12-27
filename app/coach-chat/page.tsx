@@ -1,6 +1,6 @@
 'use client'
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { HeroBackground, Glyph, type GlyphName } from '@/components/ui'
+import { HeroBackground } from '@/components/ui'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import AppShell from '@/components/AppShell'
@@ -10,7 +10,6 @@ import { kickerStats, coachableGoal } from '@/lib/kicker'
 import { savedTopFix } from '@/lib/breakdown'
 
 type Message = { role: 'user' | 'assistant'; content: string }
-type View = 'chat' | 'recovery'
 
 const STARTERS = [
   'Give me a drill for approach mechanics',
@@ -19,37 +18,6 @@ const STARTERS = [
   'What stretches should I do before kicking?',
   'Build me a recovery routine',
 ]
-
-const KICKER_STRETCHES = [
-  { name: 'Hip Flexor Stretch', instruction: 'Kneeling lunge — push hips forward gently, keep torso upright', duration: '30-45 sec each side', area: 'Hip Flexors' },
-  { name: 'Standing Quad Stretch', instruction: 'Pull ankle to glute while balancing on one leg', duration: '30 sec each side', area: 'Quad / IT Band' },
-  { name: 'Hamstring Stretch', instruction: 'Seated or standing toe touch — keep knee slightly soft', duration: '30-45 sec each side', area: 'Hamstrings' },
-  { name: 'Groin / Adductor Stretch', instruction: 'Butterfly stretch or wide sumo squat, press knees outward', duration: '30-45 sec', area: 'Groin / Adductors' },
-  { name: 'Supine Spinal Twist', instruction: 'On back — pull both knees to one side, hold, switch', duration: '30 sec each side', area: 'Lower Back / Piriformis' },
-  { name: 'Ankle Circles + Calf Raises', instruction: '10 circles each direction, then 2×15 calf raises', duration: '2 sets', area: 'Ankle / Achilles' },
-]
-
-const RECOVERY_PROTOCOL: { icon: GlyphName; title: string; detail: string }[] = [
-  { icon: 'snow', title: 'Ice', detail: 'Hip flexors and quad after heavy sessions — 10-15 min with a towel barrier. Do not ice more than 15 min at a time.' },
-  { icon: 'flame', title: 'Heat', detail: 'Lower back tightness (not acute pain) — 15-20 min heating pad. Helps loosen muscle tension between sessions.' },
-  { icon: 'drop', title: 'Hydration', detail: '16-20 oz water within 30 min post-session. Kicking is explosive and short, but hydration still matters for muscle repair.' },
-  { icon: 'utensils', title: 'Nutrition', detail: 'Protein within 2 hrs of kicking — chicken, Greek yogurt, or a shake. Supports muscle repair and keeps your body ready for the next session.' },
-  { icon: 'moon', title: 'Sleep', detail: '8-9 hrs. Muscle memory consolidation and tissue repair both happen during deep sleep. Non-negotiable for improvement.' },
-]
-
-function getConsecutiveKickDays(kicks: any[]): number {
-  if (!kicks?.length) return 0
-  const kickDays = new Set(kicks.map(k => new Date(k.created_at).toDateString()))
-  const today = new Date()
-  let consecutive = 0
-  for (let i = 0; i < 14; i++) {
-    const d = new Date(today)
-    d.setDate(d.getDate() - i)
-    if (kickDays.has(d.toDateString())) consecutive++
-    else break
-  }
-  return consecutive
-}
 
 // Simple category detection from message content
 function detectCategory(text: string): string {
@@ -70,8 +38,6 @@ export default function CoachChat() {
   const [messages, setMessages] = useState<Message[]>([])
   const [input, setInput] = useState('')
   const [sending, setSending] = useState(false)
-  const [activeView, setActiveView] = useState<View>('chat')
-  const [consecutiveKickDays, setConsecutiveKickDays] = useState(0)
 
   // Conversation / sidebar
   const [conversations, setConversations] = useState<Conversation[]>([])
@@ -123,7 +89,6 @@ export default function CoachChat() {
       setPlan(userPlan)
 
       if (kicks?.length) {
-        setConsecutiveKickDays(getConsecutiveKickDays(kicks))
         const { ovr, analyzed: kickCount } = kickerStats(kicks)
         const typeCounts: Record<string, number> = {}
         kicks.forEach((k: any) => { typeCounts[k.kick_type] = (typeCounts[k.kick_type] || 0) + 1 })
@@ -185,8 +150,20 @@ export default function CoachChat() {
   }
 
   useEffect(() => {
-    if (activeView === 'chat') bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [messages, sending, activeView])
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }, [messages, sending])
+
+  // A link like /coach-chat?q=Build%20me%20a%20recovery%20routine (from Athlete Lab) types the
+  // question into the box. It is never sent automatically.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get('q')
+    if (q) setInput(q.slice(0, 500))
+  }, [])
+  useEffect(() => {
+    const el = inputRef.current
+    if (!loading && el && input) { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 120) + 'px' }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading])
 
   async function startNewConversation() {
     if (!userId) return
@@ -306,13 +283,6 @@ export default function CoachChat() {
     )
   }
 
-  const restAdvisorContent = (() => {
-    if (consecutiveKickDays >= 5) return { level: 'high', color: '#EF4444', bg: 'rgba(239,68,68,0.06)', border: 'rgba(239,68,68,0.2)', headline: 'Rest Day Strongly Recommended', detail: `You've kicked ${consecutiveKickDays} days in a row. Hip flexors and plant leg tendons need recovery time. Take today off.` }
-    if (consecutiveKickDays >= 3) return { level: 'medium', color: '#FBBF24', bg: 'rgba(251,191,36,0.05)', border: 'rgba(251,191,36,0.2)', headline: 'Consider a Rest Day Soon', detail: `${consecutiveKickDays} consecutive kick days. Plan a rest day in the next 1-2 days to avoid overuse.` }
-    if (consecutiveKickDays === 0) return { level: 'ready', color: '#4ADE80', bg: 'rgba(74,222,128,0.05)', border: 'rgba(74,222,128,0.2)', headline: "You're Fresh — Ready to Train", detail: 'No kicks logged recently. Your body is recovered. Good day for a full session.' }
-    return { level: 'ok', color: 'var(--primary)', bg: 'var(--primary-subtle)', border: 'var(--primary-border)', headline: `Active — ${consecutiveKickDays} Day${consecutiveKickDays > 1 ? 's' : ''} This Streak`, detail: 'Training load is manageable. Keep sessions focused and stretch thoroughly post-session.' }
-  })()
-
   return (
     <div className="app" style={{ display: 'flex', flexDirection: 'column' }}>
       <HeroBackground />
@@ -344,25 +314,7 @@ export default function CoachChat() {
         </div>
       </div>
 
-      {/* View toggle */}
-      <div style={{ padding: '10px 12px 0', display: 'flex', gap: 6, borderBottom: '1px solid var(--border)' }}>
-        {(['chat', 'recovery'] as const).map(v => (
-          <button key={v} onClick={() => setActiveView(v)} style={{
-            flex: 1, padding: '9px 8px', borderRadius: 'var(--r-md)',
-            border: activeView === v ? '1.5px solid var(--primary)' : '1px solid var(--border)',
-            background: activeView === v ? 'var(--primary-subtle)' : 'var(--surface-1)',
-            color: activeView === v ? 'var(--primary-alt)' : 'var(--text-secondary)',
-            fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'var(--font-body)', marginBottom: -1,
-            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7,
-          }}>
-            <Glyph name={v === 'chat' ? 'chat' : 'refresh'} size={15} />{v === 'chat' ? 'Coach Chat' : 'Recovery'}
-          </button>
-        ))}
-      </div>
-
-      {/* ── CHAT VIEW ── */}
-      {activeView === 'chat' && (
-        <>
+      {/* ── CHAT ── */}
           <div style={{ flex: 1, overflowY: 'auto', padding: '16px 16px 8px', display: 'flex', flexDirection: 'column', gap: 12 }}>
             {messages.length === 0 && (
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16, padding: '24px 0 8px' }}>
@@ -444,61 +396,6 @@ export default function CoachChat() {
               </button>
             </div>
           </div>
-        </>
-      )}
-
-      {/* ── RECOVERY VIEW ── */}
-      {activeView === 'recovery' && (
-        <div style={{ flex: 1, overflowY: 'auto', padding: '16px 16px 80px', display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div style={{ background: restAdvisorContent.bg, border: `1px solid ${restAdvisorContent.border}`, borderRadius: 'var(--r-lg)', padding: '18px 20px' }}>
-            <div style={{ fontSize: 12, fontWeight: 700, color: restAdvisorContent.color, textTransform: 'uppercase', letterSpacing: 2, marginBottom: 6 }}>Rest Advisor</div>
-            <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--text)', marginBottom: 6 }}>{restAdvisorContent.headline}</div>
-            <p style={{ fontSize: 15, color: 'var(--text-secondary)', lineHeight: 1.65, margin: 0 }}>{restAdvisorContent.detail}</p>
-          </div>
-
-          <div style={{ background: 'var(--card-bg)', backdropFilter: 'var(--card-blur)', WebkitBackdropFilter: 'var(--card-blur)', border: '1px solid var(--border-strong)', borderRadius: 'var(--r-lg)', overflow: 'hidden' }}>
-            <div style={{ padding: '16px 20px 12px', borderBottom: '1px solid var(--border)' }}>
-              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5, marginBottom: 2 }}>Injury Prevention</div>
-              <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)' }}>Kicker Stretch Routine</div>
-              <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 2 }}>Do before and after every kicking session</div>
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column' }}>
-              {KICKER_STRETCHES.map((s, i) => (
-                <div key={i} style={{ padding: '14px 20px', borderBottom: i < KICKER_STRETCHES.length - 1 ? '1px solid var(--border)' : 'none', display: 'flex', gap: 14, alignItems: 'flex-start' }}>
-                  <div style={{ width: 32, height: 32, borderRadius: 8, background: 'var(--primary-subtle)', border: '1px solid var(--primary-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, fontFamily: 'var(--font-mono)', fontSize: 12, fontWeight: 700, color: 'var(--primary)' }}>{i + 1}</div>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)', marginBottom: 2 }}>{s.name}</div>
-                    <div style={{ fontSize: 11, color: 'var(--primary)', fontWeight: 600, marginBottom: 3 }}>{s.duration} · {s.area}</div>
-                    <div style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.5 }}>{s.instruction}</div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div style={{ background: 'var(--card-bg)', backdropFilter: 'var(--card-blur)', WebkitBackdropFilter: 'var(--card-blur)', border: '1px solid var(--border-strong)', borderRadius: 'var(--r-lg)', overflow: 'hidden' }}>
-            <div style={{ padding: '16px 20px 12px', borderBottom: '1px solid var(--border)' }}>
-              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5, marginBottom: 2 }}>Post-Session</div>
-              <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)' }}>Recovery Protocol</div>
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column' }}>
-              {RECOVERY_PROTOCOL.map((r, i) => (
-                <div key={i} style={{ padding: '14px 20px', borderBottom: i < RECOVERY_PROTOCOL.length - 1 ? '1px solid var(--border)' : 'none', display: 'flex', gap: 14, alignItems: 'flex-start' }}>
-                  <div style={{ width: 32, height: 32, borderRadius: 8, background: 'var(--surface-2)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, color: 'var(--primary-alt)' }}><Glyph name={r.icon} size={17} /></div>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)', marginBottom: 3 }}>{r.title}</div>
-                    <div style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.55 }}>{r.detail}</div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <button onClick={() => setActiveView('chat')} style={{ background: 'var(--surface-1)', border: '1px solid var(--border-strong)', borderRadius: 'var(--r-md)', padding: '13px', fontSize: 13, fontWeight: 700, color: 'var(--primary)', cursor: 'pointer', fontFamily: 'var(--font-body)' }}>
-            Ask coach about your recovery →
-          </button>
-        </div>
-      )}
 
       <style>{`
         @keyframes bounce {

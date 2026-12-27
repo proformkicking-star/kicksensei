@@ -1069,3 +1069,6 @@ select.input option { background: #151D24; color: var(--text); }
 /* Home's attribute bars grow in once, like the card's */
 .pf-bar-grow { transform-origin: left center; animation: pfBarFill 0.9s cubic-bezier(0.2,0.8,0.2,1) both; }
 @media (prefers-reduced-motion: reduce) { .pf-bar-grow { animation: none !important; } }
+
+/* Athlete Lab section pills: scroll sideways on narrow phones without a scrollbar */
+.pf-lab-tabs::-webkit-scrollbar { display: none; }

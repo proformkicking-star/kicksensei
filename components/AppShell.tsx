@@ -1,10 +1,10 @@
 'use client'
 import { useEffect, useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
-import { Logo, HeroBackground, BottomCTA, GearIcon, MenuIcon, CloseIcon, ChevronRightIcon } from './ui'
+import { Logo, HeroBackground, BottomCTA, GearIcon, MenuIcon, CloseIcon, ChevronRightIcon, Glyph } from './ui'
 import { createClient } from '@/lib/supabase'
 import Nav from './Nav'
-import { PAID_PLANS } from '@/lib/plans'
+import { PAID_PLANS, hasAthleteLab } from '@/lib/plans'
 
 interface Props {
   plan?: string
@@ -65,6 +65,7 @@ export default function AppShell({ plan = 'free', children, hideAnalyzeButton, h
     { href: '/kicks?tab=favorites', label: 'Favorites', icon: <StarIcon />, sub: true },
     { href: '/progress', label: 'Progress', icon: <ProgressIcon /> },
     { href: '/coach-chat', label: 'AI Coach Chat', icon: <ChatIcon />, locked: !isPro, lockLabel: 'Pro' },
+    { href: '/athlete-lab', label: 'Athlete Lab', icon: <span style={{ color: 'var(--primary-alt)', display: 'inline-flex' }}><Glyph name="bolt" size={18} /></span>, locked: !hasAthleteLab(plan), lockLabel: 'Top' },
     { href: '/recruiting-profile', label: 'Recruiting Profile', icon: <RecruitIcon />, locked: !isPro, lockLabel: 'Pro' },
     { href: '/profile', label: 'Profile', icon: <PersonIcon /> },
     { href: '/pricing', label: 'Pricing', icon: <UpgradeIcon /> },
