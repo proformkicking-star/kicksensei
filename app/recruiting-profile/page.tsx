@@ -9,6 +9,7 @@ import AppShell from '@/components/AppShell'
 import { Card, SectionHeading } from '@/components/ui'
 import { PAID_PLANS } from '@/lib/plans'
 import { showToast } from '@/lib/favorites'
+import FadedVideo, { PREVIEW_OPACITY } from '@/components/FadedVideo'
 import {
   MAX_RECRUITING_VIDEOS, recruitingVideos, applyRecruitingOrder, cameraAngle,
   cleanHudl, cleanXHandle, shows, parseShow, type RecruitingField, type RecruitingShow,
@@ -55,6 +56,8 @@ export default function RecruitingProfile() {
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
   const [showAll, setShowAll] = useState(false)
+  /** Which chosen video is in the player (null = the main one). */
+  const [playingId, setPlayingId] = useState<string | null>(null)
   /** The form as last saved, to tell when there are unsaved changes. */
   const [savedForm, setSavedForm] = useState<Form | null>(null)
 
@@ -252,15 +255,31 @@ export default function RecruitingProfile() {
 
           {/* Videos */}
           <Section title="Highlight videos" line={`Up to ${MAX_RECRUITING_VIDEOS} kicks with video. The main one plays first. Only these videos are ever shown to coaches.`}>
+            {chosen.length > 0 && (() => {
+              const k = chosen.find(c => c.id === playingId) ?? chosen[0]
+              return (
+                <div style={{ marginBottom: 12 }}>
+                  <FadedVideo key={k.id} src={k.video_url} poster={k.thumbnail_url} label={`Play ${k.kick_type} video`} />
+                  <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 6 }}>
+                    {k.id === chosen[0].id ? 'Main video' : `Video ${chosen.findIndex(c => c.id === k.id) + 1}`} · this is how coaches see it before they tap play
+                  </div>
+                </div>
+              )
+            })()}
             {chosen.length > 0 ? (
               <Card style={{ padding: '4px 16px', marginBottom: 12 }}>
                 {chosen.map((k, i) => (
                   <div key={k.id} style={{ padding: '12px 0', borderTop: i ? '1px solid var(--border)' : 'none' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                      {k.thumbnail_url
-                        // eslint-disable-next-line @next/next/no-img-element
-                        ? <img src={k.thumbnail_url} alt="" style={{ width: 72, height: 44, objectFit: 'cover', borderRadius: 8, flexShrink: 0, background: '#000' }} />
-                        : <div style={{ width: 72, height: 44, borderRadius: 8, background: 'var(--surface-2)', flexShrink: 0 }} />}
+                      <button type="button" onClick={() => setPlayingId(k.id)} aria-label={`Show ${k.kick_type} video in the player`}
+                        style={{ position: 'relative', width: 72, height: 44, borderRadius: 8, flexShrink: 0, overflow: 'hidden', padding: 0, cursor: 'pointer', background: 'transparent',
+                          border: `1px solid ${(playingId ?? chosen[0].id) === k.id ? 'var(--primary-border)' : 'var(--border)'}` }}>
+                        {k.thumbnail_url
+                          // eslint-disable-next-line @next/next/no-img-element
+                          ? <img src={k.thumbnail_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', opacity: PREVIEW_OPACITY }} />
+                          : <span style={{ position: 'absolute', inset: 0, background: 'var(--surface-2)' }} />}
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="#fff" aria-hidden="true" style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-45%, -50%)' }}><polygon points="6 4 20 12 6 20 6 4" /></svg>
+                      </button>
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)' }}>
                           {k.kick_type}{i === 0 && <span style={{ marginLeft: 8, fontSize: 11, fontWeight: 800, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 1.5 }}>Main</span>}
