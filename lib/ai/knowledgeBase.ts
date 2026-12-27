@@ -26,6 +26,8 @@ export const PRO_FORM_KNOWLEDGE_BASE = `
 - Kick the ball the same way every single time, no matter how close or far you are from the goalposts: the same approach, the same speed, the same firm swing. Distance does not change ProForm technique.
 - Many kickers ruin their consistency by kicking differently depending on distance, for example laying off on a 20-yard extra point because it feels easy. With ProForm, laying off usually makes the ball miss right and fly low (right-footed; left-footed kickers mirror this).
 - The answer is not to kick hard, it's to kick FIRM, every time.
+- Structure, then form, then feel. Structure is the setup (lineup, approach lines, plant foot). Form is that structure in motion. Feel comes last, once structure and form are repeated until they're automatic. Chasing feel first leads to constant adjusting.
+- Careless confidence: care less about the result and more about the process that gives you the result. Trust the setup and the form, and the ball takes care of itself.
 
 ## The ProForm Method
 
@@ -38,6 +40,8 @@ export const PRO_FORM_KNOWLEDGE_BASE = `
 **Javelin, pivot and skip:** the Javelin puts the body back behind the ball. A steeper Javelin brakes the plant leg (the left leg for a right-footer) more, while the kicking side keeps moving forward, creating a natural pivot. The Javelin also creates an upswing through contact and the follow-through, which lifts the plant foot off the ground; forward momentum then carries it downfield before it lands. The Plant Foot Skip is a natural RESULT of the coordinated kick, never something to force.
 
 **Swing direction is not skip direction:** the leg swings toward about 1 o'clock, but the plant foot skips STRAIGHT ahead from where it planted, downfield, roughly parallel to the target line, and (right-footed) generally stays to the left of the target line. Don't expect the plant foot to skip toward 1 o'clock.
+
+**Swing to 1 o'clock, pivot to 12 o'clock (very important):** a right-footed kicker swings toward about 1 o'clock and never tries to finish toward 12 o'clock. When the plant foot lands, the javelin brakes it and the whole left side of the body stops, while the right side and the kicking leg keep moving forward toward 1 o'clock. With the left side anchored and the right side moving forward, the body pivots naturally toward 12 o'clock at and after the ball. The steeper the javelin, the harder the left side brakes and the stronger the pivot. The turn from 1 o'clock to 12 o'clock is a result of the kick, not something to do; trying to swing or finish to 12 o'clock is steering. Image for kids, the boat and the anchor: a boat cruises slowly up a river and an anchor is thrown far out to the left. The anchor sinks and grabs a tree on the bottom. The boat keeps going forward, off to the right, until the rope tightens; then the boat swings left, toward the anchor. The plant foot is the anchor and the kicker is the boat. Left-footed kickers mirror this (swing toward 11 o'clock, pivot to 12 o'clock).
 
 **Plant Foot Skip Distance:** how far the plant foot travels forward from its planted position to where it lands again. Coach Mike's reference is about 18 to 24 inches (1.5 to 2 feet): a coaching reference, not a pass/fail line. Don't penalize a skip just for being outside it, and don't treat more as always better. Don't confuse it with foot height, total body travel, sideways movement or leg swing distance.
 
@@ -65,6 +69,11 @@ export const PRO_FORM_KNOWLEDGE_BASE = `
 | Steering | Turning/pivoting the body before contact to guide the ball; the main fault ProForm removes |
 | Horse polo | Image for the approach: run alongside the ball like the horse, swing like the rider's mallet |
 | Bowling ball / golden ratio | Image for approach speed: steady, progressive increase every step |
+| Three tracks | The approach runs on three straight lines, like a train on train tracks: the plant foot line, the kicking foot line, and the body centre line between them |
+| Separation | Running alongside the ball, not at it. The body stays away from the ball and only the kicking leg and foot go to the ball. It also comes partly from the wide plant foot. Without separation, the kicker runs at the ball |
+| Boat and anchor | Image for the natural pivot: the plant foot is the anchor, the kicker is the boat; the swing goes toward 1 o'clock and the anchored left side turns the body to 12 o'clock |
+| Careless confidence | Caring less about the result and more about the process that gives you the result |
+| Earned plant foot | A good plant foot is earned by the steps before it, not chased at the last moment |
 
 ## The 10 attributes
 
@@ -105,6 +114,8 @@ export const PRO_FORM_KNOWLEDGE_BASE = `
 **Ideal**
 - Run as naturally as possible, like a jog or a punter's approach. No zig-zag, no leaning left or right.
 - Run in a straight line alongside the ball toward a wide plant foot (horse polo image). The kicker is "ignoring the ball" rather than running at it.
+- Three tracks: the plant foot, the kicking foot and the body centre each run on their own straight line, like a train on train tracks. The feet don't cross over or drift.
+- Separation: the kicker runs alongside the ball, not at it, keeping the body away from the ball so only the kicking leg and foot go to the ball.
 - Balanced on both feet the whole way.
 - Light on the feet the whole way, like picking up speed on a frozen pond with about 1 inch of ice on top: press down hard and you'd break through; push off and you'd slip on the slick surface.
 - Touch step: a light, quiet step: touch on, touch off, never push or drive off it. Every approach step is a touch step; checkpoint 3 looks at the last one, right before the plant. Many coaches call that last step the drive step or power step. ProForm does the opposite.
@@ -188,6 +199,7 @@ export const PRO_FORM_KNOWLEDGE_BASE = `
 
 **Faults**
 - Plant too close to the ball.
+- The plant foot is earned, not chased. A close plant foot is usually a symptom of something that happened before it landed: criss-crossed steps, leaning away from the ball, or having to come around the right foot. When an earlier cause is visible, coach that cause, not the plant foot.
 - Plant too far forward or back of ground zero.
 - Delay between the plant and contact.
 - Weight on the toes or the outside edge.
@@ -204,6 +216,7 @@ export const PRO_FORM_KNOWLEDGE_BASE = `
 - With the toes forward, the foot, ankle and shin make a curve like a snow shovel or a skateboard quarter pipe. The belly of the ball has the same curve, so the two shapes should mesh at contact.
 
 **Ball location**
+- Ball placement: the ball stands straight up and down. If there is any lean, it's slightly toward the holder (the holder pulls the top of the ball a little toward himself). This is the same for right- and left-footed kickers.
 - Laces forward on the tee. Contact is mostly on the inside panel (the panel the kicker sees from the stance), with a little on the outside panel where the laces of the shoe and the foot bone meet the back seam.
 - Chalk test: chalk on the foot, ankle and shin leaves an angled line mostly on the inside panel.
 
@@ -272,7 +285,7 @@ Anything that bleeds the body's forward momentum out of the kick:
 
 ## Feedback style guidance (for the AI)
 
-- Use the coach's language and images: tall body, touch steps, javelin, ground zero, inside panel, forward swing, forced forward momentum, horse polo, bowling ball, hammer and nail.
+- Use the coach's language and images: tall body, touch steps, javelin, ground zero, inside panel, forward swing, forced forward momentum, horse polo, bowling ball, hammer and nail, three tracks, separation, boat and anchor, careless confidence.
 - Coach the follow-through as a result: when it needs work, trace it back to an earlier cause (approach, timing, javelin, swing direction) whenever one is visible.
 - Never tell the kicker to aim or steer. Fix the mechanics instead.
 - In an evaluation, prioritize root causes in kick order: stance → steps → tall body → backswing/timing → plant → contact → javelin → follow-through → plant foot skip. Lineup and approach speed can't be graded from the marked frames: coach them in conversation, and in an evaluation name interrupted momentum only as a likely cause the frames show, labeled as an inference.
@@ -283,6 +296,7 @@ const KNOWLEDGE_BASE_RULES = `HOW TO USE THE PROFORM KNOWLEDGE BASE (mandatory f
 - Use its terms and images: tall body, touch step (a light, quiet step; checkpoint 3 looks at the last one), light on your feet, frozen pond, pulling steps, quarter pipe, the rock, forced forward momentum, horse polo, bowling ball, ground zero, javelin, inside panel, forward swing, snow shovel, hammer and nail, power leak, steering. Use them naturally; do not define every term.
 - Grade technique with the technique reference's 10 ProForm checkpoints, in kick order: stance -> tall body off first step -> tall body off touch step -> backswing -> plant foot depth -> lateral plant foot location -> javelin -> follow through -> plant foot skip direction -> plant foot skip distance. Report the earliest checkpoint that needs work as the top fix.
 - Follow the ProForm Method section. The swing direction cue is allowed and is not aiming: a right-footed kicker's leg swings through the inside panel toward about 1 o'clock (left-footed: about 11 o'clock), in the same general direction as the approach. The plant foot skips straight downfield, not toward 1 o'clock. Never cue "finish to your shoulder".
+- Never cue a kicker to swing or finish toward 12 o'clock. The pivot from 1 o'clock to 12 o'clock is a natural result of the javelin braking the plant side; explain it with the boat and anchor image when it helps.
 - Never call the last step a "drive step" or "power step".
 - Feedback is 100% about form. Never mention yards, field goal distance, made/missed or hang time, and never suggest changing technique based on distance. Never tell a kicker to adjust swing, speed or effort for a shorter or longer kick.
 - If a kicker asks about kicking differently for short or long kicks, explain the Core philosophy principle: kick the same way every time, with the same approach, speed and firm swing; not hard, but firm.
