@@ -893,3 +893,18 @@ select.input option { background: #151D24; color: var(--text); }
   .hero-name { font-size: 28px; }
   .stat-val { font-size: 36px; }
 }
+
+/* ─── AI VISION OVERLAY (results slideshow) ─── */
+.pf-vision .pfv-bone, .pf-vision .pfv-javelin { stroke-dasharray: 1; stroke-dashoffset: 1; animation: pfvDraw 0.6s ease-out 0.15s forwards; }
+.pf-vision .pfv-javelin { animation-delay: 0.35s; animation-duration: 0.7s; }
+.pf-vision .pfv-dot { opacity: 0; animation: pfvDot 0.35s ease-out forwards, pfvPulse 2.4s ease-in-out 1s infinite; }
+.pf-vision .pfv-ring, .pf-vision .pfv-label, .pfv-hud { opacity: 0; animation: pfvFade 0.4s ease-out 0.7s forwards; }
+@keyframes pfvDraw { to { stroke-dashoffset: 0; } }
+@keyframes pfvDot { from { opacity: 0; transform: scale(0.3); } to { opacity: 1; transform: scale(1); } }
+@keyframes pfvPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
+@keyframes pfvFade { to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .pf-vision .pfv-bone, .pf-vision .pfv-javelin, .pf-vision .pfv-dot, .pf-vision .pfv-ring, .pf-vision .pfv-label, .pfv-hud {
+    animation: none !important; opacity: 1 !important; stroke-dashoffset: 0 !important; transform: none !important;
+  }
+}

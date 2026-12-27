@@ -1,6 +1,7 @@
 'use client'
 import Glyph from '@/components/ui/Glyph'
 import { kickVideoProps } from '@/lib/videoPreview'
+import AIVisionOverlay from '@/components/AIVisionOverlay'
 import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
@@ -62,7 +63,7 @@ type PhaseCapture = {
   skipped: boolean
   /** Contact only: where the kicker tapped the ball (0..1 of the frame). */
   ball?: FramePoint
-  /** Contact only: body points found when the frame was checked, reused for the javelin. */
+  /** Side Contact and side Plant Skip: body points found on the frame (javelin, plant skip, AI Vision overlay). */
   pose?: PoseResult
 }
 
@@ -136,6 +137,10 @@ export default function Analyze() {
 
   // Slideshow (result step)
   const [slideshowIndex, setSlideshowIndex] = useState(0)
+  // AI Vision overlay on/off (remembered on this device; on by default).
+  const [aiVision, setAiVision] = useState(true)
+  useEffect(() => { try { if (localStorage.getItem('pf-ai-vision') === '0') setAiVision(false) } catch {} }, [])
+  const toggleAiVision = () => setAiVision(v => { try { localStorage.setItem('pf-ai-vision', v ? '0' : '1') } catch {} return !v })
   const touchStartX = useRef(0)
 
   // Save / result state
@@ -669,6 +674,7 @@ export default function Analyze() {
       const contactPose: PoseResult = sideContact.pose && 'contact' in sideContact.pose
         ? sideContact.pose
         : await detectKickerPose(sideContact.analysisDataUrl, { ball: sideContact.ball })
+      sideContact.pose = contactPose // kept for the AI Vision overlay on the results
       body.pose = { ...contactPose }
       // Plant skip is measured too: the plant foot from Contact to the Plant Skip frame (camera still).
       const sideSkip = framesForAI.find(f => f.phase === 'Plant Skip' && f.view === 'side')
@@ -676,6 +682,8 @@ export default function Analyze() {
         const sp = await detectKickerPose(sideSkip.frameDataUrl, { ball: sideContact.ball })
         if ('contact' in sp) body.pose.skip = sp.contact
         else body.pose.skipError = sp.error
+        const skipCap = allCaptures.find(c => c.phase === 'Plant Skip' && c.view === 'side' && !c.skipped)
+        if (skipCap) skipCap.pose = sp
       }
     }
 
@@ -1692,7 +1700,37 @@ export default function Analyze() {
                     }
                   }}
                 >
-                  <img key={slideshowIndex} src={slideshowFrames[slideshowIndex]?.thumbnailDataUrl} alt={slideshowFrames[slideshowIndex]?.phase} style={{ width: '100%', height: '56vw', maxHeight: 300, objectFit: 'contain', display: 'block' }} />
+                  {(() => {
+                    const cap = slideshowFrames[slideshowIndex]
+                    const frame = cap?.pose && 'contact' in cap.pose ? cap.pose.contact : null
+                    const kind = cap?.view === 'side' ? (cap.phase === 'Contact' ? 'contact' : cap.phase === 'Plant Skip' ? 'skip' : null) : null
+                    const vision = frame && kind ? { frame, kind } : null
+                    const contactCap = slideshowFrames.find(c => c.phase === 'Contact' && c.view === 'side')
+                    const contactFrame = contactCap?.pose && 'contact' in contactCap.pose ? contactCap.pose.contact : null
+                    const inputs = (result as any)?.inputs ?? {}
+                    return (
+                      <div style={{ position: 'relative', width: '100%', height: '56vw', maxHeight: 300 }}>
+                        {/* Frames with body points use the full-size frame (true shape), so the points line up. */}
+                        <img key={slideshowIndex} src={vision ? cap.analysisDataUrl || cap.thumbnailDataUrl : cap?.thumbnailDataUrl} alt={cap?.phase} style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }} />
+                        {vision && aiVision && (
+                          <AIVisionOverlay key={`v${slideshowIndex}`} frame={vision.frame} kind={vision.kind as 'contact' | 'skip'} contactFrame={contactFrame}
+                            kickingFoot={inputs.kickingFoot ?? null} javelin={inputs.javelin} plantSkip={inputs.plantSkip} />
+                        )}
+                        {vision && (
+                          <button type="button" onClick={toggleAiVision} aria-pressed={aiVision}
+                            style={{ position: 'absolute', left: 10, bottom: 10, display: 'flex', alignItems: 'center', gap: 6, padding: '6px 11px', borderRadius: 999, cursor: 'pointer',
+                              fontSize: 11, fontWeight: 800, letterSpacing: 1, textTransform: 'uppercase', fontFamily: 'var(--font-body)',
+                              color: aiVision ? '#0B1418' : '#fff', background: aiVision ? 'var(--primary)' : 'rgba(0,0,0,0.6)', border: `1px solid ${aiVision ? 'var(--primary)' : 'rgba(255,255,255,0.4)'}` }}>
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                              <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" />
+                              {!aiVision && <line x1="3" y1="3" x2="21" y2="21" />}
+                            </svg>
+                            AI Vision {aiVision ? 'on' : 'off'}
+                          </button>
+                        )}
+                      </div>
+                    )
+                  })()}
                   <div style={{ position: 'absolute', top: 10, left: 0, right: 0, display: 'flex', justifyContent: 'center', gap: 5, pointerEvents: 'none' }}>
                     {slideshowFrames.map((_, i) => (
                       <div key={i} onClick={() => setSlideshowIndex(i)} style={{ width: i === slideshowIndex ? 20 : 6, height: 6, borderRadius: 3, background: i === slideshowIndex ? '#fff' : 'rgba(255,255,255,0.38)', transition: 'all 0.2s ease', cursor: 'pointer', pointerEvents: 'all' }} />

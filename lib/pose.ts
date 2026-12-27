@@ -279,3 +279,60 @@ export function plantSkipFaultText(g: SkipGrade): string {
     case 'none': return 'no forward skip: the plant foot stays on its spot after contact'
   }
 }
+
+// ─── AI Vision overlay (display only) ────────────────────────────────────────────────
+// Which points the measurements above used, so the results screen can draw them. These pick
+// the same points the same way as measureJavelin / measurePlantSkip; they never grade anything.
+
+export type OverlayPt = { x: number; y: number }
+const toPt = (p: Pt): OverlayPt => ({ x: p.x, y: p.y })
+
+/** Body points drawn as dots (shoulders, elbows, wrists, hips, knees, ankles, heels, toes). */
+export const OVERLAY_JOINTS = [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32] as const
+/** Faint lines joining them. */
+export const OVERLAY_BONES: readonly [number, number][] = [
+  [11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24],
+  [23, 25], [25, 27], [27, 29], [29, 31], [27, 31], [24, 26], [26, 28], [28, 30], [30, 32], [28, 32],
+]
+
+/** Pixel position of a body point, or null when the model isn't confident about it. */
+export function overlayPoint(f: PoseFrame, i: number): OverlayPt | null {
+  const p = px(f, i)
+  return p.v >= POSE_MIN_VISIBILITY ? toPt(p) : null
+}
+
+/** The javelin's three points (kicking-side shoulder, plant hip, plant knee) and the plant foot, on the Contact frame. */
+export function javelinOverlay(f: PoseFrame, kickingFoot: KickingFoot | null) {
+  const la = px(f, L_ANKLE), ra = px(f, R_ANKLE)
+  const plantSide: 'left' | 'right' = Math.abs(la.y - ra.y) > 0.04 * f.height
+    ? (la.y > ra.y ? 'left' : 'right')
+    : (kickingFoot === 'left' ? 'right' : 'left')
+  const P = plantSide === 'left' ? LEFT : RIGHT
+  const toe = px(f, P.toe), heel = px(f, P.heel)
+  const hipMid = { x: (px(f, L_HIP).x + px(f, R_HIP).x) / 2 }
+  const dir = Math.abs(toe.x - heel.x) > 2 ? Math.sign(toe.x - heel.x) : Math.sign(px(f, P.ankle).x - hipMid.x) || -1
+  const ls = px(f, L_SHOULDER), rs = px(f, R_SHOULDER)
+  const shoulder = (ls.x - rs.x) * dir < 0 ? ls : rs
+  return {
+    shoulder: toPt(shoulder), hip: toPt(px(f, P.hip)), knee: toPt(px(f, P.knee)),
+    foot: { x: footX(f, P), y: footY(f, P) },
+    footVisible: footVis(f, P) >= POSE_MIN_VISIBILITY,
+  }
+}
+
+/** The plant foot at Contact and where it landed on the Plant Skip frame (same still camera). */
+export function skipOverlay(contact: PoseFrame, skip: PoseFrame, kickingFoot: KickingFoot | null) {
+  const la = px(contact, L_ANKLE), ra = px(contact, R_ANKLE)
+  const plantSide: 'left' | 'right' = Math.abs(la.y - ra.y) > 0.04 * contact.height
+    ? (la.y > ra.y ? 'left' : 'right')
+    : (kickingFoot === 'left' ? 'right' : 'left')
+  const P = plantSide === 'left' ? LEFT : RIGHT
+  let S = P
+  const other = P === LEFT ? RIGHT : LEFT
+  if (footY(skip, P) < footY(skip, other) - 0.06 * skip.height) S = other
+  return {
+    from: { x: footX(contact, P), y: footY(contact, P) },
+    to: { x: footX(skip, S), y: footY(skip, S) },
+    visible: footVis(contact, P) >= POSE_MIN_VISIBILITY && footVis(skip, S) >= POSE_MIN_VISIBILITY,
+  }
+}
