@@ -117,7 +117,7 @@ export const OTHER_RECOVERY = [
 // ── 5. Nutrition
 export const NUTRITION_INTRO = 'Food first, simple and safe. For a personal plan, see a doctor or a registered sports dietitian.'
 
-export const NUTRITION: { title: string; text: string; examples?: string }[] = [
+export const NUTRITION: { title: string; text: string; examples?: string; link?: { label: string; url: string } }[] = [
   { title: 'Carbs are fuel', text: "carbs give the energy for sprints, box jumps and kicks. Don't train hungry.", examples: 'Rice, pasta, potatoes, oatmeal, whole-grain bread, fruit' },
   { title: 'Protein builds and repairs', text: "spread it through the day, some at every meal and most snacks. A balanced diet covers an athlete's needs.", examples: 'Chicken, turkey, fish, lean beef, eggs, milk, yogurt, cheese, beans, nuts' },
   { title: 'Fruits and vegetables', text: 'at every meal, for vitamins, recovery and staying healthy all season.', examples: 'Berries, bananas, apples, carrots, leafy greens' },
@@ -130,7 +130,7 @@ export const NUTRITION: { title: string; text: string; examples?: string }[] = [
   { title: 'Sideline fuel', text: "kickers wait a long time between kicks, then need a sudden burst. Keep water and small snacks in your bag so you're ready in the fourth quarter.", examples: 'Fruit, granola bar' },
   { title: 'Morning sessions', text: "eat something first, even if it's small.", examples: 'Toast with peanut butter, a banana' },
   { title: 'Loose muscles', text: 'good hydration helps muscles stay loose for stretching and the splits.' },
-  { title: 'Supplements', text: "food comes first. Many products don't live up to their claims. Talk with a doctor before trying any." },
+  { title: 'Supplements', text: "food comes first. Many products don't live up to their claims. Talk with a doctor before trying any.", link: { label: "Coach Mike's supplements (Three International)", url: 'https://mikehollis.threeinternational.com/en' } },
 ]
 
 export const NUTRITION_SOURCES = [

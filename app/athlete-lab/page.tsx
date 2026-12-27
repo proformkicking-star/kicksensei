@@ -292,6 +292,7 @@ export default function AthleteLab() {
                 <div style={TITLE}>{n.title}</div>
                 <p style={BODY}>{cap(n.text)}</p>
                 {n.examples && <div style={{ fontSize: 13, color: 'var(--primary-alt)', lineHeight: 1.45 }}>{n.examples}</div>}
+                {n.link && <a href={n.link.url} target="_blank" rel="noopener noreferrer" style={{ fontSize: 14, fontWeight: 700, color: 'var(--primary-alt)', lineHeight: 1.4, marginTop: 2 }}>{n.link.label} ↗</a>}
               </Card>
             ))}
             <Card style={{ padding: '14px 18px', display: 'flex', flexDirection: 'column', gap: 4 }}>
