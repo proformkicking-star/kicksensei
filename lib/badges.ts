@@ -23,6 +23,61 @@ export interface BadgeDef {
 const Q_TOTAL = KNOWLEDGE_QUESTIONS.length
 /** Student of the Game: 50% of the questions, rounded up. */
 export const STUDENT_NEED = Math.ceil(Q_TOTAL / 2)
+/**
+ * Choice K2 (2026-12-27, the quiz grew from 47 to 50 questions): nobody loses a Knowledge badge.
+ * Anyone who reached it on the original 47 questions keeps it: 24 right for Student, all 47 for
+ * Professor. New athletes need 25 and 50. Never edit this list.
+ */
+const ORIGINAL_47_QUESTION_IDS: readonly string[] = [
+  'stance-weight',
+  'stance-rock',
+  'stance-width',
+  'stance-lean',
+  'tall-body',
+  'first-step-pull',
+  'push-vs-pull',
+  'pulling-steps',
+  'waist-every-phase',
+  'touch-step-what',
+  'touch-not-drive',
+  'frozen-pond',
+  'straight-path',
+  'lean-steering',
+  'backswing-size',
+  'backswing-cost',
+  'backswing-aggression',
+  'ground-zero',
+  'block-rule',
+  'block-2in',
+  'depth-javelin',
+  'kick-right-away',
+  'power-leak-toes',
+  'power-leak-waist',
+  'power-leak-backswing',
+  'power-leak-hop',
+  'hop-lineup',
+  'power-leak-open-foot',
+  'contact-point',
+  'plant-width-formula',
+  'plant-too-close',
+  'plant-width-example',
+  'plant-outside-edge',
+  'javelin-line',
+  'body-behind',
+  'plant-knee',
+  'leg-lockout',
+  'high-why',
+  'low-check',
+  'cut-off-brain',
+  'one-oclock',
+  'head-down',
+  'skip-land',
+  'skip-left',
+  'same-every-distance',
+  'lay-off-miss',
+  'finish-facing',
+]
+const ORIGINAL_STUDENT_NEED = 24
 /** Javelin (choice A1): Good on 3 of the last 5 kicks that graded it. */
 const JAVELIN_GOOD = 3, JAVELIN_WINDOW = 5
 /** Repeat Performer (choice B1): form score 80+ on 3 kicks in a row of the same kick type. */
@@ -160,8 +215,9 @@ export function computeEarnedBadgeIds(kicks: Kick[], answers: KnowledgeAnswer[] 
   if (answers) {
     const right = new Set(answers.filter(a => a.correct).map(a => a.question_id))
     const n = KNOWLEDGE_QUESTIONS.filter(q => right.has(q.id)).length
-    if (n >= STUDENT_NEED) earned.add('kn-50')
-    if (n >= Q_TOTAL) earned.add('kn-100')
+    const nOriginal = ORIGINAL_47_QUESTION_IDS.filter(id => right.has(id)).length
+    if (n >= STUDENT_NEED || nOriginal >= ORIGINAL_STUDENT_NEED) earned.add('kn-50')
+    if (n >= Q_TOTAL || nOriginal >= ORIGINAL_47_QUESTION_IDS.length) earned.add('kn-100')
   }
 
   // Legacy: earned under the earlier rules with kicks saved before the change. Nothing is taken away.

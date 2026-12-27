@@ -1,4 +1,4 @@
-// Knowledge Check question bank (approved by Coach Mike, 2026-12-24).
+// Knowledge Check question bank (approved by Coach Mike, 2026-12-24; 3 more approved 2026-12-27).
 // From the ProForm knowledge base plus Coach Mike's own wording. No AI at runtime.
 // Never change an `id` once it's live: saved answers point at it. To retire a question,
 // delete it (old answers to it stop counting); to reword one, keep its id.
@@ -108,6 +108,9 @@ export const KNOWLEDGE_QUESTIONS: KnowledgeQuestion[] = [
   { id: 'hop-lineup', check: 'touchStep', question: "What's the most common reason a kicker hops into the ball?",
     options: ['Lining up too far back', "Lining up too close, so there's no urgency to run forward", 'Touch steps that are too light', "A plant foot that's too wide"], answer: 1,
     explanation: 'Forced forward momentum: line up far enough back that you feel forced to run forward just to reach your plant foot. Most kickers line up too close.' },
+  { id: 'golden-ratio', check: null, question: 'Picture a bowling ball let go at the top of a hill with a steady slope. How should your approach speed build up?',
+    options: ['Sprint hard out of the stance, then hold that speed', 'Start slow and speed up a little every step, still speeding up as you kick the ball', 'Run fast, then slow down near the ball so you can control the kick', 'Keep the same speed the whole way'], answer: 1,
+    explanation: "Like the bowling ball, you speed up naturally every step: 2, 4, 6, 8, 10 miles an hour. Lining up far enough back means you have to keep speeding up just to reach your plant foot, and that speed goes into the football. You're still speeding up as you kick it." },
   { id: 'power-leak-open-foot', check: null, question: 'Why is kicking with an open foot a power leak?',
     options: ['It makes the ball go too high', 'It puts the groin in charge instead of the quad, and if you hit low near the toes, your foot gets twisted open at contact', "It isn't; it's more accurate", 'It only matters on kickoffs'], answer: 1,
     explanation: 'An open foot exposes the groin: one muscle on the inside of the thigh, instead of the four quad muscles. Hit low on the foot, down by the toes, and the impact pushes your toes back. Imagine the ball weighed 100 pounds: with your leg off to the side of the ball and only the inside of your foot near the toes hitting it, it would twist your foot and knee open even more. Keep the foot forward and hit off the top of the ankle.' },
@@ -156,6 +159,12 @@ export const KNOWLEDGE_QUESTIONS: KnowledgeQuestion[] = [
   { id: 'one-oclock', check: 'highLeg', question: "For a right-footed kicker, which way should the swing go?",
     options: ['Your left shoulder', '1 o\'clock', '9 o\'clock', 'The left upright'], answer: 1,
     explanation: 'If 12 o\'clock is your target, 1 o\'clock is where you should feel like you\'re swinging. (Left-footed: 11 o\'clock.) Never "finish to your shoulder".' },
+  { id: 'counter-arm', check: 'highLeg', question: 'Some right-footed kickers throw their left arm hard across their body at impact. Why does that happen?',
+    options: ['It adds power to the kick', "It balances a swing that's going hard to the left, toward 10 or 9 o'clock, which is steering", "It's what good punters do", 'It helps keep the plant foot down'], answer: 1,
+    explanation: "That's a counter arm, and it's a fault. It only shows up to balance a swing going across the body. With a forward swing toward 1 o'clock there's nothing to counter. Good punters swing straight and keep their arms at their sides. Don't think about your arms; keep your chest forward and your arms will follow your balance." },
+  { id: 'boat-anchor', check: 'highLeg', question: "A right-footed kicker swings toward 1 o'clock, but finishes with the body facing 12 o'clock. What turns the body toward 12 o'clock?",
+    options: ["Trying to finish toward 12 o'clock with the leg", 'The plant foot brakes the left side while the right side keeps moving forward, so the body pivots naturally', 'Throwing the left arm across the body', 'Turning the hips toward the target before contact'], answer: 1,
+    explanation: "Think of a boat and an anchor. The plant foot is the anchor and you're the boat. The anchor grabs, the boat keeps going forward until the rope tightens, then it swings toward the anchor. The javelin brakes your left side, your right side keeps going toward 1 o'clock, and your body pivots to 12 o'clock on its own. Never try to swing or finish to 12 o'clock; that's steering. (Left-footed: swing toward 11 o'clock, and the pivot still turns you to 12.)" },
   { id: 'head-down', check: 'highLeg', question: 'Why is a "head down" follow-through a problem?',
     options: ['You lose sight of the ball', 'Your body follows your head: a down head brings your body down, and a down body blocks the follow-through', 'It looks bad on video', "It isn't a problem"], answer: 1,
     explanation: 'Coach Mike calls the head-down follow-through garbage for exactly this reason.' },
