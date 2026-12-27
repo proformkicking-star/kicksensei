@@ -512,6 +512,17 @@ html, body {
   /* Equal space above his head and below his cleat. */
   --pf-kicker-top: calc(var(--pf-band-top) + (var(--pf-screen-h) - var(--pf-band-top) - var(--pf-band-bottom) - var(--pf-kicker-w) * 1.2341) / 2);
 }
+/* Each page centres him between the bars it actually has: the top header (if any), and at the
+   bottom the menu, the gold "Analyze a Kick" bar, both, the Coach Chat message box, or nothing.
+   Browsers without :has() keep the header + menu + gold bar default above. */
+@supports selector(:has(*)) {
+  .pf-hero-bg { --pf-band-top: env(safe-area-inset-top, 0px); --pf-band-bottom: env(safe-area-inset-bottom, 0px); }
+  body:has(.top-bar) .pf-hero-bg { --pf-band-top: calc(69px + env(safe-area-inset-top, 0px)); }
+  body:has(.bottom-nav) .pf-hero-bg { --pf-band-bottom: calc(58px + env(safe-area-inset-bottom, 0px)); }
+  body:has(.fab-analyze) .pf-hero-bg { --pf-band-bottom: calc(64px + env(safe-area-inset-bottom, 0px)); }
+  body:has(.pf-chat-input) .pf-hero-bg { --pf-band-bottom: calc(66px + env(safe-area-inset-bottom, 0px)); }
+  body:has(.bottom-nav):has(.fab-analyze) .pf-hero-bg { --pf-band-bottom: calc(122px + env(safe-area-inset-bottom, 0px)); }
+}
 /* A fixed full-screen layer anchored to the top of the screen, so it never moves while scrolling.
    It is 100lvh tall and does not depend on the visible height, so the address bar showing or
    hiding can't move or resize it. The kicker is centred across, and centred top-to-bottom in the

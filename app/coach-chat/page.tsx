@@ -424,7 +424,7 @@ export default function CoachChat() {
           </div>
 
           {/* Input */}
-          <div style={{ padding: '8px 12px 20px', borderTop: '1px solid var(--border)', background: 'var(--bg)' }}>
+          <div className="pf-chat-input" style={{ padding: '8px 12px 20px', borderTop: '1px solid var(--border)', background: 'var(--bg)' }}>
             <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', background: 'var(--surface-1)', border: '1px solid var(--border-strong)', borderRadius: 22, padding: '6px 6px 6px 14px' }}>
               <textarea
                 ref={inputRef}
