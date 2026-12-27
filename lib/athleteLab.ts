@@ -133,6 +133,9 @@ export const NUTRITION: { title: string; text: string; examples?: string; link?:
   { title: 'Supplements', text: "food comes first. Many products don't live up to their claims. Talk with a doctor before trying any.", link: { label: "Coach Mike's supplements (Three International)", url: 'https://mikehollis.threeinternational.com/en' } },
 ]
 
+/** Shown right after each product link (Coach Mike earns from purchases through both). */
+export const PRODUCT_LINK_DISCLOSURE = 'Disclosure: Coach Mike earns money from purchases made through this link. Talk with a parent and a doctor before trying any supplement or shake.'
+
 export const NUTRITION_SOURCES = [
   { label: 'AAP, Nutrition and Supplement Use', url: 'https://healthychildren.org/English/healthy-living/nutrition/Pages/Nutrition-and-Supplement-Use.aspx' },
   { label: 'KidsHealth, Feeding Your Child Athlete', url: 'https://kidshealth.org/en/parents/feed-child-athlete.html' },

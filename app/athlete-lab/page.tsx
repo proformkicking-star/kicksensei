@@ -11,7 +11,7 @@ import { hasAthleteLab } from '@/lib/plans'
 import {
   SECTIONS, ASK_COACH_LABEL, PAGE_INTRO, SAFETY_NOTE, CONDITIONING_INTRO, SPRINTS, CONDITIONING,
   STRENGTH_NOTE, STRENGTH, MENTAL_RESULT, MENTAL_STAGES, FLEXIBILITY, PROFORM_STRETCHES, SPLITS,
-  OTHER_RECOVERY, NUTRITION_INTRO, NUTRITION, NUTRITION_SOURCES, type Exercise, type SectionId,
+  OTHER_RECOVERY, NUTRITION_INTRO, NUTRITION, NUTRITION_SOURCES, PRODUCT_LINK_DISCLOSURE, type Exercise, type SectionId,
 } from '@/lib/athleteLab'
 import {
   KICKER_STRETCHES, DUPLICATES_OF_PROFORM_STRETCHES, STRETCH_ROUTINE_SUBTITLE, RECOVERY_PROTOCOL,
@@ -21,6 +21,7 @@ import {
 const LABEL: React.CSSProperties = { fontSize: 11, fontWeight: 800, letterSpacing: 1.5, textTransform: 'uppercase', color: 'var(--gold)', marginBottom: 3 }
 const BODY: React.CSSProperties = { fontSize: 15, color: 'var(--text-secondary)', lineHeight: 1.55, margin: 0 }
 const TITLE: React.CSSProperties = { fontSize: 17, fontWeight: 800, color: 'var(--text)', lineHeight: 1.3 }
+const DISCLOSURE: React.CSSProperties = { fontSize: 12, color: 'var(--text-tertiary)', lineHeight: 1.45, marginTop: 2 }
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
 function Intro({ children }: { children: ReactNode }) {
@@ -293,12 +294,14 @@ export default function AthleteLab() {
                 <p style={BODY}>{cap(n.text)}</p>
                 {n.examples && <div style={{ fontSize: 13, color: 'var(--primary-alt)', lineHeight: 1.45 }}>{n.examples}</div>}
                 {n.link && <a href={n.link.url} target="_blank" rel="noopener noreferrer" style={{ fontSize: 14, fontWeight: 700, color: 'var(--primary-alt)', lineHeight: 1.4, marginTop: 2 }}>{n.link.label} ↗</a>}
+                {n.link && <div style={DISCLOSURE}>{PRODUCT_LINK_DISCLOSURE}</div>}
               </Card>
             ))}
             <Card style={{ padding: '14px 18px', display: 'flex', flexDirection: 'column', gap: 4 }}>
               <div style={TITLE}>Protein after kicking</div>
               <p style={BODY}>{RECOVERY_NUTRITION_ITEM.detail}</p>
               <a href={RECOVERY_NUTRITION_ITEM.link.url} target="_blank" rel="noopener noreferrer" style={{ fontSize: 14, fontWeight: 700, color: 'var(--primary-alt)', lineHeight: 1.4, marginTop: 2 }}>{RECOVERY_NUTRITION_ITEM.link.label} ↗</a>
+              <div style={DISCLOSURE}>{PRODUCT_LINK_DISCLOSURE}</div>
             </Card>
             <div style={{ padding: '6px 2px 0', display: 'flex', flexDirection: 'column', gap: 6 }}>
               <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: 1.5, textTransform: 'uppercase', color: 'var(--text-tertiary)' }}>Sources</div>
