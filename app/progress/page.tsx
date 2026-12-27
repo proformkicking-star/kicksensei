@@ -2,7 +2,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
-import { kickerStats } from '@/lib/kicker'
+import { kickerStats, getTier } from '@/lib/kicker'
+import ShareCardSheet, { ShareButton } from '@/components/ShareCardSheet'
+import type { ShareContent } from '@/lib/shareCard'
 import { Card, SectionHeading } from '@/components/ui'
 import CheckpointInfoButton from '@/components/CheckpointInfo'
 import { CHECKPOINT_INFO } from '@/lib/checkpointInfo'
@@ -219,6 +221,7 @@ export default function Progress() {
   const [plan, setPlan] = useState<string>('free')
   const [userId, setUserId] = useState<string | null>(null)
   const [openRow, setOpenRow] = useState<string | null>(null)
+  const [share, setShare] = useState<ShareContent | null>(null)
 
   // The one goal: overall OVR, which comes only from form scores. (Old distance and hang time goals stay saved but aren't shown.)
   const [goalOvr, setGoalOvr] = useState('')
@@ -292,6 +295,9 @@ export default function Progress() {
   const currentOvr = kickerStats(kicks).ovr
   const ovrGoal: GoalConfig = { key: 'ovr', label: 'Overall OVR', unit: 'OVR', placeholder: '85', currentValue: currentOvr }
   const hasAnalysis = rows.some(r => r.history.length > 0)
+  const hasScores = kicks.some(k => typeof k.score === 'number')
+  const kickScore = (id: string) => { const s = kicks.find(k => k.id === id)?.score; return typeof s === 'number' ? s : null }
+  const monthYear = (d: string) => d ? new Date(d).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : ''
   const CARDS: { key: AttributeKey; label: string }[] = [
     { key: 'technique', label: 'Technique' }, { key: 'knowledge', label: 'Knowledge' }, { key: 'application', label: 'Application' },
   ]
@@ -332,6 +338,16 @@ export default function Progress() {
                 ? <LineChart data={ovrDays.map(d => d.ovr)} color="var(--gold)" labels={ovrDays.map(d => fmtDate(d.date + 'T12:00:00'))} />
                 : <div style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>Analyze a kick with video to start your chart.</div>}
             </Card>
+          )}
+          {hasScores && (
+            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 10 }}>
+              <ShareButton label="Share my progress" onClick={() => setShare({
+                type: 'score', rating: currentOvr, level: getTier(currentOvr),
+                // Same numbers as the cards above (changes only where Progress shows them).
+                stats: CARDS.map(({ key, label }) => ({ label, value: attrs.now[key], change: isPro && !attrs.newThisMonth[key] ? attrs.change[key] : null })),
+                chart: isPro ? ovrDays.map(d => d.ovr) : undefined,
+              })} />
+            </div>
           )}
         </Section>
 
@@ -399,6 +415,13 @@ export default function Progress() {
                     </Card>
                   ))}
                 </div>
+                <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 10 }}>
+                  <ShareButton label="Share Then vs Now" onClick={() => setShare({
+                    type: 'thenNow',
+                    then: { src: pair.then.thumbnail_data_url!, date: monthYear(kickDate.get(pair.then.kick_id) ?? pair.then.created_at ?? ''), score: kickScore(pair.then.kick_id) },
+                    now: { src: pair.now.thumbnail_data_url!, date: monthYear(kickDate.get(pair.now.kick_id) ?? pair.now.created_at ?? ''), score: kickScore(pair.now.kick_id) },
+                  })} />
+                </div>
               </Section>
             )}
 
@@ -420,6 +443,7 @@ export default function Progress() {
           </>
         )}
       </div>
+      {share && <ShareCardSheet content={share} onClose={() => setShare(null)} />}
       </AppShell>
     </div>
   )

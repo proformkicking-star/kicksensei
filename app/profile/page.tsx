@@ -8,6 +8,8 @@ import { BADGE_DEFS, TOTAL_BADGE_COUNT, CATEGORY_COLORS, SECRET_BADGE_ID, comput
 import { computeEarnedBannerIds, computeEarnedTitleIds, getActiveBanner } from '@/lib/customization'
 import BadgeIcon from '@/components/BadgeIcon'
 import ProfileHeader from '@/components/ProfileHeader'
+import ShareCardSheet from '@/components/ShareCardSheet'
+import type { ShareContent } from '@/lib/shareCard'
 import PlayerCard, { RatingLabel, cardFrame } from '@/components/PlayerCard'
 import { getKickerAttributes, loadKnowledgeAnswers } from '@/lib/attributeScores'
 import type { KnowledgeAnswer } from '@/lib/knowledgeQuestions'
@@ -58,6 +60,7 @@ export default function Profile() {
   const [ovrRevealed, setOvrRevealed] = useState(false)
   const [featuredBadgeId, setFeaturedBadgeId] = useState<string | null>(null)
   const [knowledgeAnswers, setKnowledgeAnswers] = useState<KnowledgeAnswer[] | null>(null)
+  const [share, setShare] = useState<ShareContent | null>(null)
   const [featuredBanner, setFeaturedBanner] = useState<string | null>(null)
   const [featuredTitle, setFeaturedTitle] = useState<string | null>(null)
   const [showCustomize, setShowCustomize] = useState(false)
@@ -617,12 +620,19 @@ export default function Profile() {
           </div>
         )}
 
+        {earnedCount > 0 && (
+          <div style={{ padding: '0 20px 12px', fontSize: 13, color: 'var(--text-tertiary)', marginTop: -4 }}>Tap an earned badge to share it.</div>
+        )}
         <div style={{ padding: '0 20px 24px', display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '20px 12px' }}>
           {BADGE_DEFS.map(badge => {
             const isEarned = earnedBadgeIds.includes(badge.id)
             const c = CATEGORY_COLORS[badge.category]
             return (
-              <div key={badge.id} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, opacity: isEarned ? 1 : 0.28 }}>
+              <div key={badge.id} role={isEarned ? 'button' : undefined} tabIndex={isEarned ? 0 : undefined}
+                aria-label={isEarned ? `Share your ${badge.label} badge` : undefined}
+                onClick={isEarned ? () => setShare({ type: 'badge', label: badge.label, description: badge.description, category: badge.category, color: c.text, glow: c.glow }) : undefined}
+                onKeyDown={isEarned ? e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setShare({ type: 'badge', label: badge.label, description: badge.description, category: badge.category, color: c.text, glow: c.glow }) } } : undefined}
+                style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, opacity: isEarned ? 1 : 0.28, cursor: isEarned ? 'pointer' : undefined }}>
                 <div style={{
                   width: 62, height: 62, borderRadius: '50%',
                   background: isEarned ? c.bg : 'var(--surface-2)',
@@ -652,6 +662,7 @@ export default function Profile() {
 
         <div style={{ height: 20 }} />
       </div>
+      {share && <ShareCardSheet content={share} onClose={() => setShare(null)} />}
       </AppShell>
     </div>
   )

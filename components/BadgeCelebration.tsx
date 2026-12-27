@@ -1,5 +1,6 @@
 'use client'
 import { useState, useEffect, useMemo } from 'react'
+import ShareCardSheet, { ShareButton } from '@/components/ShareCardSheet'
 import { BadgeDef, CATEGORY_COLORS } from '@/lib/badges'
 import BadgeIcon from './BadgeIcon'
 
@@ -40,6 +41,7 @@ export default function BadgeCelebration({
   onDismiss: () => void
 }) {
   const [index, setIndex] = useState(0)
+  const [sharing, setSharing] = useState(false)
 
   useEffect(() => {
     setIndex(0)
@@ -47,13 +49,13 @@ export default function BadgeCelebration({
 
   // Auto-advance through regular badges
   useEffect(() => {
-    if (goat || badges.length === 0) return
+    if (goat || badges.length === 0 || sharing) return // waits while the share screen is open
     const t = setTimeout(() => {
       if (index < badges.length - 1) setIndex(i => i + 1)
       else onDismiss()
     }, 3800)
     return () => clearTimeout(t)
-  }, [index, badges.length, goat])
+  }, [index, badges.length, goat, sharing])
 
   if (goat) {
     return (
@@ -165,10 +167,16 @@ export default function BadgeCelebration({
           </div>
         )}
 
+        <ShareButton label="Share this badge" onClick={() => setSharing(true)} />
+
         <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.22)' }}>
           {badges.length > 1 && index < badges.length - 1 ? 'Tap for next →' : 'Tap to dismiss'}
         </div>
       </div>
+      {sharing && (
+        <ShareCardSheet content={{ type: 'badge', label: badge.label, description: badge.description, category: badge.category, color: c.text, glow: c.glow }}
+          onClose={() => setSharing(false)} />
+      )}
     </>
   )
 }
