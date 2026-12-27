@@ -21,13 +21,27 @@ export const dynamic = 'force-dynamic'
 export const fetchCache = 'force-no-store'
 const noStoreFetch: typeof fetch = (input, init) => fetch(input, { ...init, cache: 'no-store' })
 
-/** The storage path of a kick video, only if it is in this athlete's own folder. */
+/** The storage path of a file in the kick-videos folder, only if it is in this athlete's own folder. */
 function ownVideoPath(videoUrl: string | null | undefined, userId: string): string | null {
   if (!videoUrl) return null
   const at = videoUrl.indexOf('/kick-videos/')
   if (at < 0) return null
   const path = decodeURIComponent(videoUrl.slice(at + '/kick-videos/'.length).split('?')[0])
   return path.startsWith(`${userId}/`) && !path.includes('..') ? path : null
+}
+
+/** A link to the kick's thumbnail (the video's poster image), or null. */
+async function posterUrl(admin: any, thumbnailUrl: string | null | undefined, userId: string): Promise<string | null> {
+  if (!thumbnailUrl) return null
+  const path = ownVideoPath(thumbnailUrl, userId)
+  if (path) {
+    const { data } = await admin.storage.from('kick-videos').createSignedUrl(path, VIDEO_LINK_SECONDS)
+    return data?.signedUrl ?? null
+  }
+  // Thumbnails saved in the avatars folder (the fallback in lib/thumbnail.ts), own folder only.
+  const at = thumbnailUrl.indexOf('/avatars/')
+  if (at >= 0 && thumbnailUrl.slice(at + '/avatars/'.length).startsWith(`${userId}/`)) return thumbnailUrl
+  return null
 }
 
 export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
@@ -43,19 +57,19 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
     if (!PAID_PLANS.includes(profile.plan)) return NextResponse.json({ error: 'Recruiting profile not available' }, { status: 403, headers: NO_STORE })
 
     const [{ data: kickRows }, answers] = await Promise.all([
-      admin.from('kicks').select('id, kick_type, score, created_at, analysis, video_url, recruiting_order').eq('user_id', id).order('created_at', { ascending: true }),
+      admin.from('kicks').select('id, kick_type, score, created_at, analysis, video_url, thumbnail_url, recruiting_order').eq('user_id', id).order('created_at', { ascending: true }),
       loadKnowledgeAnswers(admin, id),
     ])
     const kicks = kickRows || []
 
     // Highlight videos: the chosen ones only, each with a link that expires.
-    const videos: { url: string; kickType: string; score: number | null; date: string; angle: string | null; main: boolean }[] = []
+    const videos: { url: string; poster: string | null; kickType: string; score: number | null; date: string; angle: string | null; main: boolean }[] = []
     for (const k of recruitingVideos(kicks)) {
       const path = ownVideoPath(k.video_url, id)
       if (!path) continue
       const { data: signed } = await admin.storage.from('kick-videos').createSignedUrl(path, VIDEO_LINK_SECONDS)
       if (!signed?.signedUrl) continue
-      videos.push({ url: signed.signedUrl, kickType: k.kick_type ?? 'Field goal', score: k.score ?? null, date: k.created_at ?? '', angle: cameraAngle(k.analysis), main: videos.length === 0 })
+      videos.push({ url: signed.signedUrl, poster: await posterUrl(admin, k.thumbnail_url, id), kickType: k.kick_type ?? 'Field goal', score: k.score ?? null, date: k.created_at ?? '', angle: cameraAngle(k.analysis), main: videos.length === 0 })
     }
 
     // Basics: name and position always; everything else only if the athlete turned it on.

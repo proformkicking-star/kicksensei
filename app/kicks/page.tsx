@@ -9,6 +9,7 @@ import { getTier, formScoreColor } from '@/lib/kicker'
 import KickCard from '@/components/KickCard'
 import FavoriteStar from '@/components/FavoriteStar'
 import RecruitingButton from '@/components/RecruitingButton'
+import { kickVideoProps } from '@/lib/videoPreview'
 import { toggleRecruiting } from '@/lib/recruiting'
 import { toggleFavoriteIn, showToast } from '@/lib/favorites'
 import { backfillKickThumbnails } from '@/lib/thumbnail'
@@ -336,7 +337,7 @@ function Kicks() {
             {/* Video — shown first so it's immediately visible */}
             {selectedKick.video_url && (
               <div style={{ background: '#000' }}>
-                <video src={selectedKick.video_url} controls playsInline style={{ width: '100%', maxHeight: '56vw', display: 'block', background: '#000' }} />
+                <video key={selectedKick.id} {...kickVideoProps(selectedKick.video_url, kicks.find(k => k.id === selectedKick.id)?.thumbnail_url ?? selectedKick.thumbnail_url)} style={{ width: '100%', maxHeight: '56vw', display: 'block', background: '#000' }} />
               </div>
             )}
 

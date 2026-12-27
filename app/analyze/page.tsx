@@ -1,5 +1,6 @@
 'use client'
 import Glyph from '@/components/ui/Glyph'
+import { kickVideoProps } from '@/lib/videoPreview'
 import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
@@ -1759,11 +1760,11 @@ export default function Analyze() {
                 {firstClip && (
                   <>
                     <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 6 }}>{VIEW_LABEL[firstClip.view]} clip</div>
-                    <video src={firstClip.objectUrl} controls playsInline style={{ width: '100%', borderRadius: 'var(--r-lg)', display: 'block', background: '#000', marginBottom: 12 }} />
+                    <video {...kickVideoProps(firstClip.objectUrl)} style={{ width: '100%', borderRadius: 'var(--r-lg)', display: 'block', background: '#000', marginBottom: 12 }} />
                     {clipView && <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 6 }}>{VIEW_LABEL[clipView]} clip</div>}
                   </>
                 )}
-                <video ref={resultVideoRef} src={videoObjectUrl} controls playsInline style={{ width: '100%', borderRadius: 'var(--r-lg)', display: 'block', background: '#000' }} />
+                <video ref={resultVideoRef} {...kickVideoProps(videoObjectUrl)} style={{ width: '100%', borderRadius: 'var(--r-lg)', display: 'block', background: '#000' }} />
               </div>
             )}
           </div>

@@ -5,6 +5,7 @@ import Glyph from '@/components/ui/Glyph'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Logo, ScoreRing, Badge, HeroBackground } from '@/components/ui'
 import { useParams } from 'next/navigation'
+import { kickVideoProps } from '@/lib/videoPreview'
 
 const GOLD_HEAD: React.CSSProperties = { fontSize: 13, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 3, marginBottom: 4 }
 const LINE: React.CSSProperties = { fontSize: 13, color: 'var(--text-secondary)', margin: '0 0 12px', lineHeight: 1.45 }
@@ -173,7 +174,7 @@ export default function PublicRecruitingCard() {
         {/* 2. Highlight videos */}
         {clip && (
           <Section title="Highlight videos" line="Chosen by the athlete. Each shows its ProForm form score.">
-            <video key={clip.url} src={clip.url} controls playsInline autoPlay={clipIdx > 0} preload="metadata" onError={onVideoError}
+            <video key={clip.url} {...kickVideoProps(clip.url, clip.poster)} autoPlay={clipIdx > 0} onError={onVideoError}
               onEnded={() => setClipIdx(i => (i + 1 < videos.length ? i + 1 : i))}
               style={{ width: '100%', borderRadius: 14, background: '#000', display: 'block', maxHeight: 420 }} />
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 13, color: 'var(--text-secondary)', marginTop: 8 }}>
