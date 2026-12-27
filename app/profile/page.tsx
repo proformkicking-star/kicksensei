@@ -16,6 +16,8 @@ import PlayerCard, { RatingLabel, cardFrame } from '@/components/PlayerCard'
 import { getKickerAttributes, loadKnowledgeAnswers } from '@/lib/attributeScores'
 import type { KnowledgeAnswer } from '@/lib/knowledgeQuestions'
 import { FeaturedBadgeDot } from '@/components/FeaturedItems'
+import CountUp from '@/components/ui/CountUp'
+import EffectsSettings, { CardColorPicker } from '@/components/EffectsSettings'
 import CustomizeProfile from '@/components/CustomizeProfile'
 import { ChangePasswordSection } from '@/components/auth/EmailPasswordForm'
 import { AUTH_METHODS } from '@/lib/auth/config'
@@ -448,9 +450,14 @@ export default function Profile() {
             </div>
           </div>
 
+          <CardColorPicker sb={sb} profile={profile} onChange={v => setProfile((p: any) => p ? { ...p, card_accent: v } : p)} />
+
+          {/* Vibration and sounds */}
+          <EffectsSettings />
+
           {/* Customization */}
           <div className="section-head" style={{ marginTop: 8 }}>Customization</div>
-          {row('Customize Profile', 'Badges · Banners · Titles', () => setShowCustomize(true))}
+          {row('Customize Profile', 'Badges · Banners', () => setShowCustomize(true))}
 
           {/* Account */}
           <div className="section-head" style={{ marginTop: 8 }}>Account</div>
@@ -543,7 +550,7 @@ export default function Profile() {
 
           const card = (body: React.ReactNode) => (
             <div style={{ padding: '28px 20px 4px' }}>
-              <PlayerCard frame={cardFrame(tier, activeBanner)} level={tier}
+              <PlayerCard frame={cardFrame(tier, activeBanner)} level={tier} accent={profile?.card_accent}
                 attrs={knowledgeAnswers ? getKickerAttributes(kicks, knowledgeAnswers) : null}>{body}</PlayerCard>
             </div>
           )
@@ -558,7 +565,7 @@ export default function Profile() {
                     <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                       <EliteRotatingRings />
                       <div className="ovr-ring" style={{ animation: ovrRevealed ? 'ovrReveal 0.6s cubic-bezier(0.34,1.56,0.64,1) forwards' : 'none' }}>
-                        <span className="ovr-num">{ovr}</span>
+                        <span className="ovr-num"><CountUp value={ovr} /></span>
                         <RatingLabel />
                       </div>
                     </div>
@@ -576,7 +583,7 @@ export default function Profile() {
                   <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                     <LegendParticles />
                     <div className="ovr-ring" style={{ animationName: 'legendAura', animationDuration: '2.2s', animationIterationCount: 'infinite', animationTimingFunction: 'ease-in-out' }}>
-                      <span className="ovr-num">{ovr}</span>
+                      <span className="ovr-num"><CountUp value={ovr} /></span>
                       <RatingLabel />
                     </div>
                   </div>
@@ -616,7 +623,7 @@ export default function Profile() {
         {/* Customize, recruiting, plan and settings */}
         <SectionHeading style={{ padding: '8px 20px 0', marginBottom: 12 }}>Account</SectionHeading>
         <div style={{ borderTop: '1px solid var(--border-strong)' }}>
-          {row('Customize Profile', 'Badges · Banners · Titles', () => setShowCustomize(true))}
+          {row('Customize Profile', 'Badges · Banners', () => setShowCustomize(true))}
           {row('Recruiting Profile', isPro ? (isPublic ? 'Public' : 'Private') : 'Pro', () => router.push('/recruiting-profile'))}
           {row('Plan', <>{({ free: 'Free', pro: 'Pro', unlimited: 'Unlimited' } as Record<string, string>)[profile?.plan || 'free'] ?? 'Free'}{isPro ? '' : ' · Upgrade'}</>, () => router.push('/pricing'))}
           {row('Settings', null, () => setEditing(true))}

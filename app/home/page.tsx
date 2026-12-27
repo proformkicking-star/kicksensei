@@ -196,7 +196,7 @@ export default function Home() {
 
           {/* Hero: the same header as the profile page */}
           <div style={{ padding: '28px 20px 12px' }}>
-            <PlayerCard frame={cardFrame(tier, getActiveBanner(profile?.featured_banner ?? null, computeEarnedBannerIds({ ovr, captain })))} level={tier} attrs={attrs}>
+            <PlayerCard frame={cardFrame(tier, getActiveBanner(profile?.featured_banner ?? null, computeEarnedBannerIds({ ovr, captain })))} level={tier} attrs={attrs} accent={profile?.card_accent}>
               <ProfileHeader avatarUrl={profile?.avatar_url} fullName={profile?.name} fallbackName={email.split('@')[0] || 'Kicker'} ovr={ovr} subLine={subLine}
                 label={<div className="tier-badge">{tier}</div>} ringLabel={<RatingLabel />} />
             </PlayerCard>

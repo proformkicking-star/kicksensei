@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { MaybeCountUp } from '@/components/ui/CountUp'
 import { ATTRIBUTE_TIPS, type KickerAttributes } from '@/lib/attributeScores'
 
 const ROWS = [
@@ -43,9 +44,9 @@ export default function AttributeBars({ attrs, style, home }: {
             ) : (
               <>
                 <div className="pf-progress-track" role="progressbar" aria-label={label} aria-valuenow={value ?? 0} aria-valuemin={0} aria-valuemax={100}>
-                  <div className="pf-progress-fill" style={{ width: `${Math.max(0, Math.min(100, value ?? 0))}%` }} />
+                  <div className="pf-progress-fill pf-bar-grow" style={{ width: `${Math.max(0, Math.min(100, value ?? 0))}%` }} />
                 </div>
-                <span className="pf-progress-val">{value ?? '—'}</span>
+                <span className="pf-progress-val"><MaybeCountUp value={value ?? '—'} /></span>
               </>
             )}
             <div style={{ flexBasis: '100%', fontSize: 13, color: 'var(--text-tertiary)', lineHeight: 1.4 }}>

@@ -5,6 +5,8 @@
 // use the same Kicker Attributes numbers as Home. Animations stop with "Reduce motion".
 import type { ReactNode } from 'react'
 import type { KickerAttributes } from '@/lib/attributeScores'
+import CountUp from '@/components/ui/CountUp'
+import { cardAccent } from '@/lib/cardAccent'
 
 export type CardFrame = 'teal' | 'teal-gold' | 'gold' | 'gold-shine' | 'legend' | 'aurora' | 'captain'
 
@@ -30,15 +32,19 @@ const STATS: { key: 'technique' | 'knowledge' | 'application'; label: string }[]
   { key: 'application', label: 'Application' },
 ]
 
-export default function PlayerCard({ frame, level, attrs, children }: {
+export default function PlayerCard({ frame, level, attrs, accent, children }: {
   frame: CardFrame
+  /** The athlete's chosen card colour (profiles.card_accent); null = follow the app's colours. */
+  accent?: string | null
   level: string
   /** null while loading. */
   attrs: KickerAttributes | null
   children: ReactNode
 }) {
+  const acc = cardAccent(accent)
   return (
-    <div className={`pf-card pf-card--${frame}`}>
+    <div className={`pf-card pf-card--${frame}${acc ? ' pf-card-accent' : ''}`}
+      style={acc ? ({ '--acc': acc.main, '--acc-light': acc.light } as React.CSSProperties) : undefined}>
       <div className="pf-card-strip">
         <span>{frame === 'captain' && <span className="pf-card-captain" aria-label="Captain">C</span>}ProForm AI Lab</span>
         <span className="pf-card-level">{level}</span>
@@ -54,7 +60,7 @@ export default function PlayerCard({ frame, level, attrs, children }: {
               <span className="pf-card-bar" aria-hidden="true">
                 {typeof value === 'number' && <span className="pf-card-bar-fill" style={{ width: `${Math.max(0, Math.min(100, value))}%`, animationDelay: `${0.15 + i * 0.12}s` }} />}
               </span>
-              <span className="pf-card-stat-value">{typeof value === 'number' ? value : building ? 'Building' : '–'}</span>
+              <span className="pf-card-stat-value">{typeof value === 'number' ? <CountUp value={value} delay={150 + i * 120} /> : building ? 'Building' : '–'}</span>
             </div>
           )
         })}

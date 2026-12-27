@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { FitText } from './ui'
 import { GoldShimmerName } from './EliteEffects'
+import CountUp from './ui/CountUp'
 
 /**
  * The header shared by the home and profile pages: photo, name, label,
@@ -61,7 +62,7 @@ export default function ProfileHeader({
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: 84 }}>
         {ring ?? (
           <div className="ovr-ring" style={ringStyle}>
-            <span className="ovr-num">{ovr}</span>
+            <span className="ovr-num"><CountUp value={ovr} /></span>
             {ringLabel ?? <span className="ovr-label">OVR</span>}
           </div>
         )}

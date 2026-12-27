@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useMemo, useState } from 'react'
+import { MaybeCountUp } from '@/components/ui/CountUp'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import { kickerStats, getTier, scoredKicks } from '@/lib/kicker'
@@ -321,7 +322,7 @@ export default function Progress() {
               return (
                 <Card key={key} style={{ padding: '14px 10px', textAlign: 'center' }}>
                   <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 1.5, marginBottom: 6 }}>{label}</div>
-                  <div style={{ fontFamily: 'var(--font-display)', fontSize: 30, fontWeight: 900, color: v === null ? 'var(--text-tertiary)' : 'var(--text)', lineHeight: 1 }}>{v ?? '—'}</div>
+                  <div style={{ fontFamily: 'var(--font-display)', fontSize: 30, fontWeight: 900, color: v === null ? 'var(--text-tertiary)' : 'var(--text)', lineHeight: 1 }}><MaybeCountUp value={v ?? '—'} /></div>
                   <div style={{ marginTop: 6, minHeight: 16 }}>
                     {v === null ? <div style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>Building</div>
                       : isPro ? <ChangeLine change={attrs.change[key]} fresh={attrs.newThisMonth[key]} /> : null}

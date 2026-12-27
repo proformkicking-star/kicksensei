@@ -4,6 +4,7 @@
 // type, or the previous analysis's Top Fix now graded Correct. Tap to skip. With "Reduce motion"
 // the final score shows at once and there is no confetti (the gold chip still shows).
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { fxScore } from '@/lib/effects'
 
 const BUILD_MS = 1000
 const FILL_MS = 1200
@@ -34,6 +35,7 @@ export default function ScoreReveal({ score, color, celebration, onDone }: {
     doneRef.current = true
     if (raf.current) cancelAnimationFrame(raf.current)
     setShown(score); setStage('done')
+    fxScore()
     if (celebrate && withConfetti) { setConfetti(true); setTimeout(() => setConfetti(false), 2600) }
     onDone?.()
   }

@@ -1,5 +1,6 @@
 'use client'
 import { useState, useEffect, useMemo } from 'react'
+import { fxBadge } from '@/lib/effects'
 import ShareCardSheet, { ShareButton } from '@/components/ShareCardSheet'
 import { BadgeDef, badgeColors } from '@/lib/badges'
 import BadgeIcon from './BadgeIcon'
@@ -47,6 +48,11 @@ export default function BadgeCelebration({
   useEffect(() => {
     setIndex(0)
   }, [badges])
+
+  // A short buzz (Android) and, if turned on, a sparkle sound for each badge shown
+  useEffect(() => {
+    if (goat || badges.length > 0) fxBadge()
+  }, [index, badges, goat])
 
   // Auto-advance through regular badges
   useEffect(() => {
