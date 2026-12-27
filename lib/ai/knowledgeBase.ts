@@ -69,7 +69,7 @@ export const PRO_FORM_KNOWLEDGE_BASE = `
 | Power leak | Power lost when weight shifts from the plant heel to the plant toes before contact |
 | Steering | Turning/pivoting the body before contact to guide the ball; the main fault ProForm removes |
 | Horse polo | Image for the approach: run alongside the ball like the horse, swing like the rider's mallet |
-| Bowling ball / golden ratio | Image for approach speed: steady, progressive increase every step |
+| Bowling ball / golden ratio | Image for approach speed: a bowling ball let go on a hill with a consistent grade rolls a little faster every rotation (like 2, 4, 6, 8, 10 miles an hour). The approach speeds up naturally every step, and the kicker is still speeding up while kicking the ball |
 | Train tracks | The approach runs on three straight lines, like a train on train tracks: the plant foot line, the kicking foot line, and the body centre line between them. Another image: running down a narrow hallway, straight alongside the ball |
 | Separation | Running alongside the ball, not at it. The body stays away from the ball and only the kicking leg and foot go to the ball. It also comes partly from the wide plant foot. Without separation, the kicker runs at the ball |
 | Boat and anchor | Image for the natural pivot: the plant foot is the anchor, the kicker is the boat; the swing goes toward 1 o'clock and the anchored left side turns the body to 12 o'clock |
@@ -174,6 +174,10 @@ export const PRO_FORM_KNOWLEDGE_BASE = `
 **Detection notes:** side view, how far the kicking foot travels behind the body and how long it stays there.
 
 ### 6. Approach speed (forced forward momentum)
+
+**Golden ratio (bowling ball on a hill):** picture a hill with a very consistent grade and a bowling ball held at the top. Lift your hand and let it go: nobody pushes it. Because gravity is constant, the ball picks up speed progressively; once it gets going, every rotation is a little faster than the last, like 2, 4, 6, 8, 10 miles an hour. Approach speed should build the same way: a natural, steady increase every step from the stance to the ball. Coach Mike calls this the golden ratio (the Fibonacci idea of steady, natural growth). It goes together with forced forward momentum: lining up far enough back means the kicker has to keep speeding up naturally just to reach the plant foot, and the speed built to get there is then applied to the football. The kicker is speeding up to kick the ball and is still speeding up while kicking it.
+
+**Why most kickers lose this:** most kickers do the opposite. Either they want to turn toward the target to steer the ball, or they feel the leg alone kicks the ball. In either case they slow down and end up stopping at the ball; the body stops, and the leg is the only thing left to kick the football. ProForm never stops that forward momentum: it keeps increasing all the way through the ball.
 
 **Ideal**
 - Natural, progressive speed increase from the first step to contact. Each step is faster than the last (the bowling ball rolling down a constant-grade hill; the golden-ratio progression).
