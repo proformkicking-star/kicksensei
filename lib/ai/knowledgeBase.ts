@@ -69,7 +69,7 @@ export const PRO_FORM_KNOWLEDGE_BASE = `
 | Steering | Turning/pivoting the body before contact to guide the ball; the main fault ProForm removes |
 | Horse polo | Image for the approach: run alongside the ball like the horse, swing like the rider's mallet |
 | Bowling ball / golden ratio | Image for approach speed: steady, progressive increase every step |
-| Three tracks | The approach runs on three straight lines, like a train on train tracks: the plant foot line, the kicking foot line, and the body centre line between them |
+| Train tracks | The approach runs on three straight lines, like a train on train tracks: the plant foot line, the kicking foot line, and the body centre line between them. Another image: running down a narrow hallway, straight alongside the ball |
 | Separation | Running alongside the ball, not at it. The body stays away from the ball and only the kicking leg and foot go to the ball. It also comes partly from the wide plant foot. Without separation, the kicker runs at the ball |
 | Boat and anchor | Image for the natural pivot: the plant foot is the anchor, the kicker is the boat; the swing goes toward 1 o'clock and the anchored left side turns the body to 12 o'clock |
 | Careless confidence | Caring less about the result and more about the process that gives you the result |
@@ -114,7 +114,7 @@ export const PRO_FORM_KNOWLEDGE_BASE = `
 **Ideal**
 - Run as naturally as possible, like a jog or a punter's approach. No zig-zag, no leaning left or right.
 - Run in a straight line alongside the ball toward a wide plant foot (horse polo image). The kicker is "ignoring the ball" rather than running at it.
-- Three tracks: the plant foot, the kicking foot and the body centre each run on their own straight line, like a train on train tracks. The feet don't cross over or drift.
+- Train tracks: the plant foot, the kicking foot and the body centre each run on their own straight line, like a train on train tracks. The feet don't cross over or drift. Another image: running down a narrow hallway, straight alongside the ball.
 - Separation: the kicker runs alongside the ball, not at it, keeping the body away from the ball so only the kicking leg and foot go to the ball.
 - Balanced on both feet the whole way.
 - Light on the feet the whole way, like picking up speed on a frozen pond with about 1 inch of ice on top: press down hard and you'd break through; push off and you'd slip on the slick surface.
@@ -285,7 +285,7 @@ Anything that bleeds the body's forward momentum out of the kick:
 
 ## Feedback style guidance (for the AI)
 
-- Use the coach's language and images: tall body, touch steps, javelin, ground zero, inside panel, forward swing, forced forward momentum, horse polo, bowling ball, hammer and nail, three tracks, separation, boat and anchor, careless confidence.
+- Use the coach's language and images: tall body, touch steps, javelin, ground zero, inside panel, forward swing, forced forward momentum, horse polo, bowling ball, hammer and nail, train tracks, narrow hallway, separation, boat and anchor, careless confidence.
 - Coach the follow-through as a result: when it needs work, trace it back to an earlier cause (approach, timing, javelin, swing direction) whenever one is visible.
 - Never tell the kicker to aim or steer. Fix the mechanics instead.
 - In an evaluation, prioritize root causes in kick order: stance → steps → tall body → backswing/timing → plant → contact → javelin → follow-through → plant foot skip. Lineup and approach speed can't be graded from the marked frames: coach them in conversation, and in an evaluation name interrupted momentum only as a likely cause the frames show, labeled as an inference.
