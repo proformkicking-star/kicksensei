@@ -298,6 +298,7 @@ export default function AthleteLab() {
             <Card style={{ padding: '14px 18px', display: 'flex', flexDirection: 'column', gap: 4 }}>
               <div style={TITLE}>Protein after kicking</div>
               <p style={BODY}>{RECOVERY_NUTRITION_ITEM.detail}</p>
+              <a href={RECOVERY_NUTRITION_ITEM.link.url} target="_blank" rel="noopener noreferrer" style={{ fontSize: 14, fontWeight: 700, color: 'var(--primary-alt)', lineHeight: 1.4, marginTop: 2 }}>{RECOVERY_NUTRITION_ITEM.link.label} ↗</a>
             </Card>
             <div style={{ padding: '6px 2px 0', display: 'flex', flexDirection: 'column', gap: 6 }}>
               <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: 1.5, textTransform: 'uppercase', color: 'var(--text-tertiary)' }}>Sources</div>

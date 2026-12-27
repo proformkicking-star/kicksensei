@@ -31,7 +31,7 @@ export const RECOVERY_PROTOCOL: RecoveryItem[] = [
 ]
 
 /** The old protocol's Nutrition item, moved into Athlete Lab → Nutrition (content file). */
-export const RECOVERY_NUTRITION_ITEM = { title: 'Nutrition', detail: 'Protein within 2 hrs of kicking — chicken, Greek yogurt, or a shake. Supports muscle repair and keeps your body ready for the next session.' }
+export const RECOVERY_NUTRITION_ITEM = { title: 'Nutrition', detail: 'Protein within 2 hrs of kicking — chicken, Greek yogurt, or a shake. Supports muscle repair and keeps your body ready for the next session.', link: { label: 'Longevity Nutritional Shake Mix', url: 'https://longevitywellness.co/products/longevity-nutritional-shake-mix?ref=ZealousWellness' } }
 
 /** Days in a row (ending today) with at least one kick logged. */
 export function getConsecutiveKickDays(kicks: { created_at: string }[]): number {
