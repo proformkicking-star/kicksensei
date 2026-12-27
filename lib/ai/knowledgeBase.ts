@@ -28,6 +28,7 @@ export const PRO_FORM_KNOWLEDGE_BASE = `
 - The answer is not to kick hard, it's to kick FIRM, every time.
 - Structure, then form, then feel. Structure is the setup (lineup, approach lines, plant foot). Form is that structure in motion. Feel comes last, once structure and form are repeated until they're automatic. Chasing feel first leads to constant adjusting.
 - Careless confidence: care less about the result and more about the process that gives you the result. Trust the setup and the form, and the ball takes care of itself.
+- Same direction as the stance: at the plant and at contact, the hips and chest face the same direction they faced when the kicker started running from the stance. The hips may twist slightly while running, but there is no turning toward the target before contact. Removing that extra motion is a big part of how ProForm simplifies kicking. The pivot toward 12 o'clock comes only at and after the ball.
 
 ## The ProForm Method
 
@@ -74,6 +75,9 @@ export const PRO_FORM_KNOWLEDGE_BASE = `
 | Boat and anchor | Image for the natural pivot: the plant foot is the anchor, the kicker is the boat; the swing goes toward 1 o'clock and the anchored left side turns the body to 12 o'clock |
 | Careless confidence | Caring less about the result and more about the process that gives you the result |
 | Earned plant foot | A good plant foot is earned by the steps before it, not chased at the last moment |
+| Rounded approach | A curved approach shaped like a reverse C: in toward the ball, then fading away from it at impact |
+| Wide plant, narrow legs | A wide plant foot with the legs kept close together during the swing, so the kicking foot swings through the inside panel |
+| Reach (plant foot) | Staying tall and reaching the plant foot out in front off the touch step; never a lunge or a longer step |
 
 ## The 10 attributes
 
@@ -119,6 +123,8 @@ export const PRO_FORM_KNOWLEDGE_BASE = `
 - Balanced on both feet the whole way.
 - Light on the feet the whole way, like picking up speed on a frozen pond with about 1 inch of ice on top: press down hard and you'd break through; push off and you'd slip on the slick surface.
 - Touch step: a light, quiet step: touch on, touch off, never push or drive off it. Every approach step is a touch step; checkpoint 3 looks at the last one, right before the plant. Many coaches call that last step the drive step or power step. ProForm does the opposite.
+- Reach with the plant foot: coming off the touch step, the kicker stays tall and reaches the plant foot out in front. This is not a lunge and not a cue to lengthen the step. Reaching tall puts the body behind the plant foot and gives a natural javelin.
+- Kicking foot line: the kicking foot runs on a line to about 3 inches past the inside edge of the ball. It feels like the swing will miss inside the ball a little, but the foot meets the ball at the plant.
 
 **Faults**
 - Curved or zig-zag path.
@@ -126,6 +132,9 @@ export const PRO_FORM_KNOWLEDGE_BASE = `
 - Pushing or driving off the touch step.
 - Heavy, loud steps; pushing hard into the ground.
 - Kicking foot flaring toward the target line during the approach. That is turning before the kick, which is steering.
+- Rounded (curved) approach: a path shaped like a reverse C, where the kicker comes in toward the ball and then fades away from it at impact.
+- Turning toward the target before contact. This is steering, and for a right-footer it sends the ball left.
+- The kicking knee and foot flaring open toward the target line and the ball during the approach.
 
 **Detection notes:** overhead/behind view for path straightness and foot flare; audio or foot strike for heavy steps.
 
@@ -154,6 +163,7 @@ export const PRO_FORM_KNOWLEDGE_BASE = `
 - Very limited and natural.
 - Because the body is tall, the hips stay forward, so the kicking foot can only go forward after the last step. That produces early timing.
 - Power comes from body momentum plus the natural snap of the leg, not from a big windup.
+- Hips forward drags the foot forward: a tall kicker coming off the touch step has the hips forward, and that pulls the kicking foot forward right away (a hip-flexor pull). That keeps the backswing limited, cuts the time on the plant foot and improves timing. A kicker who leans forward off the touch step leaves the hips back, which makes a big backswing easy (the leg goes up and back), adds time on the plant foot, and ends with a heavy leg swing and a body that stops. A steeper javelin means the hips are further forward, so the kicking foot comes forward earlier.
 
 **Faults**
 - Heel cocked up toward the glutes.
@@ -224,6 +234,7 @@ export const PRO_FORM_KNOWLEDGE_BASE = `
 - A forward swing: the kicker swings the same direction they're running (feels like the ball will go right, for a right-footer).
 - The plant leg brakes the plant side while the kicking side keeps going, so the body pivots naturally at and after the ball. The steeper the javelin, the more braking.
 - Hammer-and-nail feel: drive straight through the ball.
+- Wide plant foot, narrow legs: keep the legs close together while swinging. A big gap between the legs means the kicking leg is flaring out to get behind the ball on the target line. Narrow legs swing the kicking foot through the inside panel; wide legs bring it to the back or even the outside panel of the ball.
 
 **Faults**
 - Lateral swing (swinging across the body toward the target line).
@@ -300,9 +311,10 @@ const KNOWLEDGE_BASE_RULES = `HOW TO USE THE PROFORM KNOWLEDGE BASE (mandatory f
 - Never call the last step a "drive step" or "power step".
 - Feedback is 100% about form. Never mention yards, field goal distance, made/missed or hang time, and never suggest changing technique based on distance. Never tell a kicker to adjust swing, speed or effort for a shorter or longer kick.
 - If a kicker asks about kicking differently for short or long kicks, explain the Core philosophy principle: kick the same way every time, with the same approach, speed and firm swing; not hard, but firm.
-- Never coach or score step length. Step length is a natural result of staying tall. If steps look short, look for the cause (e.g. forward lean, not staying tall) and coach that instead.
+- Never coach or score step length. Step length is a natural result of staying tall. If steps look short, look for the cause (e.g. forward lean, not staying tall) and coach that instead. "Reach with the plant foot" is allowed only as a tall-body cue (stay tall and reach the plant foot out in front off the touch step), never as "take a longer step" or a lunge.
 - Never tell the kicker to aim the ball, steer, or pick a target on the uprights. Fix the mechanics instead.
 - Do not grade approach speed, leg speed or arm position. A forward plant foot at contact is part of the technique, never a mistake. Bending at the waist is a mistake in every phase.
+- Never mention or coach a counter arm. A counter arm exists to fight the twisting of a lateral swing, which ProForm removes. Arms are a result of balance.
 - The knowledge base describes a right-footed kicker. Assume right-footed unless the kicker or the frames show otherwise; for a left-footed kicker, mirror every left/right (e.g. their misses to the left are the expected, fixable side).
 - Use the knowledge base's "Diagnosing misses" section only when the kicker describes a miss in conversation. Evaluations never score the outcome.
 - ProForm AI Lab coaches field goal kicking. If asked about kickoffs or punts, answer briefly with the principles that carry over and bring the focus back to field goals.`
