@@ -24,8 +24,9 @@ export default function Join({ params }: { params: { code: string } }) {
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div className="app" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '100svh', padding: 28, textAlign: 'center', gap: 18 }}>
+    <div className="app" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '100svh', padding: '28px 28px calc(28px + env(safe-area-inset-bottom))', textAlign: 'center', gap: 16 }}>
       <Logo href={null} size={40} />
+      <img src="/art/kicker.webp" alt="" width={709} height={875} style={{ width: 'min(62vw, 260px)', height: 'auto', filter: 'drop-shadow(0 0 28px rgba(27,165,168,0.35))', margin: '4px 0 -8px' }} />
       <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 34, fontWeight: 900, color: 'var(--text)', lineHeight: 1.05, margin: '12px 0 0' }}>You&apos;re invited</h1>
       <p style={{ fontSize: 16, color: 'var(--text-secondary)', lineHeight: 1.5, maxWidth: 360, margin: 0 }}>
         A teammate invited you to ProForm AI Lab: AI feedback on your kicking form, checkpoint by checkpoint.

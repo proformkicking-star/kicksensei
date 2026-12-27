@@ -21,7 +21,7 @@ export default function Privacy() {
     <div style={s.wrap}>
       <a href="/login" style={s.back}>← Back to login</a>
       <h1 style={s.h1}>Privacy Policy</h1>
-      <p style={s.date}>Last updated: December 24, 2026</p>
+      <p style={s.date}>Last updated: December 27, 2026</p>
 
       <div style={s.box}>
         <strong>Summary:</strong> ProForm AI Lab collects your email, performance data, and optional video uploads to power kicking analysis. We use Supabase, Stripe, Anthropic, and Vercel. We do not sell your data. You can delete your account anytime. Specific rights for California residents (CCPA) and EU/UK residents (GDPR) are described below.
@@ -47,6 +47,7 @@ export default function Privacy() {
           <li style={s.li}><strong>Profile information:</strong> Display name, position (kicker, punter, etc.), school or team, and any other details you choose to add</li>
           <li style={s.li}><strong>Kick data:</strong> Kick type, technique scores, notes and the videos you upload. New kicks no longer collect distance, hang time or whether the kick was made or missed; kicks you logged earlier may still have those details stored.</li>
           <li style={s.li}><strong>Videos and images:</strong> Video uploads you submit for AI analysis (Pro plan)</li>
+          <li style={s.li}><strong>Referral information:</strong> Your personal invite code and, if you joined through a teammate&rsquo;s invite, who invited you (see section 4e)</li>
           <li style={s.li}><strong>Communications:</strong> Messages you send us via email or in-app support</li>
           <li style={s.li}><strong>Payment information:</strong> Billing details handled by Stripe — we do not store your full card number on our servers</li>
         </ul>
@@ -146,6 +147,14 @@ export default function Privacy() {
         <h3 style={s.h3}>4d. Business Transfers</h3>
         <p style={s.p}>
           If ProForm AI Lab is involved in a merger, acquisition, reorganization, or sale of assets, your information may be transferred as part of that transaction. We will notify you of any such change via email or a prominent notice in the Service.
+        </p>
+      
+        <h3 style={s.h3}>4e. Referral Program (&ldquo;Invite a Teammate&rdquo;)</h3>
+        <p style={s.p}>
+          If you join through a teammate&rsquo;s invite link or code, we record that link: who invited you, when you joined, whether you completed a first analysis, and whether and for how long you were a paying Pro member. We use this only to give the referral rewards described in our Terms of Service and to prevent misuse. The person who invited you sees only counts (for example, &ldquo;2 of 3 paid referrals&rdquo;), never your name, email address or payment details. We never ask you for a friend&rsquo;s phone number or email address; you choose who to share your link with.
+        </p>
+        <p style={s.p}>
+          If you earn a training session and choose to book it, the email you send us includes your name and contact email and, for athletes under 18, confirmation that a parent or guardian has agreed. We use it only to arrange the session.
         </p>
       </section>
 
