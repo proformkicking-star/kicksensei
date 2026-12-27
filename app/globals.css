@@ -1017,3 +1017,15 @@ select.input option { background: #151D24; color: var(--text); }
   .pf-reveal-scan, .pf-confetti { display: none !important; }
   .pf-reveal-chip { animation: none !important; }
 }
+
+/* ─── RECRUITING PROFILE: link buttons ─── */
+/* Equal width and height. Side by side when both labels fit (about 346px inside the card),
+   otherwise stacked at full width. Colors come from each button's own style. */
+.pf-link-btns { container-type: inline-size; }
+.pf-link-btns-row { display: grid; grid-template-columns: 1fr; gap: 10px; }
+@container (min-width: 346px) { .pf-link-btns-row { grid-template-columns: 1fr 1fr; } }
+.pf-link-btns .pf-link-btn {
+  width: 100%; min-height: 48px; padding: 12px; box-sizing: border-box; border-radius: var(--r-lg);
+  font-size: 14px; font-weight: 700; letter-spacing: 0.2px; white-space: nowrap; font-family: var(--font-body);
+  display: inline-flex; align-items: center; justify-content: center;
+}

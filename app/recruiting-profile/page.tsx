@@ -192,7 +192,6 @@ export default function RecruitingProfile() {
   const candidates = kicks.filter(k => k.video_url && !chosenIds.includes(k.id))
   const reorder = (ids: string[]) => applyRecruitingOrder(sb, userId, kicks, ids, setKicks)
   const move = (i: number, d: -1 | 1) => { const ids = [...chosenIds]; [ids[i], ids[i + d]] = [ids[i + d], ids[i]]; reorder(ids) }
-  const url = typeof window !== 'undefined' && userId ? `${window.location.origin}/r/${userId}` : ''
 
   // What the coach page shows right now (saved values only), in page order.
   const saved = (k: RecruitingField): boolean => {
@@ -238,10 +237,12 @@ export default function RecruitingProfile() {
             <Card style={{ padding: 16 }}>
               {isPublic ? (
                 <>
-                  <div style={{ fontSize: 13, color: 'var(--text-secondary)', wordBreak: 'break-all', marginBottom: 12 }}>{url}</div>
-                  <div style={{ display: 'flex', gap: 8 }}>
-                    <button onClick={copyLink} className="btn-primary" style={{ flex: 1, fontSize: 14 }}>{copied ? 'Link Copied!' : 'Copy Link'}</button>
-                    <button onClick={seeAsCoach} style={{ ...SMALL_BTN, flex: 1, fontSize: 14 }}>See what coaches see</button>
+                  {/* Same size, side by side when they fit, else stacked at full width (styles: .pf-link-btns). */}
+                  <div className="pf-link-btns">
+                    <div className="pf-link-btns-row">
+                      <button onClick={copyLink} className="btn-primary pf-link-btn" aria-live="polite">{copied ? 'Link copied!' : 'Copy link'}</button>
+                      <button onClick={seeAsCoach} className="pf-link-btn" style={SMALL_BTN}>See what coaches see</button>
+                    </div>
                   </div>
                 </>
               ) : (
