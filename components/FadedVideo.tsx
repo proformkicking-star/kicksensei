@@ -9,6 +9,16 @@ import { kickVideoProps } from '@/lib/videoPreview'
 
 /** Same fade as the kick thumbnails on My Kicks and Home. */
 export const PREVIEW_OPACITY = 0.28
+/**
+ * Frosted backing behind the faded preview (recruiting pages only): the same glass as the app's
+ * cards (var(--card-bg) + var(--card-blur)) with a slight dark tint, so the background art behind
+ * is softly blurred instead of sharp. Only the backing is blurred; the video/image stays crisp.
+ */
+export const FROSTED_BACKING: React.CSSProperties = {
+  background: 'linear-gradient(rgba(0,0,0,0.25), rgba(0,0,0,0.25)), var(--card-bg)',
+  backdropFilter: 'var(--card-blur)',
+  WebkitBackdropFilter: 'var(--card-blur)',
+}
 /** Paused at or before this many seconds counts as "back at the start". */
 const START_SECONDS = 0.15
 
@@ -40,7 +50,7 @@ export default function FadedVideo({ src, poster, autoPlay, onEnded, onError, la
   }
 
   return (
-    <div style={{ position: 'relative', borderRadius: 14, overflow: 'hidden', background: started ? '#000' : 'transparent', transition: 'background 0.2s', ...style }}>
+    <div style={{ position: 'relative', borderRadius: 14, overflow: 'hidden', ...(started ? { background: '#000' } : FROSTED_BACKING), transition: 'background 0.2s', ...style }}>
       <video
         ref={ref}
         {...kickVideoProps(src, poster)}

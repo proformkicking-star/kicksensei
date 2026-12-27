@@ -9,7 +9,7 @@ import AppShell from '@/components/AppShell'
 import { Card, SectionHeading } from '@/components/ui'
 import { PAID_PLANS } from '@/lib/plans'
 import { showToast } from '@/lib/favorites'
-import FadedVideo, { PREVIEW_OPACITY } from '@/components/FadedVideo'
+import FadedVideo, { PREVIEW_OPACITY, FROSTED_BACKING } from '@/components/FadedVideo'
 import {
   MAX_RECRUITING_VIDEOS, recruitingVideos, applyRecruitingOrder, cameraAngle,
   cleanHudl, cleanXHandle, shows, parseShow, type RecruitingField, type RecruitingShow,
@@ -273,7 +273,7 @@ export default function RecruitingProfile() {
                   <div key={k.id} style={{ padding: '12px 0', borderTop: i ? '1px solid var(--border)' : 'none' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                       <button type="button" onClick={() => setPlayingId(k.id)} aria-label={`Show ${k.kick_type} video in the player`}
-                        style={{ position: 'relative', width: 72, height: 44, borderRadius: 8, flexShrink: 0, overflow: 'hidden', padding: 0, cursor: 'pointer', background: 'transparent',
+                        style={{ position: 'relative', width: 72, height: 44, borderRadius: 8, flexShrink: 0, overflow: 'hidden', padding: 0, cursor: 'pointer', ...FROSTED_BACKING,
                           border: `1px solid ${(playingId ?? chosen[0].id) === k.id ? 'var(--primary-border)' : 'var(--border)'}` }}>
                         {k.thumbnail_url
                           // eslint-disable-next-line @next/next/no-img-element
