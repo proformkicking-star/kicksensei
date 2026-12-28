@@ -10,7 +10,7 @@ import { Card, Glyph } from '@/components/ui'
 import { hasAthleteLab } from '@/lib/plans'
 import {
   SECTIONS, ASK_COACH_LABEL, PAGE_INTRO, SAFETY_NOTE, CONDITIONING_INTRO, SPRINTS, CONDITIONING,
-  STRENGTH_NOTE, STRENGTH, MENTAL_RESULT, MENTAL_STAGES, FLEXIBILITY, PROFORM_STRETCHES, SPLITS,
+  STRENGTH_APPROACH, STRENGTH_NOTE, STRENGTH, MENTAL_RESULT, MENTAL_STAGES, FLEXIBILITY, PROFORM_STRETCHES, SPLITS,
   OTHER_RECOVERY, NUTRITION_INTRO, NUTRITION, NUTRITION_SOURCES, PRODUCT_LINK_DISCLOSURE, type Exercise, type SectionId,
 } from '@/lib/athleteLab'
 import {
@@ -194,6 +194,11 @@ export default function AthleteLab() {
           </>}
 
           {section === 'strength' && <>
+            <ListCard title={STRENGTH_APPROACH.title}>
+              <p style={BODY}>{STRENGTH_APPROACH.intro}</p>
+              <ol style={ul}>{STRENGTH_APPROACH.stages.map(t => <li key={t} style={BODY}>{t}</li>)}</ol>
+              <p style={BODY}>{STRENGTH_APPROACH.example}</p>
+            </ListCard>
             <Intro><strong style={{ color: 'var(--text)' }}>Note:</strong> {STRENGTH_NOTE}</Intro>
             {STRENGTH.map(ex => <ExerciseCard key={ex.name} ex={ex} onSee={pick} />)}
           </>}

@@ -46,6 +46,16 @@ export const CONDITIONING: Exercise[] = [
 ]
 
 // ── 2. Strength
+export const STRENGTH_APPROACH = {
+  title: 'How to approach your workouts',
+  intro: 'Every workout here trains the muscles that make the ProForm kick work. Approach them the same way you learn the kick, in three stages:',
+  stages: [
+    "Understand it: close your eyes and picture yourself in the ProForm approach, staying tall, making contact and finishing. Then picture the muscles doing it. In the approach it's mainly the hamstrings, quads and hip flexors. Are they pulling or pushing you forward? Helping your balance? Fast, explosive movements or slow, steady ones?",
+    'Train it: now train those muscles with exercises that copy how they move in the kick.',
+    'Trust it: as those muscles get stronger and more flexible, the kick feels easier and more natural, and the movement becomes automatic.',
+  ],
+  example: 'Example, a long jumper: she figured out that speed and explosive power would help her jump further (understand it). She did speed training, explosive jumps and fast resistance-band work (train it). Over time she got faster and her muscles worked more efficiently, so her jump felt more natural and went further (trust it).',
+}
 export const STRENGTH_NOTE = "if you're new to these exercises, use no added weight until your muscles are used to the movements. Sets and reps depend on your ability."
 
 export const STRENGTH: Exercise[] = [
