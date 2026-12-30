@@ -82,7 +82,7 @@ export const MENTAL_STAGES = {
   title: 'How a skill becomes automatic (three stages)',
   stages: [
     'Understand it: picture the ProForm kick in your mind, then picture the muscles doing it. Are they pulling or pushing? Stabilizing your balance? Fast or slow movements?',
-    'Train it: practise the movement and train those muscles, using feedback to improve.',
+    'Train it: practice the movement and train those muscles, using feedback to improve.',
     'Trust it: the motion becomes automatic and needs little or no thought.',
   ],
   closing: 'Structure, then form, then feel.',

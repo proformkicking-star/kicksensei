@@ -84,7 +84,7 @@ Kicking is cause and effect. The form is the cause; where the ball goes is the e
 
 ### How a skill becomes automatic (three stages)
 1. Understand it: picture the ProForm kick in your mind, then picture the muscles doing it. Are they pulling or pushing? Stabilizing your balance? Fast or slow movements?
-2. Train it: practise the movement and train those muscles, using feedback to improve.
+2. Train it: practice the movement and train those muscles, using feedback to improve.
 3. Trust it: the motion becomes automatic and needs little or no thought.
 
 Structure, then form, then feel.
