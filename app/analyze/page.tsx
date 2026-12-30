@@ -1041,9 +1041,11 @@ export default function Analyze() {
 
   const usageEl = profile ? (
     <div style={{ fontSize: 11, fontFamily: 'var(--font-mono)', color: 'var(--sage)', fontWeight: 600 }}>
-      {(PAID_PLANS.includes(profile.plan) || profile.analyses_limit === null || profile.analyses_limit >= 999999)
-        ? 'Unlimited'
-        : `${profile.analyses_used ?? 0}/${profile.analyses_limit}`}
+      {PAID_PLANS.includes(profile.plan)
+        ? (profile.plan === 'pro' ? 'Pro' : 'Unlimited')
+        : (profile.analyses_limit === null || profile.analyses_limit >= 999999)
+          ? 'Free · no limit'
+          : `Free · ${profile.analyses_used ?? 0}/${profile.analyses_limit}`}
     </div>
   ) : undefined
 
