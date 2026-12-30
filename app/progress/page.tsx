@@ -12,9 +12,12 @@ import { CHECKPOINT_INFO } from '@/lib/checkpointInfo'
 import type { CurrentCheckKey } from '@/lib/checks'
 import { loadKnowledgeAnswers } from '@/lib/attributeScores'
 import type { KnowledgeAnswer } from '@/lib/knowledgeQuestions'
-import { attributeChanges, ovrByDay, reportCard, pastFixes, thenVsNow, type ContactFrame, type ReportRow, type FixResult, type AttributeKey } from '@/lib/progress'
+import { attributeChanges, ovrByDay, reportCard, pastFixes, thenVsNow, nextMilestone, improvingThisMonth, type ContactFrame, type ReportRow, type FixResult, type AttributeKey } from '@/lib/progress'
 import AppShell from '@/components/AppShell'
 import { PAID_PLANS } from '@/lib/plans'
+import InviteNudge from '@/components/InviteNudge'
+import { latestTopFixKey } from '@/lib/attributeScores'
+import { checkName } from '@/lib/checks'
 
 function LineChart({ data, color = 'var(--primary)', labels }: { data: number[]; color?: string; labels?: string[] }) {
   if (data.length === 0) return null
@@ -48,67 +51,6 @@ function LineChart({ data, color = 'var(--primary)', labels }: { data: number[];
         </g>
       ))}
     </svg>
-  )
-}
-
-interface GoalConfig {
-  key: string
-  label: string
-  unit: string
-  placeholder: string
-  currentValue: number | null
-}
-
-function GoalRow({
-  goal,
-  value,
-  onChange,
-}: {
-  goal: GoalConfig
-  value: string
-  onChange: (v: string) => void
-}) {
-  const target = parseInt(value)
-  const current = goal.currentValue ?? 0
-  const hasTarget = value && !isNaN(target) && target > 0
-  const pct = hasTarget ? Math.min((current / target) * 100, 100) : 0
-  const reached = hasTarget && current >= target
-
-  // On track = within 80% of goal or already reached
-  const onTrack = reached || pct >= 80
-
-  return (
-    <div style={{ marginBottom: 18 }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-        <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)' }}>{goal.label}</div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <input
-            type="number"
-            value={value}
-            onChange={e => onChange(e.target.value)}
-            placeholder={goal.placeholder}
-            step="1"
-            style={{ width: 72, padding: '5px 8px', borderRadius: 6, border: '1px solid var(--border-strong)', background: 'var(--surface-2)', color: 'var(--text)', fontSize: 13, fontWeight: 700, textAlign: 'center', fontFamily: 'inherit' }}
-          />
-          <span style={{ fontSize: 13, color: 'var(--text-secondary)', minWidth: 24 }}>{goal.unit}</span>
-        </div>
-      </div>
-      {hasTarget && (
-        <div>
-          <div style={{ height: 6, background: 'var(--surface-3)', borderRadius: 3, overflow: 'hidden' }}>
-            <div style={{ height: '100%', width: `${pct}%`, background: reached ? '#25C48F' : 'var(--grad-progress)', borderRadius: 3, transition: 'width 0.5s ease' }} />
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 5 }}>
-            <span style={{ fontSize: 10, color: 'var(--text-tertiary)' }}>
-              Current: {current > 0 ? `${current} ${goal.unit}` : '—'}
-            </span>
-            <span style={{ fontSize: 10, fontWeight: 700, color: reached ? '#25C48F' : onTrack ? 'var(--primary)' : '#FB923C' }}>
-              {reached ? 'Goal reached!' : onTrack ? `On track · ${Math.round(pct)}%` : `Needs work · ${Math.round(pct)}%`}
-            </span>
-          </div>
-        </div>
-      )}
-    </div>
   )
 }
 
@@ -224,15 +166,16 @@ export default function Progress() {
   const [openRow, setOpenRow] = useState<string | null>(null)
   const [share, setShare] = useState<ShareContent | null>(null)
 
-  // The one goal: overall OVR, which comes only from form scores. (Old distance and hang time goals stay saved but aren't shown.)
-  const [goalOvr, setGoalOvr] = useState('')
-  const [savingGoal, setSavingGoal] = useState(false)
-  const [goalSaved, setGoalSaved] = useState(false)
+  // "Your next goals" are set automatically. Saved goals (profiles.goal_ovr and the old distance goals) stay in the database, unshown.
+  const [demo, setDemo] = useState<string | null>(null)
 
   const sb = createClient()
   const isPro = PAID_PLANS.includes(plan)
 
   useEffect(() => {
+    // Preview addresses only (*.vercel.app, never proformailab.app): ?mini=up|fixed shows the
+    // Progress invite card with a sample message, so it can be checked. Nothing is saved.
+    if (window.location.hostname.endsWith('.vercel.app')) setDemo(new URLSearchParams(window.location.search).get('mini'))
     sb.auth.getSession().then(async ({ data }) => {
       if (!data.session) { router.push('/login'); return }
       const uid = data.session.user.id
@@ -241,7 +184,7 @@ export default function Progress() {
         .eq('user_id', uid).ilike('phase_name', 'contact%').order('created_at', { ascending: asc }).limit(4)
       const [{ data: ks }, { data: prof }, ans, { data: first }, { data: latest }] = await Promise.all([
         sb.from('kicks').select('id, created_at, kick_type, score, analysis').eq('user_id', uid).order('created_at', { ascending: true }),
-        sb.from('profiles').select('plan, goal_ovr').eq('id', uid).maybeSingle(),
+        sb.from('profiles').select('plan').eq('id', uid).maybeSingle(),
         loadKnowledgeAnswers(sb, uid),
         frames(true),
         frames(false),
@@ -250,7 +193,6 @@ export default function Progress() {
       setAnswers(ans)
       setContact({ first: (first as ContactFrame[]) || [], latest: (latest as ContactFrame[]) || [] })
       setPlan(prof?.plan || 'free')
-      if (prof?.goal_ovr) setGoalOvr(String(prof.goal_ovr))
       setLoading(false)
     })
   }, [])
@@ -265,18 +207,6 @@ export default function Progress() {
     const live = (fs: ContactFrame[]) => fs.filter(f => kickDate.has(f.kick_id))
     return thenVsNow(live(contact.first), live(contact.latest))
   }, [contact, kickDate])
-
-  async function saveGoals() {
-    if (!userId) return
-    setSavingGoal(true)
-    await sb.from('profiles').update({
-      // Only goal_ovr: the old distance goals are left as they are.
-      goal_ovr: goalOvr ? parseInt(goalOvr) : null,
-    }).eq('id', userId)
-    setSavingGoal(false)
-    setGoalSaved(true)
-    setTimeout(() => setGoalSaved(false), 2000)
-  }
 
   if (loading) {
     return (
@@ -294,7 +224,15 @@ export default function Progress() {
   }
 
   const currentOvr = kickerStats(kicks).ovr
-  const ovrGoal: GoalConfig = { key: 'ovr', label: 'Overall OVR', unit: 'OVR', placeholder: '85', currentValue: currentOvr }
+  const hasScoredKick = scoredKicks(kicks).length > 0
+  const milestone = nextMilestone(currentOvr, hasScoredKick)
+  const topFix = latestTopFixKey(kicks)
+  const topFixName = topFix && topFix !== 'none' ? checkName(topFix) : ''
+  const better = improvingThisMonth(kicks)
+  const inviteLine = demo === 'up' ? "📈 You're up 6 points this month. Know a kicker who'd want this?"
+    : demo === 'fixed' ? "🔧 You fixed your Plant foot! Know a kicker who'd want this?"
+    : better.up ? `📈 You're up ${better.up} ${better.up === 1 ? 'point' : 'points'} this month. Know a kicker who'd want this?`
+    : better.fixed ? `🔧 You fixed your ${better.fixed}! Know a kicker who'd want this?` : null
   const hasAnalysis = rows.some(r => r.history.length > 0)
   const hasScores = kicks.some(k => typeof k.score === 'number')
   const kickScore = (id: string) => { const s = kicks.find(k => k.id === id)?.score; return typeof s === 'number' ? s : null }
@@ -333,13 +271,14 @@ export default function Progress() {
           </div>
           {isPro && (
             <Card style={{ padding: 16 }}>
-              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5, marginBottom: 2 }}>OVR over time</div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5, marginBottom: 2 }}>ProForm Rating over time</div>
               <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 12 }}>Your rating at the end of each day you kicked. It comes only from your form scores.</div>
               {ovrDays.length
                 ? <LineChart data={ovrDays.map(d => d.ovr)} color="var(--gold)" labels={ovrDays.map(d => fmtDate(d.date + 'T12:00:00'))} />
                 : <div style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>Analyze a kick with video to start your chart.</div>}
             </Card>
           )}
+          {isPro && inviteLine && <InviteNudge sb={sb} mini={inviteLine} />}
           {hasScores && (
             <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 10 }}>
               <ShareButton label="Share my progress" onClick={() => setShare({
@@ -360,7 +299,7 @@ export default function Progress() {
               </svg>
               <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)' }}>Progress tracking is Pro only</span>
             </div>
-            <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginBottom: 14 }}>Your Kick Report Card, the fixes you&apos;ve worked through, Then vs Now and your OVR chart</div>
+            <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginBottom: 14 }}>Your Kick Report Card, the fixes you&apos;ve worked through, Then vs Now and your ProForm Rating chart</div>
             <button onClick={() => router.push('/pricing')} className="btn-primary" style={{ fontSize: 13, padding: '10px 24px', maxWidth: 200 }}>
               Upgrade to Pro
             </button>
@@ -426,19 +365,30 @@ export default function Progress() {
               </Section>
             )}
 
-            {/* 5. Personal goal: OVR comes only from form scores */}
-            <Section title="Personal goal" line="Set the OVR you're working toward. OVR comes only from your form scores.">
-              <Card style={{ padding: '18px 18px 0' }}>
-                <GoalRow goal={ovrGoal} value={goalOvr} onChange={setGoalOvr} />
-                <div style={{ borderTop: '1px solid var(--border)', paddingTop: 16, paddingBottom: 16 }}>
-                  <button
-                    onClick={saveGoals}
-                    disabled={savingGoal}
-                    className="btn-primary" style={goalSaved ? { background: '#1F9E6A' } : undefined}
-                  >
-                    {goalSaved ? 'Saved!' : savingGoal ? 'Saving...' : 'Save Goal'}
-                  </button>
-                </div>
+            {/* 5. Your next goals: set automatically, no typing */}
+            <Section title="Your next goals" line="Set for you from your ProForm Rating and your latest Top Fix.">
+              <Card style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 14 }}>
+                {milestone ? (
+                  <div>
+                    <div style={{ fontSize: 15, color: 'var(--text)', lineHeight: 1.4 }}>
+                      <strong>Next milestone: {milestone.target}</strong>
+                      <span style={{ color: 'var(--text-secondary)' }}>, {milestone.toGo} {milestone.toGo === 1 ? 'point' : 'points'} to go</span>
+                    </div>
+                    <div style={{ height: 6, background: 'var(--surface-3)', borderRadius: 3, overflow: 'hidden', marginTop: 8 }} aria-hidden="true">
+                      <div style={{ height: '100%', width: `${Math.round(((currentOvr - milestone.from) / (milestone.target - milestone.from)) * 100)}%`, background: 'var(--grad-progress)', borderRadius: 3 }} />
+                    </div>
+                    <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 5 }}>ProForm Rating now: {currentOvr}</div>
+                  </div>
+                ) : hasScoredKick ? (
+                  <div style={{ fontSize: 15, color: 'var(--text)' }}><strong>ProForm Rating {currentOvr}</strong>: the top of the scale. Keep it there.</div>
+                ) : (
+                  <div style={{ fontSize: 15, color: 'var(--text-secondary)' }}>Analyze your first kick to set your first milestone.</div>
+                )}
+                {topFixName && (
+                  <div style={{ borderTop: '1px solid var(--border)', paddingTop: 12, fontSize: 15, color: 'var(--text)', lineHeight: 1.45 }}>
+                    <strong>Fix your Top Fix: {topFixName}.</strong> <span style={{ color: 'var(--text-secondary)' }}>Get it to green on your next analysis.</span>
+                  </div>
+                )}
               </Card>
             </Section>
           </>

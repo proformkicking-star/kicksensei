@@ -23,7 +23,12 @@ function hiddenNow(): boolean {
   try { return Number(localStorage.getItem(HIDE_KEY) || 0) > Date.now() } catch { return false }
 }
 
-export default function InviteNudge({ sb }: { sb: any }) {
+/**
+ * Home: the full nudge (text from the athlete's referral progress).
+ * Progress: mini = one line with the given message, shown unless both rewards are earned.
+ * Both share the same 14-day ✕ and show nothing if the referral data fails or is slow.
+ */
+export default function InviteNudge({ sb, mini }: { sb: any; mini?: string }) {
   const [p, setP] = useState<Progress | null>(null)
   const [hidden, setHidden] = useState(true)
   const [msg, setMsg] = useState('')
@@ -50,8 +55,10 @@ export default function InviteNudge({ sb }: { sb: any }) {
 
   if (hidden || !p?.code) return null
   const paid = Math.min(p.counts?.paidCounted ?? 0, SESSION_PAID_REFERRALS)
+  const bothEarned = p.captain && (!!p.session || paid >= SESSION_PAID_REFERRALS)
   let text: string
-  if (!p.captain) text = '🤝 Kick with a teammate. Invite a friend and earn the Captain card frame.'
+  if (mini) { if (bothEarned) return null; text = mini }
+  else if (!p.captain) text = '🤝 Kick with a teammate. Invite a friend and earn the Captain card frame.'
   else if (!p.session && paid < SESSION_PAID_REFERRALS) text = `🤝 Captain frame unlocked! ${paid} of ${SESSION_PAID_REFERRALS} paid referrals: ${SESSION_PAID_REFERRALS - paid} more for a free 60-minute session with Coach Mike.`
   else return null // both rewards earned (or the session is about to be awarded)
 
@@ -62,6 +69,17 @@ export default function InviteNudge({ sb }: { sb: any }) {
   const invite = async () => {
     if (await shareInvite(p.code) === 'copied') { setMsg('Invite copied!'); setTimeout(() => setMsg(''), 2200) }
   }
+
+  if (mini) return (
+    <div className="pf-invite-nudge pf-invite-mini" style={{ position: 'relative', background: 'var(--card-bg)', backdropFilter: 'var(--card-blur)', WebkitBackdropFilter: 'var(--card-blur)', border: '1px solid var(--border)', borderRadius: 'var(--r-lg)', padding: '8px 36px 8px 12px', display: 'flex', alignItems: 'center', gap: 10, marginTop: 10 }}>
+      <div style={{ flex: 1, minWidth: 0, fontSize: 13, color: 'var(--text)', lineHeight: 1.4 }}>
+        {text}{msg && <span role="status" style={{ marginLeft: 6, fontWeight: 700, color: 'var(--primary)' }}>{msg}</span>}
+      </div>
+      <button onClick={invite} className="btn-primary" style={{ width: 'auto', minHeight: 34, padding: '6px 14px', fontSize: 13, flexShrink: 0 }}>Invite</button>
+      <button onClick={dismiss} aria-label="Hide for 14 days"
+        style={{ position: 'absolute', top: '50%', right: 2, transform: 'translateY(-50%)', width: 32, height: 32, background: 'none', border: 'none', color: 'var(--text-tertiary)', fontSize: 14, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>✕</button>
+    </div>
+  )
 
   return (
     <div style={{ padding: '24px 20px 0' }}>

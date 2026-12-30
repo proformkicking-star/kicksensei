@@ -199,3 +199,45 @@ export function thenVsNow(first: ContactFrame[], latest: ContactFrame[]): { then
   const t = a[0], n = b.find(f => f.kick_id !== t?.kick_id)
   return t && n ? { then: t, now: n } : null
 }
+
+// ─── 5. Your next goals and "improving" (Progress; display only, no score changes) ──────────
+
+/** Rating steps: the development-level thresholds (lib/kicker getTier), then every 5 up to 100. */
+const MILESTONES = [60, 70, 80, 90, 95, 100]
+
+/** The next rating step above the current rating, or null when there are no scored kicks or it's 100. */
+export function nextMilestone(ovr: number, hasScoredKick: boolean): { target: number; toGo: number; from: number } | null {
+  if (!hasScoredKick) return null
+  const target = MILESTONES.find(m => m > ovr)
+  if (target === undefined) return null
+  const from = [...MILESTONES].reverse().find(m => m <= ovr) ?? 0
+  return { target, toGo: target - ovr, from }
+}
+
+/**
+ * Whether the athlete is improving this month, for the Progress invite card:
+ * up = rating now minus rating from kicks before 30 days ago (only when both exist and it went up);
+ * fixed = name of a Top Fix first graded Good on a kick in the last 30 days (newest first).
+ */
+export function improvingThisMonth(kicks: Kick[], now = Date.now()): { up: number | null; fixed: string | null } {
+  const cut = new Date(now - MONTH_DAYS * DAY).toISOString()
+  const scored = scoredKicks(kicks)
+  const before = scored.filter(k => (k.created_at ?? '') < cut)
+  const diff = before.length && scored.length > before.length ? calcOVR(scored) - calcOVR(before) : 0
+  const seq = analyzedKicks(kicks)
+  const recent = fixedTopFixes(seq).filter(e => (seq[e.fixedAt].created_at ?? '') >= cut).sort((a, b) => b.fixedAt - a.fixedAt)[0]
+  return { up: diff > 0 ? diff : null, fixed: recent ? (checkName(recent.key) || null) : null }
+}
+
+/** Each Top Fix later graded Good: same rule as the badges' fixEvents (lib/badges.ts). */
+function fixedTopFixes(seq: Kick[]): { key: string; fixedAt: number }[] {
+  const grade = (k: Kick, key: string) => { const c = k.analysis?.checks?.find((x: any) => x?.key === key); return c?.gradable ? c.grade : null }
+  const out: { key: string; fixedAt: number }[] = []
+  seq.forEach((k, i) => {
+    const key = k.analysis.topFixKey
+    if (!key || key === 'none' || seq[i + 1]?.analysis.topFixKey === key) return
+    const j = seq.findIndex((later, n) => n > i && grade(later, key) === 'Correct')
+    if (j > i) out.push({ key, fixedAt: j })
+  })
+  return out
+}
