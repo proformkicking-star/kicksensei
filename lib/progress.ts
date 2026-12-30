@@ -1,6 +1,6 @@
 // Progress page numbers, worked out from saved kicks and Knowledge Check answers only (no AI calls).
 // Nothing here changes saved data.
-import { CHECKS, checkName, type View } from './checks'
+import { CHECKS, checkName, NOT_APPLICABLE_NOTES, type View } from './checks'
 import { calcOVR, scoredKicks } from './kicker'
 import { getKickerAttributes, type KickerAttributes } from './attributeScores'
 import type { KnowledgeAnswer } from './knowledgeQuestions'
@@ -108,7 +108,7 @@ export function reportCard(kicks: Kick[]): ReportRow[] {
     // Punts don't grade some checkpoints: those kicks are skipped for that checkpoint, not "not visible".
     const relevant = seq.filter(k => {
       const c = k.analysis.checks.find((x: any) => x.key === def.key)
-      return !(c && !c.gradable && c.note === 'Not graded for punts')
+      return !(c && !c.gradable && NOT_APPLICABLE_NOTES.includes(c.note))
     })
     const history: CheckHistory[] = []
     for (const k of relevant) {

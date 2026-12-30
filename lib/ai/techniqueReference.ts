@@ -42,7 +42,7 @@ Common misses
     •    Leaning or shifting weight to one side (shows in the back view)
 
 2. Tall Body Off First Step
-Moment: the left foot (first step) is stepping onto the ground while the back (right) foot is doing the pulling.
+Moment (3-step approach only): the frame where the back (right, kicking) foot's toes are just leaving the ground, after it has pulled the body forward onto the first step (left foot). A 2-step kicker has no first step; this check is not graded for them.
 Views: SIDE + BACK
 References: 02_first_step_side_wide.jpg, 02_first_step_side_zoom.jpg, 02_first_step_back.jpg
 What Mike's lines show
@@ -59,7 +59,7 @@ Common misses
     •    First step not straight forward: either stepping out (away from the ball side) or stepping in (across toward the ball side). Both are misses.
 
 3. Tall Body Off Touch Step
-Moment: the touch step (the step before the plant) has landed and the trailing leg is extended long behind.
+Moment: the frame where the kicking (right) foot's toes are just leaving the ground off the touch step, as the plant step begins. It looks almost the same as the first step frame, one step later: judge what the body looks like coming off the step.
 Views: SIDE + BACK
 References: 03_touch_step_side_wide.jpg, 03_touch_step_side_zoom.jpg, 03_touch_step_back.jpg
 What Mike's lines show

@@ -89,7 +89,7 @@ const PRO_FORM_RATING = 90
 export const BADGE_RULES_CHANGED_AT = '2026-12-27T00:00:00Z'
 
 export const BADGE_DEFS: BadgeDef[] = [
-  { id: 'solid-foundation', label: 'Solid Foundation', description: 'Stance, First Step and Touch Step all Good on the same kick', category: 'checkpoint' },
+  { id: 'solid-foundation', label: 'Solid Foundation', description: 'Stance, First Step and Touch Step all Good on the same kick (Stance and Touch Step for 2-step kickers)', category: 'checkpoint' },
   { id: 'ground-zero', label: 'Ground Zero', description: 'Plant Foot Width and Plant Foot Depth both Good on the same kick (side and back views)', category: 'checkpoint' },
   { id: 'javelin', label: 'Javelin', description: `Javelin Good on ${JAVELIN_GOOD} of your last ${JAVELIN_WINDOW} kicks that graded it`, category: 'checkpoint' },
   { id: 'repeat-performer', label: 'Repeat Performer', description: `Form score ${REPEAT_SCORE}+ on ${REPEAT_RUN} kicks in a row of the same kick type`, category: 'technique' },
@@ -148,7 +148,10 @@ function gradeOf(k: Kick, key: string): 'Correct' | 'Needs work' | null {
   const c = k.analysis?.checks?.find((x: any) => x?.key === key)
   return c?.gradable && (c.grade === 'Correct' || c.grade === 'Needs work') ? c.grade : null
 }
-const allGood = (k: Kick, keys: string[]) => keys.every(key => gradeOf(k, key) === 'Correct')
+/** Every listed check Good on the kick. A 2-step kick has no First Step, so that check is left out. */
+const allGood = (k: Kick, keys: string[]) => keys
+  .filter(key => !(key === 'firstStep' && (k as any)?.analysis?.inputs?.approachSteps === 2))
+  .every(key => gradeOf(k, key) === 'Correct')
 
 /** Each Top Fix shown as fixed: the kick it was Top Fix on, and the first later kick that graded it Good. */
 export function fixEvents(kicks: Kick[]): { key: string; topFixAt: number; fixedAt: number }[] {

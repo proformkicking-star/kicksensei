@@ -25,7 +25,7 @@ import { REFERENCE_IMAGES } from './referenceImages'
 import { gradeJavelin, gradePlantSkip, javelinFaultText, plantSkipFaultText, type JavelinGrade, type JavelinMeasure, type SkipGrade, type SkipMeasure } from '@/lib/pose'
 import {
   CHECKS, CHECK_KEYS, VIEWS, VIEW_LABEL, VIEW_PHRASE, VIEW_PARTS, CANT_GRADE_TEXT, NO_VIDEO_TEXT,
-  checkName, depthTarget, lateralBand, lateralBands, weightedTechniqueScore, SCORING_VERSION,
+  checkName, depthTarget, lateralBand, lateralBands, weightedTechniqueScore, SCORING_VERSION, TWO_STEP_NOTE, NOT_APPLICABLE_NOTES,
   type AnalysisReview, type AnalysisV3, type BorderlineCheck, type CheckInputs, type CheckKey, type CheckResult, type FrameTip, type Grade, type Moment, type View,
 } from '@/lib/checks'
 
@@ -173,7 +173,10 @@ function inputsText(inputs: CheckInputs): string {
   } else {
     lateral = 'Leg length not given: judge lateral plant foot location against Mike\'s reference by eye and say the exact target needs a leg length.'
   }
-  return `${foot}\n${lateral}\nPlant foot depth target: ${depthTarget(inputs.teeHeightIn)}.${javelinText(inputs.javelin)}${skipText(inputs.plantSkip)}`
+  const approach = inputs.approachSteps === 2
+    ? '\n2-step approach: the kicker has no first step (touch step, then plant). Set the firstStep check gradable false.'
+    : '\n3-step approach: first step, touch step, then plant.'
+  return `${foot}${approach}\n${lateral}\nPlant foot depth target: ${depthTarget(inputs.teeHeightIn)}.${javelinText(inputs.javelin)}${skipText(inputs.plantSkip)}`
 }
 
 const skipMove = (m: Extract<SkipMeasure, { ok: true }>) => m.skipIn >= 0
@@ -232,11 +235,12 @@ function javelinFallback(j: Extract<JavelinMeasure, { ok: true }>, g: JavelinGra
   return { seen, fix }
 }
 
-function checkListText(frames: FrameInfo[], kickType: string): string {
+function checkListText(frames: FrameInfo[], kickType: string, twoStep = false): string {
   return CHECKS.map((c, i) => {
     const have = viewsFor(c.key, frames)
     const avail = kickType === 'Punt' && (c.key === 'plantDepth' || c.key === 'lateralPlant')
       ? 'not graded for punts: set gradable false'
+      : twoStep && c.key === 'firstStep' ? 'not graded for a 2-step approach: set gradable false'
       : have.length === 0 ? 'no usable frame here: set gradable false'
       : have.length < c.views.length ? `only the ${VIEW_LABEL[have[0]].toUpperCase()} view is available: grade only what it shows (${VIEW_PARTS[c.key]?.[have[0]] ?? ''})`
       : `available: ${viewsText(have)}`
@@ -248,7 +252,7 @@ function checkRules(frames: FrameInfo[], inputs: CheckInputs, kickType: string):
   return `${inputsText(inputs)}
 
 Return "checks": exactly these 10 checkpoints from Coach Mike's technique reference, one item each, in this order, with "key" as given:
-${checkListText(frames, kickType)}
+${checkListText(frames, kickType, inputs.approachSteps === 2)}
 
 HARD RULE — can't grade: set "gradable": false ("grade" "", score 0, "seen" and "fix" "", measure 0) when the check's view or frame is not available (see above), the frame is blurry, or the body part is blocked or out of frame. Never grade a check from a view it isn't assigned. Text containing words like ${HEDGE_WORDS} is discarded, so either state what you see as plain fact or set gradable false. Never guess.
 
@@ -296,6 +300,7 @@ function buildChecks(list: unknown, frames: FrameInfo[], inputs: CheckInputs, ki
   return CHECKS.map((def): CheckResult => {
     const key = def.key as CheckKey
     if (kickType === 'Punt' && (key === 'plantDepth' || key === 'lateralPlant')) return cantGrade(key, 'Not graded for punts')
+    if (inputs.approachSteps === 2 && key === 'firstStep') return cantGrade(key, TWO_STEP_NOTE)
     const have = viewsFor(key, frames)
     if (!have.length) return cantGrade(key, missingNote(key, frames))
     const m = byKey.get(key)
@@ -441,7 +446,7 @@ export function unlockTips(checks: CheckResult[], frames: FrameInfo[]): string[]
       if (views.length > 1 && missing) partial.set(missing, [...(partial.get(missing) ?? []), c.name])
       continue
     }
-    if (c.note === 'Not graded for punts') continue
+    if (c.note && NOT_APPLICABLE_NOTES.includes(c.note)) continue
     if (!views.some(v => filmed.includes(v))) {
       const v = views.length > 1 ? (filmed.includes('side') ? 'back' : 'side') : views[0]
       needView.set(v, [...(needView.get(v) ?? []), c.name])

@@ -18,12 +18,12 @@ export type Moment = (typeof MOMENTS)[number]
 
 export const MOMENT_DESCRIPTIONS: Record<Moment, string> = {
   'Stance': 'Standing still at your start position, before the first step.',
-  'First Step': 'Your first step is landing while the back foot pulls you forward.',
-  'Touch Step': 'The step before the plant has landed and the trailing leg is long behind you.',
+  'First Step': 'The frame where your kicking foot\'s toes are just leaving the ground behind your first step (3-step approach only).',
+  'Touch Step': 'The frame where your kicking foot\'s toes are just leaving the ground off your touch step.',
   'Backswing Top': 'Kicking leg at the top of its backswing, plant foot still on its way down.',
   'Contact': 'Foot meets ball. Plant foot fully down.',
   'High Leg': 'Kicking leg at its highest point after contact.',
-  'Plant Skip': 'Right after contact, as the plant foot skips forward.',
+  'Plant Skip': 'After contact: the frame where your plant foot lands after it skips forward.',
 }
 
 export const CHECKS = [
@@ -147,10 +147,20 @@ export type AnalysisReview = { runs: number; borderline: BorderlineCheck[] }
 
 export type KickingFoot = 'right' | 'left'
 
+/** Approach: 3 steps (first step, touch step, plant) or 2 steps (touch step, plant: no first step). */
+export type ApproachSteps = 2 | 3
+export const cleanApproachSteps = (v: unknown): ApproachSteps | null => v === 2 || v === 3 ? v : null
+/** Note on the First Step check of a 2-step kick: not graded, not counted, no filming tip. */
+export const TWO_STEP_NOTE = 'Not graded for a 2-step approach'
+/** Notes for checks that don't apply to a kick at all (skipped in scores, tips and progress). */
+export const NOT_APPLICABLE_NOTES = ['Not graded for punts', TWO_STEP_NOTE]
+
 export type CheckInputs = {
   kickingFoot: KickingFoot | null
   legLengthIn: number | null
   teeHeightIn: number | null
+  /** 2-step or 3-step approach (null/undefined: not given, treated as 3). */
+  approachSteps?: ApproachSteps | null
   /** Javelin measured by pose estimation on the side-view contact frame (undefined: no side contact frame). */
   javelin?: JavelinMeasure
   /** Plant Foot Skip Distance measured by pose between the side Contact and Plant Skip frames (undefined: not measurable, e.g. camera moved). */

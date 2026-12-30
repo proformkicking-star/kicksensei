@@ -3,7 +3,7 @@ import { finishAnalysis, recentResult, rememberResult, requestFingerprint, start
 import { createClient, isAuthApiError } from '@supabase/supabase-js'
 import type { AIResult } from '@/lib/ai/claudeJson'
 import { cleanView, textOnlyAnalysis, visionAnalysisWithPhases } from '@/lib/ai/kickAnalysis'
-import type { AnalysisReview, CheckInputs } from '@/lib/checks'
+import { cleanApproachSteps, type AnalysisReview, type CheckInputs } from '@/lib/checks'
 import { PAID_PLANS } from '@/lib/plans'
 import { cleanPoseFrame, measureJavelin, measurePlantSkip, type JavelinMeasure, type SkipMeasure } from '@/lib/pose'
 
@@ -178,7 +178,7 @@ async function toResponse(result: AIResult<any>, videoAnalyzed: boolean, ctx: { 
 export async function POST(req: NextRequest) {
   try {
     // Technique only: the kick type, the marked frames, tee height and pose points.
-    const { kickType, phasedFrames, teeHeightIn, pose } = await req.json()
+    const { kickType, phasedFrames, teeHeightIn, pose, approachSteps } = await req.json()
 
     const apiKey = process.env.ANTHROPIC_API_KEY as string
     if (!apiKey) {
@@ -223,7 +223,7 @@ export async function POST(req: NextRequest) {
 
     // Repeat protection: an identical request gets the earlier result (no new AI call, not
     // counted again); a second request while one is running is refused.
-    const fingerprint = requestFingerprint(userId, { kickType, phasedFrames, teeHeightIn, pose })
+    const fingerprint = requestFingerprint(userId, { kickType, phasedFrames, teeHeightIn, pose, approachSteps })
     const repeat = recentResult(fingerprint)
     if (repeat) {
       console.log(JSON.stringify({ event: 'analyze_repeat_served', userId }))
@@ -234,7 +234,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'already_analyzing' }, { status: 409 })
     }
     const runAnalysis = async (): Promise<NextResponse> => {
-      const inputs: CheckInputs = { ...(await profileInputs(userId)), teeHeightIn: cleanTeeHeight(teeHeightIn) }
+      const inputs: CheckInputs = { ...(await profileInputs(userId)), teeHeightIn: cleanTeeHeight(teeHeightIn), approachSteps: cleanApproachSteps(approachSteps) }
       // Javelin: measured from the pose points the browser found on the side-view Contact frame.
       const hasSideContact = hasPhaseFrames && phasedFrames.some((f: any) => f?.phase === 'Contact' && cleanView(f?.view) === 'side')
       if (hasSideContact) inputs.javelin = javelinFromBody(pose, inputs.kickingFoot)

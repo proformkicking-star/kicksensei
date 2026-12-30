@@ -11,7 +11,7 @@ import AppShell from '@/components/AppShell'
 import GoalpostOVR from '@/components/GoalpostOVR'
 import { getTier, formScoreColor } from '@/lib/kicker'
 import { PAID_PLANS } from '@/lib/plans'
-import { MOMENTS, MOMENT_DESCRIPTIONS, VIEWS, VIEW_LABEL, teeInches, type View } from '@/lib/checks'
+import { MOMENTS, MOMENT_DESCRIPTIONS, VIEWS, VIEW_LABEL, teeInches, type ApproachSteps, type View } from '@/lib/checks'
 import { celebrationFor, type Celebration } from '@/lib/celebration'
 import { latestTopFixKey } from '@/lib/attributeScores'
 import ScoreReveal from '@/components/ScoreReveal'
@@ -45,6 +45,31 @@ const PHASES = MOMENTS
 const PHASE_DESCRIPTIONS: Record<string, string> = MOMENT_DESCRIPTIONS
 const N_PHASES = PHASES.length
 const TEE_KEY = 'ks-tee-height'
+const STEPS_KEY = 'ks-approach-steps'
+const FIRST_STEP_IDX = (MOMENTS as readonly string[]).indexOf('First Step')
+// Vercel refuses request bodies over 4.5 MB. Two clips (up to 14 frames) can pass that at full
+// size, so frames are re-encoded smaller until the request fits this budget (characters of JSON).
+const BODY_BUDGET_CHARS = 3_800_000
+const SHRINK_STEPS: [number, number][] = [[1024, 0.72], [896, 0.68], [768, 0.65], [640, 0.6]]
+
+/** A frame re-encoded as JPEG with its long side at most maxSide px (never upscaled). */
+function shrinkDataUrl(dataUrl: string, maxSide: number, quality: number): Promise<string> {
+  return new Promise(resolve => {
+    const img = new Image()
+    img.onload = () => {
+      const scale = Math.min(1, maxSide / Math.max(img.naturalWidth || 1, img.naturalHeight || 1))
+      const c = document.createElement('canvas')
+      c.width = Math.max(1, Math.round(img.naturalWidth * scale)); c.height = Math.max(1, Math.round(img.naturalHeight * scale))
+      const cx = c.getContext('2d')
+      if (!cx) { resolve(dataUrl); return }
+      cx.drawImage(img, 0, 0, c.width, c.height)
+      const out = c.toDataURL('image/jpeg', quality)
+      resolve(out.length < dataUrl.length ? out : dataUrl)
+    }
+    img.onerror = () => resolve(dataUrl)
+    img.src = dataUrl
+  })
+}
 /** Tee heights offered, in inches (0 = no tee). 3-in. tees aren't used anymore. */
 const TEE_HEIGHTS = [0, 0.5, 1, 2]
 const CONTACT_IDX = PHASES.indexOf('Contact')
@@ -60,6 +85,8 @@ type PhaseCapture = {
   analysis: { whatLooksCorrect: string; whatNeedsWork: string; actionableFix: string; rating: string } | null
   analyzing: boolean
   skipped: boolean
+  /** First Step of a 2-step kicker: not part of the approach, so never marked. */
+  notInApproach?: boolean
   /** Contact only: where the kicker tapped the ball (0..1 of the frame). */
   ball?: FramePoint
   /** Side Contact and side Plant Skip: body points found on the frame (javelin, plant skip, AI Vision overlay). */
@@ -101,6 +128,8 @@ export default function Analyze() {
   const [firstClip, setFirstClip] = useState<StashedClip | null>(null)
   // Tee height in inches (null = not given). Defaults to the last one used.
   const [teeHeight, setTeeHeight] = useState<number | null>(null)
+  // 3-step (first step, touch step, plant) or 2-step (touch step, plant). Defaults to the last one used.
+  const [approachSteps, setApproachSteps] = useState<ApproachSteps>(3)
   // Leg length + kicking foot from the profile (read separately; see the auth effect).
   const [bodyInputs, setBodyInputs] = useState<{ leg: number | null; foot: string | null } | null>(null)
 
@@ -264,6 +293,7 @@ export default function Analyze() {
     })
     // 3-in. tees are no longer offered: a remembered 3 in. (or more) becomes 2 in.
     try { const t = localStorage.getItem(TEE_KEY); if (t !== null && t !== '' && Number.isFinite(Number(t))) setTeeHeight(Math.min(2, Math.max(0, Number(t)))) } catch {}
+    try { const s = localStorage.getItem(STEPS_KEY); if (s === '2' || s === '3') setApproachSteps(Number(s) as ApproachSteps) } catch {}
     return () => { stopCamera() }
   }, [])
 
@@ -445,6 +475,15 @@ export default function Analyze() {
     }
   }
 
+  /** Empty frames for a new clip. A 2-step kicker has no First Step, so it's set aside, never marked. */
+  function freshCaptures(view: View | null): (PhaseCapture | null)[] {
+    const caps: (PhaseCapture | null)[] = Array(N_PHASES).fill(null)
+    if (approachSteps === 2 && kickType !== 'Punt' && FIRST_STEP_IDX >= 0) {
+      caps[FIRST_STEP_IDX] = { phase: PHASES[FIRST_STEP_IDX], view: view ?? 'side', timestampSec: 0, thumbnailDataUrl: '', analysisDataUrl: '', analysis: null, analyzing: false, skipped: true, notInApproach: true }
+    }
+    return caps
+  }
+
   // Frame for AI analysis: keep aspect ratio, max 1024px on the long side, never upscale.
   function captureAnalysisFrame(vid: HTMLVideoElement): string | null {
     const w = vid.videoWidth, h = vid.videoHeight
@@ -573,7 +612,7 @@ export default function Analyze() {
     setFirstClip({ file: videoFile, objectUrl: videoObjectUrl, thumbnail: videoThumbnail, view: clipView, captures: phaseCaptures, trimStart: trimStartRef.current, trimEnd: trimEndRef.current })
     setVideoFile(null); setFileName(''); setVideoObjectUrl(null); setVideoThumbnail(null); setTrimDone(false)
     setVideoDuration(0); setTrimStart(0); setTrimEnd(0)
-    setPhaseCaptures(Array(N_PHASES).fill(null)); setActivePhase(0); setBall(null)
+    setPhaseCaptures(freshCaptures(clipView === 'side' ? 'back' : 'side')); setActivePhase(0); setBall(null)
     setClipView(clipView === 'side' ? 'back' : 'side')
     setStep('form')
   }
@@ -603,7 +642,9 @@ export default function Analyze() {
 
   function redoPhase() {
     if (activePhase <= 0) return
-    const idx = activePhase - 1
+    let idx = activePhase - 1
+    if (phaseCaptures[idx]?.notInApproach) idx--
+    if (idx < 0) return
     setPhaseCaptures(prev => { const n = [...prev]; n[idx] = null; return n })
     setActivePhase(idx)
   }
@@ -627,7 +668,7 @@ export default function Analyze() {
   function handleAnalyzeClick() {
     if (isPro && videoFile) {
       if (!trimDone) { setStep('trim'); return }
-      setPhaseCaptures(Array(N_PHASES).fill(null))
+      setPhaseCaptures(freshCaptures(clipView))
       setActivePhase(0)
       setFrameTimeDisplay(trimStartRef.current)
       setStep('frames')
@@ -668,6 +709,10 @@ export default function Analyze() {
 
     // Only the kick type goes with the frames.
     const body: any = { kickType }
+    if (kickType !== 'Punt') {
+      body.approachSteps = approachSteps
+      try { localStorage.setItem(STEPS_KEY, String(approachSteps)) } catch {}
+    }
     if (kickType !== 'Punt' && teeHeight !== null) {
       body.teeHeightIn = teeHeight
       try { localStorage.setItem(TEE_KEY, String(teeHeight)) } catch {}
@@ -707,6 +752,19 @@ export default function Analyze() {
       }
     }
 
+    // Two clips can be too big to send (Vercel's 4.5 MB limit): re-encode the frames smaller,
+    // from the originals each time, until the request fits. Body points were already found on
+    // the full-size frames, so the javelin and plant skip measurements are unaffected.
+    if (Array.isArray(body.phasedFrames) && body.phasedFrames.length) {
+      const originals: string[] = body.phasedFrames.map((f: any) => f.frameDataUrl)
+      for (const [side, quality] of SHRINK_STEPS) {
+        if (JSON.stringify(body).length <= BODY_BUDGET_CHARS) break
+        const smaller = await Promise.all(originals.map(u => shrinkDataUrl(u, side, quality)))
+        body.phasedFrames = body.phasedFrames.map((f: any, i: number) => ({ ...f, frameDataUrl: smaller[i] }))
+      }
+      console.log('[analyze] request size', JSON.stringify(body).length, 'chars,', body.phasedFrames.length, 'frames')
+    }
+
     const headers: Record<string, string> = { 'Content-Type': 'application/json' }
     const { data: { session } } = await sb.auth.getSession()
     if (session?.access_token) headers['Authorization'] = `Bearer ${session.access_token}`
@@ -732,9 +790,16 @@ export default function Analyze() {
         setStep(phaseCaptures.some(c => c !== null) ? 'review' : 'form')
         return
       }
+      if (res.status === 413) {
+        clearInterval(interval)
+        setAnalyzeError('These clips were too large to send. Trim each clip a little shorter and try again.')
+        setStep(phaseCaptures.some(c => c !== null) ? 'review' : 'form')
+        return
+      }
       const u = Number(res.headers.get('X-Analyses-Used'))
       if (res.headers.has('X-Analyses-Used') && Number.isFinite(u)) usedAfter = u
-      data = await res.json()
+      // A reply that isn't JSON (e.g. a timeout page) is shown as a clear error, not a crash.
+      data = await res.json().catch(() => ({ error: res.status === 504 ? 'The analysis took too long. Please try again.' : 'Analysis failed. Please try again.' }))
     } catch (err: any) {
       clearTimeout(timeoutId)
       clearInterval(interval)
@@ -1162,6 +1227,26 @@ export default function Analyze() {
             </div>
           )}
 
+          {/* Approach: 3-step or 2-step (a 2-step kicker has no First Step to mark or grade) */}
+          {kickType !== 'Punt' && (
+            <div style={{ padding: '16px 20px 4px' }}>
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5 }}>Approach</div>
+              <div style={{ fontSize: 12, color: 'var(--text-tertiary)', margin: '4px 0 10px', lineHeight: 1.5 }}>How many steps you take to the ball, counting the plant step.</div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 8 }}>
+                {([3, 2] as ApproachSteps[]).map(n => {
+                  const on = approachSteps === n
+                  return (
+                    <button key={n} type="button" aria-pressed={on} onClick={() => setApproachSteps(n)}
+                      style={{ padding: '12px 6px', borderRadius: 12, border: `2px solid ${on ? '#1BA5A8' : 'var(--border)'}`, background: on ? 'rgba(27,165,168,0.1)' : 'var(--surface-1)', color: on ? '#1BA5A8' : 'var(--text-secondary)', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'var(--font-body)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
+                      <span>{n}-step</span>
+                      <span style={{ fontSize: 11, fontWeight: 500, color: on ? '#1BA5A8' : 'var(--text-tertiary)' }}>{n === 3 ? 'First step, touch step, plant' : 'Touch step, plant'}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+
           {/* Leg length + kicking foot live in the profile */}
           {isPro && bodyInputs && (bodyInputs.leg === null || bodyInputs.foot === null) && (
             <div style={{ margin: '14px 20px 0', fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
@@ -1269,7 +1354,7 @@ export default function Analyze() {
                 className="btn-primary"
                 onClick={() => {
                   setTrimDone(true)
-                  setPhaseCaptures(Array(N_PHASES).fill(null))
+                  setPhaseCaptures(freshCaptures(clipView))
                   setActivePhase(0)
                   setFrameTimeDisplay(trimStartRef.current)
                   setStep('frames')
@@ -1320,7 +1405,7 @@ export default function Analyze() {
           <div style={{ flex: 1, padding: '20px', display: 'flex', flexDirection: 'column', gap: 16, overflowY: 'auto' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
               <div>
-                <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5, marginBottom: 3 }}>Step {activePhase + 1} of {N_PHASES}</div>
+                <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5, marginBottom: 3 }}>{(() => { const order = PHASES.map((_, i) => i).filter(i => !phaseCaptures[i]?.notInApproach); return `Step ${order.indexOf(activePhase) + 1} of ${order.length}` })()}</div>
                 <div style={{ fontFamily: 'var(--font-display)', fontSize: 32, fontWeight: 900, color: 'var(--text)', lineHeight: 1.05 }}>{PHASES[activePhase]}{clipView ? <span style={{ fontSize: 13, color: 'var(--sage)', fontWeight: 600, marginLeft: 8 }}>{VIEW_LABEL[clipView]} clip</span> : null}</div>
               </div>
               {phaseCaptures.some(c => c !== null) && (
@@ -1331,6 +1416,7 @@ export default function Analyze() {
             <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
               {PHASES.map((_, i) => {
                 const cap = phaseCaptures[i]
+                if (cap?.notInApproach) return null
                 const isDone = cap !== null; const isActive = i === activePhase
                 return (
                   <div key={i} style={{ height: 6, width: isActive ? 24 : 6, borderRadius: 3, background: isDone ? (cap.skipped ? 'var(--border)' : 'var(--primary)') : isActive ? 'var(--primary)' : 'var(--surface-2)', border: `1px solid ${isActive ? 'var(--primary)' : isDone ? 'transparent' : 'var(--border)'}`, transition: 'all 0.25s ease' }} />
@@ -1397,6 +1483,12 @@ export default function Analyze() {
                 <div key={i} style={{ aspectRatio: '16/9', background: 'var(--card-bg)', backdropFilter: 'var(--card-blur)', WebkitBackdropFilter: 'var(--card-blur)', border: '1px dashed var(--border)', borderRadius: 'var(--r-md)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3, padding: 8 }}>
                   <div style={{ fontSize: 12, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: 2, fontWeight: 700, textAlign: 'center' }}>{phase}</div>
                   <div style={{ fontSize: 10, color: 'var(--text-tertiary)' }}>not set</div>
+                </div>
+              )
+              if (cap.notInApproach) return (
+                <div key={i} style={{ aspectRatio: '16/9', background: 'var(--surface-1)', border: '1px solid var(--border)', borderRadius: 'var(--r-md)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3, padding: 8, opacity: 0.7 }}>
+                  <div style={{ fontSize: 13, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: 2, fontWeight: 700, textAlign: 'center' }}>{phase}</div>
+                  <div style={{ fontSize: 10, color: 'var(--text-tertiary)' }}>not in a 2-step approach</div>
                 </div>
               )
               if (cap.skipped) return (
