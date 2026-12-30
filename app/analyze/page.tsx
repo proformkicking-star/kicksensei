@@ -105,10 +105,15 @@ type SaveJob = {
   row: Record<string, unknown>
   analysis: any
   mainVideo: File | null
+  /** With two clips: the other clip (Back when the main one is Side). */
+  secondVideo: File | null
+  mainView: View | null
+  secondView: View | null
   captures: PhaseCapture[]
   frames: PhaseCapture[]
   twoViews: boolean
   videoUrl?: string | null
+  videoUrl2?: string | null
   thumbnailUrl?: string | null
   inserted?: boolean
 }
@@ -446,10 +451,11 @@ export default function Analyze() {
     setRecording(false)
   }
 
-  async function uploadVideo(file: File, kickId: string): Promise<string | null> {
+  /** suffix '-2' saves a kick's second clip next to the first: {userId}/{kickId}-2.mp4 */
+  async function uploadVideo(file: File, kickId: string, suffix = ''): Promise<string | null> {
     try {
       const ext = file.name.split('.').pop() || 'mp4'
-      const path = `${userId}/${kickId}.${ext}`
+      const path = `${userId}/${kickId}${suffix}.${ext}`
       const { error } = await sb.storage.from('kick-videos').upload(path, file, { upsert: true })
       if (error) {
         console.error('[uploadVideo] Storage upload failed:', { kickId, path, error })
@@ -827,6 +833,15 @@ export default function Analyze() {
     setResult(data); setSlideshowIndex(0); setStep('result')
 
     if (userId) {
+      // With two clips, the Side clip is the kick's main video (recruiting uses it) and the Back clip is the second.
+      const current = videoFile && clipView ? { file: videoFile, view: clipView } : null
+      const stashed = firstClip ? { file: firstClip.file, view: firstClip.view } : null
+      const [main, second] = stashed && current
+        ? (current.view === 'side' && stashed.view !== 'side' ? [current, stashed] : [stashed, current])
+        : [stashed ?? current, null]
+      const mainVideo = main?.file ?? videoFile
+      // The card thumbnail comes from the main clip's frames.
+      const thumbCaptures = main ? [...allCaptures.filter(c => c.view === main.view), ...allCaptures.filter(c => c.view !== main.view)] : allCaptures
       // The kick id is made once, so Try again saves this same result instead of adding a duplicate.
       const job: SaveJob = {
         kickId: crypto.randomUUID(),
@@ -834,9 +849,11 @@ export default function Analyze() {
           user_id: userId, kick_type: kickType, score: data.score ?? null, analysis: data,
         },
         analysis: data,
-        // With two clips, the first one is saved as the kick's video.
-        mainVideo: firstClip?.file ?? videoFile,
-        captures: allCaptures,
+        mainVideo,
+        secondVideo: second?.file ?? null,
+        mainView: main?.view ?? null,
+        secondView: second?.view ?? null,
+        captures: thumbCaptures,
         frames: capturesWithTips.filter(c => c.analysis !== null),
         twoViews,
       }
@@ -854,10 +871,13 @@ export default function Analyze() {
         // Upload video and thumbnail under the kick id first, so the kick is saved in one INSERT
         // (no separate UPDATE that RLS may block).
         if (!job.videoUrl && job.mainVideo) job.videoUrl = await uploadVideo(job.mainVideo, job.kickId)
+        if (!job.videoUrl2 && job.secondVideo) job.videoUrl2 = await uploadVideo(job.secondVideo, job.kickId, '-2')
         if (!job.thumbnailUrl && job.mainVideo) job.thumbnailUrl = await uploadThumbnail(job.captures, job.kickId)
         const { data: inserted, error: insertError } = await insertKick(sb, {
           id: job.kickId, ...job.row,
           ...(job.videoUrl ? { video_url: job.videoUrl } : {}),
+          // Second clip: only for two-clip kicks whose main video saved too (columns from 2026-12-30_kick_second_video.sql).
+          ...(job.videoUrl && job.videoUrl2 ? { video_url_2: job.videoUrl2, video_view: job.mainView, video_2_view: job.secondView } : {}),
           ...(job.thumbnailUrl ? { thumbnail_url: job.thumbnailUrl } : {}),
         }, job.analysis)
         // 23505: a retry after an INSERT that worked but whose reply was lost. The kick is already saved.

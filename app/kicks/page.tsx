@@ -10,6 +10,7 @@ import KickCard from '@/components/KickCard'
 import FavoriteStar from '@/components/FavoriteStar'
 import RecruitingButton from '@/components/RecruitingButton'
 import { kickVideoProps } from '@/lib/videoPreview'
+import { VIEW_LABEL, type View } from '@/lib/checks'
 import { toggleRecruiting } from '@/lib/recruiting'
 import { toggleFavoriteIn, showToast } from '@/lib/favorites'
 import { backfillKickThumbnails } from '@/lib/thumbnail'
@@ -74,6 +75,8 @@ function Kicks() {
   // Detail modal
   const [selectedKick, setSelectedKick] = useState<any | null>(null)
   const [detailSlideIdx, setDetailSlideIdx] = useState(0)
+  /** Two-clip kicks: which video the detail view shows. */
+  const [detailVideo, setDetailVideo] = useState<'main' | 'second'>('main')
   const [detailRevealedCount, setDetailRevealedCount] = useState(0)
   const detailTouchStart = useRef(0)
   const [deleting, setDeleting] = useState<string | null>(null)
@@ -131,7 +134,7 @@ function Kicks() {
   // Stagger technique cards when detail opens
   useEffect(() => {
     if (!selectedKick) return
-    setDetailRevealedCount(0); setDetailSlideIdx(0)
+    setDetailRevealedCount(0); setDetailSlideIdx(0); setDetailVideo('main')
     let count = 0
     const t = setInterval(() => { count++; setDetailRevealedCount(count); if (count >= 10) clearInterval(t) }, 120)
     return () => clearInterval(t)
@@ -326,9 +329,28 @@ function Kicks() {
             </div>
 
             {/* Video — shown first so it's immediately visible */}
+            {selectedKick.video_url && selectedKick.video_url_2 && (
+              <div style={{ display: 'flex', justifyContent: 'center', padding: '10px 16px' }}>
+                <div style={{ display: 'flex', gap: 4, padding: 3, borderRadius: 999, background: 'var(--surface-2)', border: '1px solid var(--border-strong)' }}>
+                  {(['main', 'second'] as const).map(which => {
+                    const view = which === 'main' ? selectedKick.video_view : selectedKick.video_2_view
+                    const label = VIEW_LABEL[view as View] ?? (which === 'main' ? 'Side' : 'Back')
+                    const on = detailVideo === which
+                    return (
+                      <button key={which} onClick={() => setDetailVideo(which)} aria-pressed={on}
+                        style={{ padding: '5px 16px', borderRadius: 999, border: 'none', cursor: 'pointer', fontSize: 13, fontWeight: 700, fontFamily: 'var(--font-body)', background: on ? 'var(--gold)' : 'transparent', color: on ? '#000' : 'var(--text-secondary)' }}>
+                        {label}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
             {selectedKick.video_url && (
               <div style={{ background: '#000' }}>
-                <video key={selectedKick.id} {...kickVideoProps(selectedKick.video_url, kicks.find(k => k.id === selectedKick.id)?.thumbnail_url ?? selectedKick.thumbnail_url)} style={{ width: '100%', maxHeight: '56vw', display: 'block', background: '#000' }} />
+                {detailVideo === 'second' && selectedKick.video_url_2
+                  ? <video key={selectedKick.id + '-2'} {...kickVideoProps(selectedKick.video_url_2)} style={{ width: '100%', maxHeight: '56vw', display: 'block', background: '#000' }} />
+                  : <video key={selectedKick.id} {...kickVideoProps(selectedKick.video_url, kicks.find(k => k.id === selectedKick.id)?.thumbnail_url ?? selectedKick.thumbnail_url)} style={{ width: '100%', maxHeight: '56vw', display: 'block', background: '#000' }} />}
               </div>
             )}
 
