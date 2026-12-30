@@ -617,7 +617,7 @@ export default function Profile() {
           onShare={b => { const c = badgeColors(b); setShare({ type: 'badge', label: b.label, description: b.description, category: b.category, color: c.text, glow: c.glow }) }} />
 
         {/* Invite a teammate (referral program) */}
-        <SectionHeading style={{ padding: '8px 20px 0', marginBottom: 12 }}>Invite a teammate</SectionHeading>
+        <div id="invite" style={{ scrollMarginTop: 80 }}><SectionHeading style={{ padding: '8px 20px 0', marginBottom: 12 }}>Invite a teammate</SectionHeading></div>
         <div style={{ padding: '0 20px 24px' }}><InviteCard sb={sb} /></div>
 
         {/* Customize, recruiting, plan and settings */}

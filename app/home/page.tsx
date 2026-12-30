@@ -3,6 +3,7 @@ import Glyph from '@/components/ui/Glyph'
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
+import InviteNudge from '@/components/InviteNudge'
 import { applyScheme } from '@/lib/colorScheme'
 import { kickerStats, getTier, scoredKicks } from '@/lib/kicker'
 import { getKickerAttributes, latestTopFixKey, loadKnowledgeAnswers } from '@/lib/attributeScores'
@@ -256,6 +257,9 @@ export default function Home() {
               onAnswersChange={fn => setKnowledgeAnswers(prev => fn(prev ?? []))} />
             </div>
           </div>
+
+          {/* Invite a teammate: slim nudge (hidden when both rewards are earned, dismissed, or not loaded) */}
+          <InviteNudge sb={sb} />
 
           {/* Recent Activity */}
           {recentKicks.length > 0 ? (

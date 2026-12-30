@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react'
 import { Card } from '@/components/ui'
 import { SESSION_PAID_REFERRALS, sessionEmail } from '@/lib/referrals'
+import { inviteLink, shareInvite } from '@/lib/invite'
 
 type State = {
   code: string
@@ -31,19 +32,16 @@ export default function InviteCard({ sb }: { sb: any }) {
     } catch { setFailed(true) }
   }
   useEffect(() => { load() }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (st && window.location.hash === '#invite') document.getElementById('invite')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [st])
 
   if (failed) return null // program not switched on yet (or offline): no card
   if (!st) return <Card style={{ padding: 16, fontSize: 14, color: 'var(--text-tertiary)' }}>Loading your invite…</Card>
 
-  const link = `${window.location.origin}/join/${st.code}`
+  const link = inviteLink(st.code)
   const flash = (m: string) => { setMsg(m); setTimeout(() => setMsg(''), 2200) }
-  const share = async () => {
-    const text = `Join me on ProForm AI Lab and get AI feedback on your kicking form. My invite code: ${st.code}`
-    try {
-      if (navigator.share) { await navigator.share({ title: 'ProForm AI Lab', text, url: link }); return }
-    } catch (e: any) { if (e?.name === 'AbortError') return }
-    try { await navigator.clipboard.writeText(`${text}\n${link}`); flash('Invite copied!') } catch {}
-  }
+  const share = async () => { if (await shareInvite(st.code) === 'copied') flash('Invite copied!') }
   const copy = async () => { try { await navigator.clipboard.writeText(link); flash('Link copied!') } catch {} }
   const book = async () => {
     setBusy(true)
