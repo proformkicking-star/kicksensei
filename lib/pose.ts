@@ -336,3 +336,48 @@ export function skipOverlay(contact: PoseFrame, skip: PoseFrame, kickingFoot: Ki
     visible: footVis(contact, P) >= POSE_MIN_VISIBILITY && footVis(skip, S) >= POSE_MIN_VISIBILITY,
   }
 }
+
+// ─── AI Vision on every frame (display only) ─────────────────────────────────
+
+/** The kicking leg on a frame where it is raised (Backswing Top, High Leg): the higher ankle, else the kicking foot. */
+export function raisedLegSide(f: PoseFrame, kickingFoot: KickingFoot | null): 'left' | 'right' {
+  const la = px(f, L_ANKLE), ra = px(f, R_ANKLE)
+  if (la.v >= POSE_MIN_VISIBILITY && ra.v >= POSE_MIN_VISIBILITY && Math.abs(la.y - ra.y) > 0.04 * f.height) return la.y < ra.y ? 'left' : 'right'
+  return kickingFoot === 'left' ? 'left' : 'right'
+}
+
+/** MediaPipe ids of one leg: hip, knee, ankle, heel, toe. */
+export const legIds = (side: 'left' | 'right') => (side === 'left' ? LEFT : RIGHT)
+
+/** Body points kept with a saved frame: only the ones AI Vision draws (head, arms, torso, legs, feet). */
+export const SAVED_JOINTS = [0, 7, 8, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32] as const
+
+/** A frame's body points as saved (kick_frame_analyses.pose): about 0.5 KB. */
+export type SavedPose = { w: number; h: number; p: Record<string, [number, number, number]>; ball?: [number, number]; moved?: true }
+
+const r3 = (n: number) => Math.round(n * 1000) / 1000
+
+export function packPose(f: PoseFrame, extra: { ball?: { x: number; y: number } | null; cameraMoved?: boolean } = {}): SavedPose {
+  const p: SavedPose['p'] = {}
+  for (const i of SAVED_JOINTS) {
+    const l = f.landmarks[i]
+    if (l && Number.isFinite(l.x) && Number.isFinite(l.y)) p[i] = [r3(l.x), r3(l.y), Math.round((l.visibility ?? 0) * 100) / 100]
+  }
+  return {
+    w: Math.round(f.width), h: Math.round(f.height), p,
+    ...(extra.ball ? { ball: [r3(extra.ball.x), r3(extra.ball.y)] as [number, number] } : {}),
+    ...(extra.cameraMoved ? { moved: true as const } : {}),
+  }
+}
+
+/** A saved frame's points back as a PoseFrame (points not saved count as unseen). */
+export function unpackPose(v: unknown): { frame: PoseFrame; ball: { x: number; y: number } | null; cameraMoved: boolean } | null {
+  const s = v as SavedPose | null
+  if (!s || typeof s !== 'object' || !(s.w > 0) || !(s.h > 0) || !s.p || typeof s.p !== 'object') return null
+  const landmarks: Landmark[] = Array.from({ length: 33 }, (_, i) => {
+    const q = s.p[i]
+    return Array.isArray(q) ? { x: Number(q[0]), y: Number(q[1]), visibility: Number(q[2]) } : { x: 0, y: 0, visibility: 0 }
+  })
+  const ball = Array.isArray(s.ball) ? { x: Number(s.ball[0]), y: Number(s.ball[1]) } : null
+  return { frame: { landmarks, width: s.w, height: s.h }, ball, cameraMoved: s.moved === true }
+}

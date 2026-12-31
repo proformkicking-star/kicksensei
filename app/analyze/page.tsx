@@ -1,7 +1,7 @@
 'use client'
 import Glyph from '@/components/ui/Glyph'
 import { kickVideoProps } from '@/lib/videoPreview'
-import AIVisionOverlay from '@/components/AIVisionOverlay'
+import AIVisionOverlay, { AIVisionToggle, useAIVisionSetting } from '@/components/AIVisionOverlay'
 import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
@@ -17,6 +17,7 @@ import { latestTopFixKey } from '@/lib/attributeScores'
 import ScoreReveal from '@/components/ScoreReveal'
 import { isBreakdownAnalysis, type BreakdownAnalysis } from '@/lib/breakdown'
 import { insertKick } from '@/lib/kickRow'
+import { packPose } from '@/lib/pose'
 import { detectKickerPose, poseLoadState, preloadPose, subscribePoseLoad, type PoseLoadState, type PoseResult } from '@/lib/poseClient'
 import { cameraMovedBetween, findContactFrame, seekVideo } from '@/lib/videoFrames'
 import { contactPoseProblem, timingIssues, type FramePoint } from '@/lib/momentChecks'
@@ -93,14 +94,20 @@ type PhaseCapture = {
   notInApproach?: boolean
   /** Contact only: where the kicker tapped the ball (0..1 of the frame). */
   ball?: FramePoint
-  /** Side Contact and side Plant Skip: body points found on the frame (javelin, plant skip, AI Vision overlay). */
+  /** Body points found on the frame: side Contact and Plant Skip before the analysis (javelin, plant skip),
+   *  every other frame in the background after it (AI Vision overlay). */
   pose?: PoseResult
+  /** Plant Skip only: the camera moved after contact. */
+  cameraMoved?: boolean
 }
 
 /** The first clip, set aside while the kicker adds a clip from the other view. */
 type StashedClip = { file: File; objectUrl: string; thumbnail: string | null; view: View; captures: (PhaseCapture | null)[]; trimStart: number; trimEnd: number }
 
 /** Phase label the API uses for a frame: "Contact", or "Contact (Side)" when both views were filmed. */
+/** Moments when the kicker is at the ball: body points are looked for around the tapped ball first. */
+const NEAR_BALL_PHASES = ['Backswing Top', 'High Leg', 'Plant Skip']
+
 const tipLabel = (c: { phase: string; view: View }, twoViews: boolean) => twoViews ? `${c.phase} (${VIEW_LABEL[c.view]})` : c.phase
 
 type SaveJob = {
@@ -119,6 +126,8 @@ type SaveJob = {
   videoUrl2?: string | null
   thumbnailUrl?: string | null
   inserted?: boolean
+  /** AI Vision body points, found in the background after the result shows. */
+  poses?: Promise<void>
 }
 
 export default function Analyze() {
@@ -175,9 +184,7 @@ export default function Analyze() {
   // Slideshow (result step)
   const [slideshowIndex, setSlideshowIndex] = useState(0)
   // AI Vision overlay on/off (remembered on this device; on by default).
-  const [aiVision, setAiVision] = useState(true)
-  useEffect(() => { try { if (localStorage.getItem('pf-ai-vision') === '0') setAiVision(false) } catch {} }, [])
-  const toggleAiVision = () => setAiVision(v => { try { localStorage.setItem('pf-ai-vision', v ? '0' : '1') } catch {} return !v })
+  const [aiVision, toggleAiVision] = useAIVisionSetting()
   const touchStartX = useRef(0)
 
   // Save / result state
@@ -738,7 +745,7 @@ export default function Analyze() {
       // Plant Skip can't be judged if the camera moved after contact (each clip has its own view).
       if (c.phase === 'Plant Skip') {
         const ref = ['Contact', 'High Leg', 'Backswing Top'].map(p => allCaptures.find(o => o.view === c.view && o.phase === p)).find(Boolean)
-        if (ref && await cameraMovedBetween(ref.analysisDataUrl, c.analysisDataUrl)) f.cameraMoved = true
+        if (ref && await cameraMovedBetween(ref.analysisDataUrl, c.analysisDataUrl)) { f.cameraMoved = true; c.cameraMoved = true }
       }
       return f
     }))
@@ -834,6 +841,8 @@ export default function Analyze() {
     const capturesWithTips = attachPhaseTips(allCaptures, data.phaseAnalyses, twoViews)
     setResultCaptures(capturesWithTips)
     setResult(data); setSlideshowIndex(0); setStep('result')
+    // AI Vision on every frame: body points found in the background, so the result never waits.
+    const poses = findAllPoses(capturesWithTips)
 
     if (userId) {
       // With two clips, the Side clip is the kick's main video (recruiting uses it) and the Back clip is the second.
@@ -857,6 +866,7 @@ export default function Analyze() {
         mainView: main?.view ?? null,
         secondView: second?.view ?? null,
         captures: thumbCaptures,
+        poses,
         frames: capturesWithTips.filter(c => c.analysis !== null),
         twoViews,
       }
@@ -864,6 +874,34 @@ export default function Analyze() {
       setSaveFailed(false)
       runSave(job).then(ok => setSaveFailed(!ok))
     }
+  }
+
+  /** AI Vision: body points for every marked frame that doesn't have them yet, one frame at a time. */
+  async function findAllPoses(caps: PhaseCapture[]): Promise<void> {
+    const t0 = performance.now()
+    let n = 0
+    for (const c of caps) {
+      if (c.pose || !c.analysisDataUrl) continue
+      // The kicker is near the ball from Backswing Top on: look around the ball first (as for Contact).
+      const contact = caps.find(o => o.view === c.view && o.phase === 'Contact')
+      const ball = c.phase === 'Contact' ? c.ball : NEAR_BALL_PHASES.includes(c.phase) ? contact?.ball : undefined
+      c.pose = await detectKickerPose(c.analysisDataUrl, { ball: ball ?? null, timeoutMs: 20000 }).catch(err => ({ error: String(err) }))
+      n++
+      setResultCaptures(cs => (cs.includes(c) ? [...cs] : cs))
+    }
+    if (n) console.log(`[aiVision] body points on ${n} frames in ${Math.round(performance.now() - t0)} ms`)
+  }
+
+  /** Adds AI Vision's body points to the saved frames once the background search is done (pose column: 2026-12-31_frame_pose.sql). */
+  async function saveFramePoses(job: SaveJob, ids: string[]) {
+    await job.poses?.catch(() => {})
+    await Promise.all(job.frames.map((cap, i) => {
+      const found = cap.pose && 'contact' in cap.pose ? cap.pose.contact : null
+      if (!found) return null
+      return sb.from('kick_frame_analyses').update({ pose: packPose(found, { ball: cap.ball, cameraMoved: cap.cameraMoved }) })
+        .eq('id', ids[i]).eq('user_id', userId!)
+        .then(({ error }) => { if (error) console.warn('[saveKick] frame pose not saved:', error.message) })
+    }))
   }
 
   /** Saves an analysed kick. Safe to call again for the same job: finished steps are skipped. */
@@ -891,16 +929,19 @@ export default function Analyze() {
         job.inserted = true
         setSavedKickId(job.kickId)
         if (job.frames.length > 0) {
-          const frameRows = job.frames.map(cap => ({
+          // Thumbnails keep the frame's true shape, so AI Vision's points line up in My Kicks.
+          const frameRows = await Promise.all(job.frames.map(async cap => ({
+            id: crypto.randomUUID(),
             kick_id: job.kickId, user_id: userId,
             phase_name: tipLabel(cap, job.twoViews), timestamp_sec: cap.timestampSec,
-            thumbnail_data_url: cap.thumbnailDataUrl,
+            thumbnail_data_url: cap.analysisDataUrl ? await shrinkDataUrl(cap.analysisDataUrl, 360, 0.6) : cap.thumbnailDataUrl,
             what_looks_correct: cap.analysis?.whatLooksCorrect,
             what_needs_work: cap.analysis?.whatNeedsWork,
             actionable_fix: cap.analysis?.actionableFix,
-          }))
+          })))
           const { error: frameError } = await sb.from('kick_frame_analyses').insert(frameRows)
           if (frameError) console.error('[saveKick] frame_analyses INSERT failed:', JSON.stringify({ error: frameError, kickId: job.kickId }))
+          else void saveFramePoses(job, frameRows.map(f => f.id))
         }
         setSaved(true)
         setTimeout(() => checkBadgesAfterSave(), 2000)
@@ -1844,32 +1885,23 @@ export default function Analyze() {
                 >
                   {(() => {
                     const cap = slideshowFrames[slideshowIndex]
+                    // AI Vision on every frame, once its body points have been looked for (in the background).
+                    const tracked = !!cap?.pose && !!cap.analysisDataUrl
                     const frame = cap?.pose && 'contact' in cap.pose ? cap.pose.contact : null
-                    const kind = cap?.view === 'side' ? (cap.phase === 'Contact' ? 'contact' : cap.phase === 'Plant Skip' ? 'skip' : null) : null
-                    const vision = frame && kind ? { frame, kind } : null
-                    const contactCap = slideshowFrames.find(c => c.phase === 'Contact' && c.view === 'side')
+                    const contactCap = cap ? slideshowFrames.find(c => c.phase === 'Contact' && c.view === cap.view) : undefined
                     const contactFrame = contactCap?.pose && 'contact' in contactCap.pose ? contactCap.pose.contact : null
                     const inputs = (result as any)?.inputs ?? {}
+                    const vision = tracked
                     return (
                       <div style={{ position: 'relative', width: '100%', height: '56vw', maxHeight: 300 }}>
-                        {/* Frames with body points use the full-size frame (true shape), so the points line up. */}
-                        <img key={slideshowIndex} src={vision ? cap.analysisDataUrl || cap.thumbnailDataUrl : cap?.thumbnailDataUrl} alt={cap?.phase} style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }} />
-                        {vision && aiVision && (
-                          <AIVisionOverlay key={`v${slideshowIndex}`} frame={vision.frame} kind={vision.kind as 'contact' | 'skip'} contactFrame={contactFrame}
-                            kickingFoot={inputs.kickingFoot ?? null} javelin={inputs.javelin} plantSkip={inputs.plantSkip} />
+                        {/* The full-size frame (true shape), so the body points line up. */}
+                        <img key={slideshowIndex} src={cap?.analysisDataUrl || cap?.thumbnailDataUrl} alt={cap?.phase} style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }} />
+                        {tracked && aiVision && (
+                          <AIVisionOverlay key={`v${slideshowIndex}`} frame={frame} phase={cap.phase} view={cap.view} contactFrame={contactFrame}
+                            kickingFoot={inputs.kickingFoot ?? null} javelin={inputs.javelin} plantSkip={inputs.plantSkip}
+                            ball={cap.ball ?? null} cameraMoved={cap.cameraMoved} />
                         )}
-                        {vision && (
-                          <button type="button" onClick={toggleAiVision} aria-pressed={aiVision}
-                            style={{ position: 'absolute', left: 10, bottom: 10, display: 'flex', alignItems: 'center', gap: 6, padding: '6px 11px', borderRadius: 999, cursor: 'pointer',
-                              fontSize: 11, fontWeight: 800, letterSpacing: 1, textTransform: 'uppercase', fontFamily: 'var(--font-body)',
-                              color: aiVision ? '#0B1418' : '#fff', background: aiVision ? 'var(--primary)' : 'rgba(0,0,0,0.6)', border: `1px solid ${aiVision ? 'var(--primary)' : 'rgba(255,255,255,0.4)'}` }}>
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                              <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" />
-                              {!aiVision && <line x1="3" y1="3" x2="21" y2="21" />}
-                            </svg>
-                            AI Vision {aiVision ? 'on' : 'off'}
-                          </button>
-                        )}
+                        {vision && <AIVisionToggle on={aiVision} onToggle={toggleAiVision} />}
                       </div>
                     )
                   })()}

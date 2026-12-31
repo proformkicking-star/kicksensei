@@ -12,6 +12,10 @@ import RecruitingButton from '@/components/RecruitingButton'
 import { kickVideoProps } from '@/lib/videoPreview'
 import { VIEW_LABEL, type View } from '@/lib/checks'
 import KickResultCard from '@/components/KickResultCard'
+import AIVisionOverlay, { AIVisionToggle, baseMoment, useAIVisionSetting } from '@/components/AIVisionOverlay'
+import { unpackPose } from '@/lib/pose'
+
+const MOMENT_ORDER = ['Stance', 'First Step', 'Touch Step', 'Backswing Top', 'Contact', 'High Leg', 'Plant Skip']
 import ScoreInfo from '@/components/ScoreInfo'
 import { KID } from '@/lib/scoreExplanations'
 import { toggleRecruiting } from '@/lib/recruiting'
@@ -78,6 +82,7 @@ function Kicks() {
   // Detail modal
   const [selectedKick, setSelectedKick] = useState<any | null>(null)
   const [detailSlideIdx, setDetailSlideIdx] = useState(0)
+  const [aiVision, toggleAiVision] = useAIVisionSetting()
   /** Two-clip kicks: which video the detail view shows. */
   const [detailVideo, setDetailVideo] = useState<'main' | 'second'>('main')
   const [detailRevealedCount, setDetailRevealedCount] = useState(0)
@@ -108,7 +113,7 @@ function Kicks() {
         const ids = kickList.map((k: any) => k.id)
         const [{ data: kickNotes }, { data: frameData }] = await Promise.all([
           sb.from('kick_notes').select('kick_id, note').in('kick_id', ids),
-          sb.from('kick_frame_analyses').select('kick_id, timestamp_sec, phase_name, thumbnail_data_url, what_looks_correct, what_needs_work, actionable_fix').in('kick_id', ids).order('timestamp_sec', { ascending: true }),
+          sb.from('kick_frame_analyses').select('*').in('kick_id', ids).order('timestamp_sec', { ascending: true }),
         ])
         const noteMap: Record<string, string> = {}
         for (const n of kickNotes || []) noteMap[n.kick_id] = n.note
@@ -211,7 +216,10 @@ function Kicks() {
   const visibleKicks = isPro ? tabKicks : tabKicks.slice(0, 5)
   const hiddenCount = isPro ? 0 : Math.max(0, tabKicks.length - 5)
   const toggleFav = (k: any) => toggleFavoriteIn(sb, userId, k, setKicks)
-  const detailFrames = selectedKick ? (frameAnalyses[selectedKick.id] || []).filter((f: any) => f.thumbnail_data_url) : []
+  // Frames in kick order: side clip, then back clip, each from Stance to Plant Skip.
+  const detailFrames = selectedKick ? (frameAnalyses[selectedKick.id] || []).filter((f: any) => f.thumbnail_data_url)
+    .map((f: any, i: number) => ({ f, i, key: (/\(back\)/i.test(f.phase_name ?? '') ? 100 : 0) + MOMENT_ORDER.indexOf(baseMoment(f.phase_name ?? '')) }))
+    .sort((a: any, b: any) => a.key - b.key || a.i - b.i).map((x: any) => x.f) : []
 
   return (
     <div className="app">
@@ -390,7 +398,29 @@ function Kicks() {
                     }
                   }}
                 >
-                  <img key={detailSlideIdx} src={detailFrames[detailSlideIdx]?.thumbnail_data_url} alt={detailFrames[detailSlideIdx]?.phase_name} style={{ width: '100%', height: '56vw', maxHeight: 300, objectFit: 'contain', display: 'block' }} />
+                  {(() => {
+                    // AI Vision: body points saved with each frame (kick_frame_analyses.pose).
+                    const f = detailFrames[detailSlideIdx]
+                    const kickViews: View[] = selectedKick?.analysis?.views ?? selectedKick?.camera_angles ?? []
+                    const viewOf = (row: any): View => /\(back\)/i.test(row?.phase_name ?? '') ? 'back' : /\(side\)/i.test(row?.phase_name ?? '') ? 'side' : (kickViews[0] ?? 'side')
+                    const view = viewOf(f)
+                    const saved = unpackPose(f?.pose)
+                    const contactRow = detailFrames.find((r: any) => baseMoment(r.phase_name ?? '') === 'Contact' && viewOf(r) === view)
+                    const contact = unpackPose(contactRow?.pose)
+                    const inputs = selectedKick?.analysis?.inputs ?? {}
+                    const tracked = 'pose' in (f ?? {})
+                    return (
+                      <div style={{ position: 'relative', width: '100%', height: '56vw', maxHeight: 300 }}>
+                        <img key={detailSlideIdx} src={f?.thumbnail_data_url} alt={f?.phase_name} style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }} />
+                        {tracked && aiVision && (
+                          <AIVisionOverlay key={`v${detailSlideIdx}`} frame={saved?.frame ?? null} phase={f.phase_name ?? ''} view={view}
+                            contactFrame={contact?.frame ?? null} kickingFoot={inputs.kickingFoot ?? null} javelin={inputs.javelin} plantSkip={inputs.plantSkip}
+                            ball={saved?.ball ?? null} cameraMoved={saved?.cameraMoved} />
+                        )}
+                        {tracked && <AIVisionToggle on={aiVision} onToggle={toggleAiVision} />}
+                      </div>
+                    )
+                  })()}
                   <div style={{ position: 'absolute', top: 10, left: 0, right: 0, display: 'flex', justifyContent: 'center', gap: 5, pointerEvents: 'none' }}>
                     {detailFrames.map((_: any, i: number) => (
                       <div key={i} style={{ width: i === detailSlideIdx ? 20 : 6, height: 6, borderRadius: 3, background: i === detailSlideIdx ? '#fff' : 'rgba(255,255,255,0.38)', transition: 'all 0.2s ease' }} />
