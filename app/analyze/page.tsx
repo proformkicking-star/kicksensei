@@ -24,6 +24,7 @@ import { AttributeChips, AttributeCards, UnlockTips } from '@/components/Attribu
 import { makeThumbnail, pickThumbnailCapture, uploadKickThumbnail } from '@/lib/thumbnail'
 import { setKickFavorite, showToast } from '@/lib/favorites'
 import FavoriteStar from '@/components/FavoriteStar'
+import BestResults, { BestResultsSheet, openBestResults } from '@/components/BestResults'
 
 // Field goal only for launch. Kickoff and punt are switched off, not deleted: their
 // evaluation code is kept. Add 'Kickoff' / 'Punt' back here to offer them again.
@@ -173,6 +174,7 @@ export default function Analyze() {
 
   // Save / result state
   const [saved, setSaved] = useState(false)
+  const [tipsSheet, setTipsSheet] = useState(false)
   const [savedKickId, setSavedKickId] = useState<string | null>(null)
   // The last analysed kick waiting to be saved, so Try again never pays for a new analysis.
   const saveJobRef = useRef<SaveJob | null>(null)
@@ -1086,6 +1088,9 @@ export default function Analyze() {
             </div>
           )}
 
+          {/* Filming guide (above the video upload) */}
+          <BestResults />
+
           {/* Video Zone */}
           {!profile ? (
             <div className="skeleton" style={{ margin: '12px 20px', height: 180, borderRadius: 16 }} />
@@ -1195,6 +1200,7 @@ export default function Analyze() {
               <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginBottom: 10, lineHeight: 1.5 }}>
                 Side: camera level with you, 90° to your approach, on your plant-foot side. Back: camera directly behind you on your approach line. Each check is graded only from the view Coach Mike assigns it.
               </div>
+              <button type="button" onClick={openBestResults} style={{ background: 'none', border: 'none', padding: 0, margin: '-4px 0 10px', fontSize: 13, fontWeight: 700, color: 'var(--gold)', textDecoration: 'underline', cursor: 'pointer', fontFamily: 'var(--font-body)' }}>📹 Filming tips</button>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 8 }}>
                 {VIEWS.map(v => {
                   const on = clipView === v
@@ -1702,7 +1708,7 @@ export default function Analyze() {
 
           {/* Phase 3: Attribute chips */}
           {resultV2 ? (
-            <div style={{ margin: '16px 20px 0', display: 'flex', flexDirection: 'column', gap: 10 }}><AttributeChips analysis={resultV2} revealed={revealedCount} /><UnlockTips analysis={resultV2} /></div>
+            <div style={{ margin: '16px 20px 0', display: 'flex', flexDirection: 'column', gap: 10 }}><AttributeChips analysis={resultV2} revealed={revealedCount} /><UnlockTips analysis={resultV2} onSeeTips={() => setTipsSheet(true)} />{tipsSheet && <BestResultsSheet onClose={() => setTipsSheet(false)} />}</div>
           ) : (
           <div style={{ display: 'flex', gap: 6, margin: '16px 20px 0', overflow: 'hidden' }}>
             {[

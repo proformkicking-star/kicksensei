@@ -102,13 +102,14 @@ export function AttributeCards({ analysis, revealed = 99, action }: {
 }
 
 /** "Film from the side to get feedback on Back Swing and Javelin." */
-export function UnlockTips({ analysis }: { analysis: BreakdownAnalysis }) {
+export function UnlockTips({ analysis, onSeeTips }: { analysis: BreakdownAnalysis; onSeeTips?: () => void }) {
   const tips = analysis.unlockTips ?? []
   if (!tips.length) return null
   return (
     <div style={{ borderRadius: 'var(--r-lg)', border: '1px solid var(--border-strong)', background: 'var(--card-bg)', backdropFilter: 'var(--card-blur)', WebkitBackdropFilter: 'var(--card-blur)', padding: '14px 18px' }}>
       <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5, marginBottom: 6 }}>Unlock more feedback</div>
       {tips.map(t => <p key={t} style={{ fontSize: 15, color: 'var(--text-secondary)', lineHeight: 1.6, margin: '4px 0 0' }}>{t}</p>)}
+      {onSeeTips && <button type="button" onClick={onSeeTips} style={{ background: 'none', border: 'none', padding: 0, marginTop: 8, fontSize: 14, fontWeight: 700, color: 'var(--gold)', textDecoration: 'underline', cursor: 'pointer', fontFamily: 'var(--font-body)' }}>📹 See filming tips</button>}
     </div>
   )
 }
