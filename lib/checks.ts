@@ -18,8 +18,8 @@ export type Moment = (typeof MOMENTS)[number]
 
 export const MOMENT_DESCRIPTIONS: Record<Moment, string> = {
   'Stance': 'Standing still at your start position, before the first step.',
-  'First Step': 'The frame where your kicking foot\'s toes are just leaving the ground behind your first step (3-step approach only).',
-  'Touch Step': 'The frame where your kicking foot\'s toes are just leaving the ground off your touch step.',
+  'First Step': 'Your first step toward the ball (3-step kickers only). Mark the frame where your kicking foot\'s toes are just leaving the ground behind you as you take that first step.',
+  'Touch Step': 'The touch step is the step your kicking foot takes right before your plant foot goes down next to the ball (for 2-step kickers, it\'s your first step). Mark the frame where your kicking foot\'s toes are just leaving the ground off that step, as you go into your plant.',
   'Backswing Top': 'Kicking leg at the top of its backswing, plant foot still on its way down.',
   'Contact': 'Foot meets ball. Plant foot fully down.',
   'High Leg': 'Kicking leg at its highest point after contact.',
