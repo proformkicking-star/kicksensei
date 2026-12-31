@@ -1,5 +1,5 @@
 // Renaming the cache makes phones drop the cache saved under the old app name (see 'activate').
-const CACHE_NAME = 'proform-ai-lab-v2'; // v2: new PFAI app icon
+const CACHE_NAME = 'proform-ai-lab-v3'; // v3: black home-screen icons back
 const STATIC_ASSETS = [
   '/',
   '/manifest.json',
