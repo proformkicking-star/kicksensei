@@ -97,6 +97,12 @@ const TEXT_SCHEMA = {
 // Uncertain wording. A check described this way can't be graded.
 const HEDGE = /\b(hard to \w+|difficult to \w+|unclear|uncertain|not (entirely |fully )?(clear|sure|certain)(ly)?|can(not|'t) (be )?((clearly|fully|reliably|properly) )?(see|seen|tell|told|confirm|confirmed|judge|judged|read|determined?)|could(n't| not) (be )?((clearly|fully) )?(see|seen|tell|confirm|confirmed|judge|judged|read)|unable to|clearer (read|view|look|angle|image)|looks? to be|looks like|obscured|out of frame|part(ly|ially) hidden|not (fully )?visible|may|might|possibl[ey]|perhaps|probably|likely|seem(s|ingly)?|appears?|apparently)\b/i
 export const isHedged = (...texts: string[]) => texts.some(t => HEDGE.test(t))
+
+// Skip Direction text that says the foot went straight forward (and doesn't describe a sideways skip).
+const SKIP_STRAIGHT = /\bstraight\s+(forward|ahead|downfield)\b|\b(forward|ahead|downfield)\s+in\s+a\s+straight\s+line\b/i
+const SKIP_SIDEWAYS = /\b(lateral(ly)?|sideways|across|to the (left|right)|off to the side|veers?|drifts?)\b/i
+export const skippedStraight = (seen: string, grade?: unknown) =>
+  SKIP_STRAIGHT.test(seen) && (/^correct$/i.test(String(grade ?? '').trim()) || !SKIP_SIDEWAYS.test(seen))
 const HEDGE_WORDS = '"hard to tell", "unclear", "may", "might", "possibly", "possible", "probably", "likely", "seems", "seemingly", "appears", "looks like", "looks to be" or "needs a clearer view"'
 
 // Mike: never cue "finish to your shoulder". Sentences that do are removed from fixes.
@@ -267,7 +273,7 @@ Feedback is 100% about form. Never mention yards, field goal distance, made/miss
 Rules from the technique reference and the ProForm Method: don't grade approach speed, leg speed or arm position (mention the arms only if they clearly throw the kicker off balance). A forward plant foot at contact is never a mistake. Bending at the waist is a mistake in every phase. Judge each checkpoint as part of one coordinated motion where the frames support it. Describe only what the frames show; if you name a likely cause you cannot see directly (for example interrupted momentum), say it is the likely cause. Never score the outcome (accuracy, made or missed, distance, ball flight).
 Backswing: judge it in context (forward momentum, body movement, timing, coordination, continuing through the ball). Excessive backswing interferes with the body and the forward swing. No numerical limits.
 Follow Through: judge its overall quality, not height alone: the kicking leg continues through the ball, through the inside panel toward about 1 o'clock (right-footed; 11 o'clock left-footed), in the same general direction as the approach, with a tall torso. From behind, a swing that wraps across the body (to the left for a right-footer) is "Needs work". Swing direction is a swing cue, not aiming: never tell the kicker to aim or steer, and never cue redirecting the leg toward the target line. Never cue finishing to a shoulder.
-Plant Foot Skip Direction (back view only): the direction from where the plant foot planted to where it lands. Correct (right-footed): straight downfield, roughly parallel to the target line, staying on its own side (left of the target line). Do not expect it to skip toward 1 o'clock: the swing goes toward 1 o'clock, the skip goes straight ahead. A lateral skip to the left (right-footed) is the common fault. Grade it only when the back Plant Skip frame clearly shows the plant foot has left its spot and landed again; otherwise set skipDirection gradable false.
+Plant Foot Skip Direction (back view only): compare where the plant foot is in the BACK Contact frame with where it lands in the BACK Plant Skip frame. Use Mike's 09_plant_skip_back reference: the line from the original plant spot to the landing spot shows the direction. From behind, a foot that skips straight forward lands in about the same left-right position, only farther downfield, so it barely moves sideways on screen. That is the normal, correct result: grade it Correct. Grade it 'Needs work' only when the foot clearly lands to the side of where it planted (to the left for a right-footed kicker; to the right for a left-footed kicker). Set gradable false only if the plant foot is hidden, out of frame, still on its spot, or the camera moved.
 Plant Foot Skip Distance (side view only): how far the plant foot travels forward from its planted spot to where it lands. It is a natural result of the coordinated kick, never something to force. Do not confuse it with foot height, body travel, sideways movement or leg swing. If the plant foot is still on its spot, still in the air, or the background has shifted because the camera moved, set skipDistance gradable false; never estimate a skip you cannot see.
 Distance and direction are judged separately: a good distance does not mean a good direction, or the other way round. Do not double-penalize several symptoms of one root cause: grade each checkpoint on what it shows, and put the root cause in the Top Fix. A short skip usually traces back to interrupted momentum, the javelin, an excessive backswing, an inefficient forward swing, body-leg coordination or the follow through: name one only when the frames show it.
 
@@ -326,6 +332,15 @@ function buildChecks(list: unknown, frames: FrameInfo[], inputs: CheckInputs, ki
       return finishCheck(key, { grade: g.grade, score: g.score, seen: fb.seen, fix: usable ? fix : fb.fix }, sk.skipIn, inputs, have)
     }
     if (!m) return cantGrade(key, 'Not graded in this analysis')
+    // Skip Direction: "appears to skip straight ahead" still means straight ahead, so it counts as Correct.
+    if (key === 'skipDirection' && m.gradable === true && seen && isHedged(seen, fix) && skippedStraight(seen, m.grade)) {
+      const score = Number.isFinite(Number(m.score)) ? clampScore(m.score) : 85
+      return finishCheck(key, {
+        grade: 'Correct', score,
+        seen: 'From behind, your plant foot skips straight forward after contact, like Mike\'s reference.',
+        fix: isHedged(fix) || !fix ? 'Keep your momentum carrying through the ball so the plant foot skips straight forward.' : fix,
+      }, undefined, inputs, have)
+    }
     if (m.gradable !== true || !seen || !Number.isFinite(Number(m.score)) || isHedged(seen, fix)) {
       return cantGrade(key, key === 'skipDistance' ? SKIP_NOT_SEEN_TIP : key === 'skipDirection' ? SKIP_DIRECTION_NOT_SEEN_TIP : 'Not clear enough in these frames')
     }
@@ -413,8 +428,9 @@ function voteCheck(key: CheckKey, runs: CheckResult[], inputs: CheckInputs, have
   const flag = (reason: BorderlineCheck['reason']): BorderlineCheck =>
     ({ key, name, reason, runs: runs.map(runLabel), ...(measures.length ? { measures } : {}) })
 
-  // Plant skip is graded only if every run saw the skip: one "can't see it" means it wasn't clear.
-  if (graded.length * 2 <= runs.length || (isSkipKey(key) && graded.length < runs.length)) {
+  // Skip Distance is graded only if every run saw the skip: one "can't see it" means it wasn't clear.
+  // Skip Direction uses the same majority rule as the other checkpoints.
+  if (graded.length * 2 <= runs.length || (key === 'skipDistance' && graded.length < runs.length)) {
     const check = runs.find(r => !r.gradable) ?? runs[0]
     return { check, borderline: graded.length ? flag('gradable') : undefined }
   }
@@ -627,6 +643,13 @@ export async function visionAnalysisWithPhases(
     usable.push({ moment, view, cameraMoved })
     if (cameraMoved) continue // the AI never sees a skip frame it can't judge
     contentBlocks.push({ type: 'text', text: `Frame: ${moment} — ${VIEW_LABEL[view].toUpperCase()} view (at ${(Number(pf.timestampSec) || 0).toFixed(2)}s into the ${VIEW_LABEL[view].toLowerCase()} clip)` })
+    // Skip Direction compares this frame with the back Contact frame: say so right next to it.
+    if (moment === 'Plant Skip' && view === 'back') {
+      const backContact = phasedFrames.find(f => f?.phase === 'Contact' && cleanView(f?.view) === 'back' && imageBlockFromDataUrl(f?.frameDataUrl))
+      contentBlocks.push({ type: 'text', text: backContact
+        ? 'For Plant Foot Skip Direction, compare this BACK Plant Skip frame with the "Frame: Contact — BACK view" frame above: where the plant foot was at contact versus where it lands now.'
+        : 'No BACK Contact frame was marked, so judge Plant Foot Skip Direction from this frame alone only if the original plant spot is clear.' })
+    }
     contentBlocks.push(img)
   }
   if (!contentBlocks.length) return null // caller falls back to text-only
