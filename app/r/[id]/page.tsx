@@ -46,9 +46,10 @@ function TechniqueChart({ points }: { points: { at: string; technique: number }[
   const x = (i: number) => points.length === 1 ? W / 2 : PAD + (i / (points.length - 1)) * (W - PAD * 2)
   const y = (v: number) => range ? PAD + (1 - (v - min) / range) * (H - PAD * 2) : H / 2
   return (
-    <svg viewBox={`0 0 ${W} ${H + 14}`} style={{ width: '100%', overflow: 'visible' }} role="img" aria-label="Technique over time">
+    <svg viewBox={`0 0 ${W} ${H + 14}`} style={{ width: '100%', overflow: 'visible' }} role="img" aria-label="Technique score over time">
       <polyline points={points.map((p, i) => `${x(i)},${y(p.technique)}`).join(' ')} fill="none" stroke="var(--primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
       {points.map((p, i) => <circle key={i} cx={x(i)} cy={y(p.technique)} r="3" fill="var(--primary)" />)}
+      <text x={x(points.length - 1)} y={y(vals[vals.length - 1]) - 8} fontSize="12" fontWeight="800" fill="var(--text)" textAnchor="end">{vals[vals.length - 1]}</text>
       <text x={x(0)} y={H + 12} fontSize="9" fill="var(--text-tertiary)" textAnchor="start">{new Date(points[0].at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</text>
       <text x={x(points.length - 1)} y={H + 12} fontSize="9" fill="var(--text-tertiary)" textAnchor="end">{new Date(points[points.length - 1].at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</text>
     </svg>
@@ -252,9 +253,11 @@ export default function PublicRecruitingCard() {
         {improvement && (
           <Section title="Rate of improvement" line={`Technique from the first evaluation (${fmtDate(improvement.first.at)}) to now.`}>
             <div style={{ ...BOX, padding: 16 }}>
-              <ScoreInfo info={COACH.improvement} style={{ fontFamily: 'var(--font-display)', fontSize: 22, fontWeight: 900, marginBottom: 10, color: gain > 0 ? '#4ADE80' : 'var(--text)' }}>
+              <ScoreInfo info={COACH.improvement} style={{ fontSize: 15, fontWeight: 800 }}>Technique score over time</ScoreInfo>
+              <div style={{ fontSize: 12, color: 'var(--text-tertiary)', margin: '2px 0 10px' }}>0–100, higher is better</div>
+              <div style={{ fontFamily: 'var(--font-display)', fontSize: 20, fontWeight: 900, marginBottom: 12, color: gain > 0 ? '#4ADE80' : 'var(--text)' }}>
                 Technique {gain > 0 ? `+${gain}` : gain === 0 ? 'steady' : gain} since {since(improvement.first.at)}
-              </ScoreInfo>
+              </div>
               <TechniqueChart points={improvement.points} />
             </div>
           </Section>

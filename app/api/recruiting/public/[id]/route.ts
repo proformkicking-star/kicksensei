@@ -6,6 +6,7 @@ import { getKickerAttributes, loadKnowledgeAnswers } from '@/lib/attributeScores
 import {
   shows, cleanHudl, cleanXHandle, heightLabel, recruitingVideos, cameraAngle,
   techniqueTimeline, strengthsAndFocus, fixesFixed, resultLabel, resultsSummary,
+  recruitingKicks, improvementReady, showsImprovement,
 } from '@/lib/recruiting'
 
 // The public recruiting page (/r/[id]) for college coaches.
@@ -56,11 +57,14 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
     if (!profile || profile.is_public !== true) return NextResponse.json({ error: 'Profile not found' }, { status: 404, headers: NO_STORE })
     if (!PAID_PLANS.includes(profile.plan)) return NextResponse.json({ error: 'Recruiting profile not available' }, { status: 403, headers: NO_STORE })
 
-    const [{ data: kickRows }, answers] = await Promise.all([
-      admin.from('kicks').select('id, kick_type, score, created_at, analysis, video_url, thumbnail_url, recruiting_order, result, distance').eq('user_id', id).order('created_at', { ascending: true }),
-      loadKnowledgeAnswers(admin, id),
-    ])
-    const kicks = kickRows || []
+    const KICK_COLS = 'id, kick_type, score, created_at, analysis, video_url, thumbnail_url, recruiting_order, result, distance'
+    const loadKicks = (cols: string) => admin.from('kicks').select(cols).eq('user_id', id).order('created_at', { ascending: true })
+    const [first, answers] = await Promise.all([loadKicks(`${KICK_COLS}, exclude_from_recruiting`), loadKnowledgeAnswers(admin, id)])
+    // Before 2026-12-31_exclude_from_recruiting.sql is run the column doesn't exist: read without it.
+    const { data: kickRows } = first.error ? await loadKicks(KICK_COLS) : first
+    const kicks: any[] = kickRows || []
+    // Recruiting numbers use only kicks graded by the current 10-checkpoint system, never excluded ones.
+    const counted = recruitingKicks(kicks)
 
     // Highlight videos: the chosen ones only, each with a link that expires.
     const videos: { url: string; poster: string | null; kickType: string; score: number | null; date: string; angle: string | null; main: boolean; result: string | null }[] = []
@@ -89,20 +93,21 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
     const x = shows(show, 'x') ? cleanXHandle(profile.x_handle) : null
     if (x) basics.x = x
 
-    const ovr = calcOVR(kicks)
-    const attrs = getKickerAttributes(kicks, answers)
-    const timeline = techniqueTimeline(kicks)
-    const { strongest, focus } = strengthsAndFocus(kicks)
-    const fixed = fixesFixed(kicks)
-    const scored: { created_at?: string }[] = scoredKicks(kicks as { score?: number | null; created_at?: string }[])
+    const ovr = calcOVR(counted)
+    const attrs = getKickerAttributes(counted, answers)
+    const timeline = techniqueTimeline(counted)
+    const { strongest, focus } = strengthsAndFocus(counted)
+    const fixed = fixesFixed(counted)
+    const scored: { created_at?: string }[] = scoredKicks(counted as { score?: number | null; created_at?: string }[])
+    const showImprovement = showsImprovement(show) && improvementReady(counted) && timeline.length >= 2
 
     return NextResponse.json({
       name: profile.name || 'Kicker',
       position: 'Kicker',
       basics,
       videos,
-      scores: { ovr, tier: getTier(ovr, scoredKicks(kicks).length > 0), technique: attrs.technique, knowledge: attrs.knowledge, application: attrs.application },
-      improvement: timeline.length >= 2 ? { points: timeline.slice(-12), first: timeline[0], latest: timeline[timeline.length - 1] } : null,
+      scores: { ovr, tier: getTier(ovr, scoredKicks(counted).length > 0), technique: attrs.technique, knowledge: attrs.knowledge, application: attrs.application },
+      improvement: showImprovement ? { points: timeline.slice(-12), first: timeline[0], latest: timeline[timeline.length - 1] } : null,
       strongest,
       focus,
       fixedCount: fixed > 0 ? fixed : null,

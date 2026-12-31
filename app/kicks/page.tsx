@@ -144,6 +144,24 @@ function Kicks() {
   }, [selectedKick?.id])
 
   // Removed from the screen only once the database confirms the row is gone.
+  /** "Exclude from recruiting": left out of every recruiting number and can't be a recruiting video. */
+  async function setExcluded(kick: any, value: boolean) {
+    if (!userId) return
+    const patch: Record<string, unknown> = { exclude_from_recruiting: value, ...(value ? { recruiting_order: null } : {}) }
+    const apply = (p: Record<string, unknown>) => {
+      setKicks(prev => prev.map(k => k.id === kick.id ? { ...k, ...p } : k))
+      setSelectedKick((s: any) => s && s.id === kick.id ? { ...s, ...p } : s)
+    }
+    const before = { exclude_from_recruiting: kick.exclude_from_recruiting ?? false, recruiting_order: kick.recruiting_order ?? null }
+    apply(patch)
+    const { data, error } = await sb.from('kicks').update(patch).eq('id', kick.id).eq('user_id', userId).select('id')
+    if (error || !data?.length) {
+      console.error('[excludeFromRecruiting] save failed:', error)
+      apply(before)
+      showToast("Couldn't save, try again")
+    }
+  }
+
   async function deleteKick(id: string) {
     setConfirmDelete(null)
     setDeleting(id)
@@ -447,6 +465,24 @@ function Kicks() {
                 <div style={{ fontSize: 13, color: 'var(--text-secondary)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 2 }}>{selectedKick.kick_type}</div>
               </div>
             </div>
+
+            {/* Test videos or someone else's kick: left out of the recruiting page. */}
+            {(() => {
+              const k = kicks.find(x => x.id === selectedKick.id) ?? selectedKick
+              const on = k.exclude_from_recruiting === true
+              return (
+                <div style={{ margin: '0 20px 14px', padding: '12px 16px', borderRadius: 'var(--r-lg)', border: '1px solid var(--border-strong)', background: 'var(--card-bg)', backdropFilter: 'var(--card-blur)', WebkitBackdropFilter: 'var(--card-blur)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+                  <div>
+                    <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text)' }}>Exclude from recruiting</div>
+                    <div style={{ fontSize: 12, color: 'var(--text-tertiary)', lineHeight: 1.45, marginTop: 2 }}>For test videos or someone else&apos;s kick. It stays in My Kicks but never shows or counts on your recruiting page.</div>
+                  </div>
+                  <button type="button" role="switch" aria-checked={on} aria-label="Exclude from recruiting" onClick={() => setExcluded(k, !on)}
+                    style={{ width: 44, height: 26, borderRadius: 13, border: 'none', padding: 0, background: on ? 'var(--primary)' : 'var(--surface-3)', position: 'relative', cursor: 'pointer', flexShrink: 0, transition: 'background 0.2s' }}>
+                    <span style={{ position: 'absolute', top: 3, left: on ? 21 : 3, width: 20, height: 20, borderRadius: '50%', background: '#fff', transition: 'left 0.2s' }} />
+                  </button>
+                </div>
+              )
+            })()}
 
             {/* Optional made/missed and distance, for the recruiting profile only (never scored, never sent to the AI). */}
             {selectedKick.kick_type === 'Field goal' && (

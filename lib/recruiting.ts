@@ -2,7 +2,7 @@
 // college coaches on the public link. Worked out from saved data only; no AI calls.
 import { techniqueScore } from './attributeScores'
 import { scoredKicks } from './kicker'
-import { checkName, CHECKS } from './checks'
+import { checkName, CHECKS, SCORING_VERSION } from './checks'
 import { analyzedKicks, pastFixes, reportCard } from './progress'
 import { showToast } from './favorites'
 
@@ -25,7 +25,8 @@ export const RECRUITING_FIELDS = [
   { key: 'x', label: 'X (Twitter)' },
 ] as const
 export type RecruitingField = (typeof RECRUITING_FIELDS)[number]['key']
-export type RecruitingShow = Partial<Record<RecruitingField, boolean>>
+/** 'improvement' = the Rate of improvement chart: shown unless the athlete turns it off. */
+export type RecruitingShow = Partial<Record<RecruitingField | 'improvement', boolean>>
 
 /**
  * The saved recruiting_show setting as an object. Depending on the database it can come back
@@ -37,6 +38,9 @@ export function parseShow(v: unknown): RecruitingShow {
 }
 
 export const shows = (show: unknown, key: RecruitingField): boolean => parseShow(show)[key] === true
+
+/** The Rate of improvement chart is on by default; only an explicit "off" hides it. */
+export const showsImprovement = (show: unknown): boolean => parseShow(show).improvement !== false
 
 /** A Hudl link is only ever an https link to hudl.com. */
 export function cleanHudl(url: unknown): string | null {
@@ -58,12 +62,23 @@ export const heightLabel = (inches: number) => `${Math.floor(inches / 12)}' ${in
 
 // ─── Highlight videos ────────────────────────────────────────────────────────
 
-type Kick = { id: string; user_id?: string; created_at?: string; score?: number | null; kick_type?: string; video_url?: string | null; analysis?: any; recruiting_order?: number | null }
+type Kick = { id: string; user_id?: string; created_at?: string; score?: number | null; kick_type?: string; video_url?: string | null; analysis?: any; recruiting_order?: number | null; exclude_from_recruiting?: boolean | null }
 
-/** The chosen recruiting videos, main one first. */
+/** Marked "Exclude from recruiting" in My Kicks (a test video or someone else's kick). */
+export const isExcluded = (k: { exclude_from_recruiting?: boolean | null }) => k.exclude_from_recruiting === true
+
+/**
+ * Kicks that count in recruiting numbers: graded by the current 10-checkpoint system
+ * (analysis.scoringVersion = SCORING_VERSION) and not excluded. Older kicks stay in My Kicks.
+ */
+export function recruitingKicks<K extends Kick>(kicks: K[]): K[] {
+  return kicks.filter(k => !isExcluded(k) && k.analysis?.scoringVersion === SCORING_VERSION)
+}
+
+/** The chosen recruiting videos, main one first. Excluded kicks are never shown. */
 export function recruitingVideos<K extends Kick>(kicks: K[]): K[] {
   return kicks
-    .filter(k => typeof k.recruiting_order === 'number' && k.recruiting_order >= 1 && k.recruiting_order <= MAX_RECRUITING_VIDEOS && k.video_url)
+    .filter(k => !isExcluded(k) && typeof k.recruiting_order === 'number' && k.recruiting_order >= 1 && k.recruiting_order <= MAX_RECRUITING_VIDEOS && k.video_url)
     .sort((a, b) => (a.recruiting_order as number) - (b.recruiting_order as number))
 }
 
@@ -111,13 +126,23 @@ export function toggleRecruiting(sb: any, userId: string | null, kicks: Kick[], 
     return
   }
   if (!kick.video_url) { showToast('Only kicks with video can go on your Recruiting Profile'); return }
+  if (isExcluded(kick)) { showToast('This kick is excluded from recruiting. Turn that off first.'); return }
   if (chosen.length >= MAX_RECRUITING_VIDEOS) { showToast('You already have 3 recruiting videos. Remove one first.'); return }
   applyRecruitingOrder(sb, userId, kicks, [...chosen, kick.id], setKicks, 'Added to your Recruiting Profile')
 }
 
 // ─── Numbers for coaches ─────────────────────────────────────────────────────
 
-/** Technique after each scored kick (once there are 3), oldest first. */
+/** Rate of improvement shows only with at least 5 counted kicks spread over at least 14 days. */
+export const IMPROVEMENT_MIN_KICKS = 5
+export const IMPROVEMENT_MIN_DAYS = 14
+export function improvementReady(counted: Kick[]): boolean {
+  const days = scoredKicks(counted).map(k => k.created_at ?? '').filter(Boolean).sort()
+  if (days.length < IMPROVEMENT_MIN_KICKS) return false
+  return (new Date(days[days.length - 1]).getTime() - new Date(days[0]).getTime()) / 86400000 >= IMPROVEMENT_MIN_DAYS
+}
+
+/** Technique after each scored kick (once there are 3), oldest first. Pass recruitingKicks(...). */
 export function techniqueTimeline(kicks: Kick[]): { at: string; technique: number }[] {
   const scored = scoredKicks(kicks).sort((a, b) => (a.created_at ?? '').localeCompare(b.created_at ?? ''))
   const out: { at: string; technique: number }[] = []
@@ -165,8 +190,8 @@ export function resultLabel(result: unknown, distance: unknown): string | null {
 }
 
 /** "Field goals logged: 14 made of 17 · Long: 48 yds" from every field goal with a result, or null. */
-export function resultsSummary(kicks: { kick_type?: string | null; result?: unknown; distance?: unknown }[]): string | null {
-  const fgs = kicks.filter(k => (k.kick_type ?? 'Field goal') === 'Field goal' && kickResult(k.result))
+export function resultsSummary(kicks: { kick_type?: string | null; result?: unknown; distance?: unknown; exclude_from_recruiting?: boolean | null }[]): string | null {
+  const fgs = kicks.filter(k => !isExcluded(k) && (k.kick_type ?? 'Field goal') === 'Field goal' && kickResult(k.result))
   if (!fgs.length) return null
   const made = fgs.filter(k => kickResult(k.result) === 'made')
   const long = Math.max(0, ...made.map(k => kickDistance(k.distance) ?? 0))

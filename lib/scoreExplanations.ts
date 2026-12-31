@@ -67,9 +67,9 @@ export const COACH = {
     ],
   },
   improvement: {
-    name: 'Rate of improvement',
+    name: 'Technique score over time',
     sections: [
-      { label: 'What it is', text: "The change in the athlete's Technique score from their first evaluation to now." },
+      { label: 'What it shows', text: "Each point is the athlete's Technique score on that day: the average of their last 10 ProForm form scores, with recent kicks counting most. A rising line means their technique is improving. Only kicks graded by the current 10-checkpoint ProForm system are included." },
     ],
   },
   fixed: {

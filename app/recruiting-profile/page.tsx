@@ -12,7 +12,7 @@ import { showToast } from '@/lib/favorites'
 import FadedVideo, { PREVIEW_OPACITY, FROSTED_BACKING } from '@/components/FadedVideo'
 import {
   MAX_RECRUITING_VIDEOS, recruitingVideos, applyRecruitingOrder, cameraAngle,
-  cleanHudl, cleanXHandle, shows, parseShow, resultLabel, resultsSummary, type RecruitingField, type RecruitingShow,
+  cleanHudl, cleanXHandle, shows, parseShow, resultLabel, resultsSummary, isExcluded, showsImprovement, type RecruitingField, type RecruitingShow,
 } from '@/lib/recruiting'
 
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
@@ -70,7 +70,8 @@ export default function RecruitingProfile() {
       setUserId(uid)
       const [{ data: prof }, { data: ks }] = await Promise.all([
         sb.from('profiles').select('*').eq('id', uid).maybeSingle(),
-        sb.from('kicks').select('id, kick_type, score, created_at, video_url, thumbnail_url, analysis, recruiting_order, result, distance').eq('user_id', uid).order('created_at', { ascending: false }),
+        // '*' so the page works before and after exclude_from_recruiting is added.
+        sb.from('kicks').select('*').eq('user_id', uid).order('created_at', { ascending: false }),
       ])
       if (!prof) { router.push('/onboarding'); return }
       setPlan(prof.plan || 'free')
@@ -92,7 +93,7 @@ export default function RecruitingProfile() {
   const dirty = !!savedForm && JSON.stringify(form) !== JSON.stringify(savedForm)
 
   // A switch saves straight away (only which details are shown; typed values need Save Details).
-  const toggle = (k: RecruitingField) => async (v: boolean) => {
+  const toggle = (k: RecruitingField | 'improvement') => async (v: boolean) => {
     if (!userId) return
     const prev = show
     const next = { ...show, [k]: v }
@@ -191,7 +192,7 @@ export default function RecruitingProfile() {
   const isPublic = profile?.is_public === true
   const chosen = recruitingVideos(kicks)
   const chosenIds = chosen.map(k => k.id)
-  const allCandidates = kicks.filter(k => k.video_url && !chosenIds.includes(k.id))
+  const allCandidates = kicks.filter(k => k.video_url && !isExcluded(k) && !chosenIds.includes(k.id))
   const candidates = pickerFilter === 'results' ? allCandidates.filter(k => resultLabel(k.result, k.distance)) : allCandidates
   const reorder = (ids: string[]) => applyRecruitingOrder(sb, userId, kicks, ids, setKicks)
   const move = (i: number, d: -1 | 1) => { const ids = [...chosenIds]; [ids[i], ids[i + d]] = [ids[i + d], ids[i]]; reorder(ids) }
@@ -369,6 +370,13 @@ export default function RecruitingProfile() {
             </Card>
             <Card style={{ padding: '4px 16px 16px' }}>
               <div style={{ fontSize: 13, color: 'var(--gold)', lineHeight: 1.5, padding: '12px 0' }}>Under 18? Ask a parent before showing your contact info, school or photo.</div>
+              <div style={{ padding: '12px 0', borderTop: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                <div>
+                  <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text)' }}>Show rate of improvement to coaches</div>
+                  <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 2 }}>Your Technique score over time. It appears once you have 5 kicks spread over at least 2 weeks.</div>
+                </div>
+                <Switch on={showsImprovement(show)} onChange={toggle('improvement')} label="Show rate of improvement to coaches" />
+              </div>
               {toggleOnly('Photo', 'photo', profile?.avatar_url ? 'Your profile photo' : 'Add a photo in Profile first')}
               {field('Grad year', 'grad_year', { showKey: 'grad_year', placeholder: '2028', inputMode: 'numeric' })}
               {field('School', 'school', { showKey: 'school', placeholder: 'High school' })}
