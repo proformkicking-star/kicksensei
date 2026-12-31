@@ -36,7 +36,7 @@ const mid = (a: OverlayPt | null, b: OverlayPt | null): OverlayPt | null =>
 /** "Contact (Side)" -> Contact. */
 export const baseMoment = (phase: string) => phase.replace(/\s*\((Side|Back)\)\s*$/i, '').trim()
 
-export default function AIVisionOverlay({ frame, phase, view, contactFrame, kickingFoot, javelin, plantSkip, ball, cameraMoved }: {
+export default function AIVisionOverlay({ frame, phase, view, contactFrame, kickingFoot, javelin, plantSkip, ball, cameraMoved, compact }: {
   /** Body points on this frame; null when no kicker was found. */
   frame: PoseFrame | null
   /** The frame's moment: Stance, First Step, Touch Step, Backswing Top, Contact, High Leg, Plant Skip. */
@@ -51,12 +51,15 @@ export default function AIVisionOverlay({ frame, phase, view, contactFrame, kick
   ball?: FramePoint | null
   /** Plant Skip only: the camera moved after contact, so no skip arrow. */
   cameraMoved?: boolean
+  /** Small picture: lines only, no readouts, labels or notes. */
+  compact?: boolean
 }) {
   const moment = baseMoment(phase)
-  if (!frame) return <Note text={UNCLEAR_NOTE} />
+  if (!frame) return compact ? null : <Note text={UNCLEAR_NOTE} />
 
   const W = frame.width, H = frame.height
-  const u = Math.max(W, H) / 100 // 1% of the long side: sizes scale with the picture
+  // 1% of the long side, so sizes scale with the picture (doubled on small pictures so lines stay visible).
+  const u = (Math.max(W, H) / 100) * (compact ? 2 : 1)
   const pt = (i: number) => overlayPoint(frame, i)
   const pts = new Map<number, OverlayPt>()
   for (const i of OVERLAY_JOINTS) { const p = pt(i); if (p) pts.set(i, p) }
@@ -151,7 +154,7 @@ export default function AIVisionOverlay({ frame, phase, view, contactFrame, kick
     }
   }
   if (!sideContact && !sideSkip && pts.size < 4) lines = null
-  if (lines === null) return <Note text={UNCLEAR_NOTE} />
+  if (lines === null) return compact ? null : <Note text={UNCLEAR_NOTE} />
 
   // Label: kept inside the picture.
   function label(x: number, y: number, text: string, color: string, key: string) {
@@ -220,11 +223,11 @@ export default function AIVisionOverlay({ frame, phase, view, contactFrame, kick
           </>
         )}
 
-        {foot?.footVisible && label(foot.foot.x, foot.foot.y + 6 * u, 'PLANT FOOT', GOLD, 'pf')}
-        {labels}
+        {!compact && foot?.footVisible && label(foot.foot.x, foot.foot.y + 6 * u, 'PLANT FOOT', GOLD, 'pf')}
+        {!compact && labels}
       </svg>
       {/* Measured readouts (javelin, plant skip distance only), in the corner so they never cover the athlete */}
-      {(jav && javelin?.ok) || (sideSkip && skip?.visible && plantSkip?.ok) ? (
+      {!compact && ((jav && javelin?.ok) || (sideSkip && skip?.visible && plantSkip?.ok)) ? (
         <div className="pfv-hud" style={{ position: 'absolute', top: 26, left: 10, display: 'flex', flexDirection: 'column', gap: 5, pointerEvents: 'none' }}>
           {jav && javelin?.ok && (
             <span style={hud(javIn ? TEAL : GOLD)}>
@@ -234,7 +237,7 @@ export default function AIVisionOverlay({ frame, phase, view, contactFrame, kick
           {sideSkip && skip?.visible && plantSkip?.ok && <span style={hud(GOLD)}>PLANT SKIP {Math.round(plantSkip.skipIn)} IN.</span>}
         </div>
       ) : null}
-      {javNote && <Note text={javNote} />}
+      {!compact && javNote && <Note text={javNote} />}
     </>
   )
 }

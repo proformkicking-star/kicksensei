@@ -1,6 +1,7 @@
 'use client'
 import Glyph from '@/components/ui/Glyph'
 import { kickVideoProps } from '@/lib/videoPreview'
+import { CheckpointThumbs, type KickFrame } from '@/components/CheckpointFrames'
 import AIVisionOverlay, { AIVisionToggle, useAIVisionSetting } from '@/components/AIVisionOverlay'
 import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
@@ -128,6 +129,8 @@ type SaveJob = {
   inserted?: boolean
   /** AI Vision body points, found in the background after the result shows. */
   poses?: Promise<void>
+  frameRows?: Record<string, unknown>[]
+  framesSaved?: boolean
 }
 
 export default function Analyze() {
@@ -194,6 +197,8 @@ export default function Analyze() {
   // The last analysed kick waiting to be saved, so Try again never pays for a new analysis.
   const saveJobRef = useRef<SaveJob | null>(null)
   const [saveFailed, setSaveFailed] = useState(false)
+  const [framesFailed, setFramesFailed] = useState(false)
+  const [retryingFrames, setRetryingFrames] = useState(false)
   const [retryingSave, setRetryingSave] = useState(false)
   const [isFavorite, setIsFavorite] = useState(false)
   useEffect(() => { setIsFavorite(false) }, [savedKickId])
@@ -867,7 +872,8 @@ export default function Analyze() {
         secondView: second?.view ?? null,
         captures: thumbCaptures,
         poses,
-        frames: capturesWithTips.filter(c => c.analysis !== null),
+        // Every marked frame is saved, with or without a tip.
+        frames: capturesWithTips,
         twoViews,
       }
       saveJobRef.current = job
@@ -904,6 +910,44 @@ export default function Analyze() {
     }))
   }
 
+  /** Saves the kick's marked frames (tries twice). True when saved, or when there are none. */
+  async function saveFrames(job: SaveJob): Promise<boolean> {
+    if (job.framesSaved || !job.frames.length || !userId) return true
+    // Built once, with fixed ids, so a retry never saves the frames twice.
+    // Thumbnails keep the frame's true shape, so AI Vision's points line up in My Kicks.
+    if (!job.frameRows) job.frameRows = await Promise.all(job.frames.map(async cap => ({
+      id: crypto.randomUUID(),
+      kick_id: job.kickId, user_id: userId,
+      phase_name: tipLabel(cap, job.twoViews), timestamp_sec: cap.timestampSec,
+      thumbnail_data_url: cap.analysisDataUrl ? await shrinkDataUrl(cap.analysisDataUrl, 360, 0.6) : cap.thumbnailDataUrl,
+      what_looks_correct: cap.analysis?.whatLooksCorrect ?? null,
+      what_needs_work: cap.analysis?.whatNeedsWork ?? null,
+      actionable_fix: cap.analysis?.actionableFix ?? null,
+    })))
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      const { error } = await sb.from('kick_frame_analyses').insert(job.frameRows)
+      // 23505: an earlier try worked but its reply was lost.
+      if (!error || error.code === '23505') {
+        job.framesSaved = true
+        void saveFramePoses(job, job.frameRows.map(f => f.id as string))
+        return true
+      }
+      console.error('[saveKick] frame_analyses INSERT failed:', JSON.stringify({ error, kickId: job.kickId, attempt }))
+      if (attempt === 1) await new Promise(res => setTimeout(res, 1500))
+    }
+    return false
+  }
+
+  async function retryFrames() {
+    const job = saveJobRef.current
+    if (!job || retryingFrames) return
+    setRetryingFrames(true)
+    const ok = await saveFrames(job)
+    setRetryingFrames(false)
+    setFramesFailed(!ok)
+    if (ok) showToast('Frames saved')
+  }
+
   /** Saves an analysed kick. Safe to call again for the same job: finished steps are skipped. */
   async function runSave(job: SaveJob): Promise<boolean> {
     if (!userId) return false
@@ -928,21 +972,7 @@ export default function Analyze() {
         }
         job.inserted = true
         setSavedKickId(job.kickId)
-        if (job.frames.length > 0) {
-          // Thumbnails keep the frame's true shape, so AI Vision's points line up in My Kicks.
-          const frameRows = await Promise.all(job.frames.map(async cap => ({
-            id: crypto.randomUUID(),
-            kick_id: job.kickId, user_id: userId,
-            phase_name: tipLabel(cap, job.twoViews), timestamp_sec: cap.timestampSec,
-            thumbnail_data_url: cap.analysisDataUrl ? await shrinkDataUrl(cap.analysisDataUrl, 360, 0.6) : cap.thumbnailDataUrl,
-            what_looks_correct: cap.analysis?.whatLooksCorrect,
-            what_needs_work: cap.analysis?.whatNeedsWork,
-            actionable_fix: cap.analysis?.actionableFix,
-          })))
-          const { error: frameError } = await sb.from('kick_frame_analyses').insert(frameRows)
-          if (frameError) console.error('[saveKick] frame_analyses INSERT failed:', JSON.stringify({ error: frameError, kickId: job.kickId }))
-          else void saveFramePoses(job, frameRows.map(f => f.id))
-        }
+        setFramesFailed(!(await saveFrames(job)))
         setSaved(true)
         setTimeout(() => checkBadgesAfterSave(), 2000)
       }
@@ -1054,7 +1084,7 @@ export default function Analyze() {
     setVideoObjectUrl(null); setVideoThumbnail(null); setTrimDone(false)
     setVideoDuration(0); setTrimStart(0); setTrimEnd(0)
     setSaved(false); setNewBadges([]); setShowGoat(false)
-    saveJobRef.current = null; setSaveFailed(false)
+    saveJobRef.current = null; setSaveFailed(false); setFramesFailed(false)
     setRevealPhase(0)
     setRevealedCount(0); setTechRevealed(0); setCopiedShare(false)
     setSavedKickId(null); setPhaseCaptures(Array(N_PHASES).fill(null)); setActivePhase(0)
@@ -1082,6 +1112,11 @@ export default function Analyze() {
     : [['Approach angle', result?.approach], ['Plant foot', result?.plantFoot], ['Body through ball', result?.hipRotation], ['Follow through', result?.followThrough], ['Contact timing', result?.contactTiming]]
 
   const slideshowFrames = resultCaptures
+  // The marked frames, for the picture beside each checkpoint card.
+  const resultKickFrames: KickFrame[] = resultCaptures.filter(c => !c.skipped && (c.analysisDataUrl || c.thumbnailDataUrl)).map(c => ({
+    src: c.analysisDataUrl || c.thumbnailDataUrl, moment: c.phase, view: c.view,
+    pose: c.pose && 'contact' in c.pose ? c.pose.contact : null, tracked: !!c.pose, ball: c.ball ?? null, cameraMoved: c.cameraMoved,
+  }))
 
   // Camera overlay
   if (cameraMode) {
@@ -1796,7 +1831,9 @@ export default function Analyze() {
           <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5, padding: '20px 20px 12px', opacity: revealPhase >= 4 ? 1 : 0, transition: 'opacity 0.3s ease' }}>Technique Breakdown</div>
           {resultV2 ? (
             <div style={{ padding: '0 20px' }}>
-              <AttributeCards analysis={resultV2} revealed={techRevealed} action={(a, i) => (a.tone === 'bad' || a.tone === 'warn') ? (
+              <AttributeCards analysis={resultV2} revealed={techRevealed}
+                picture={a => <CheckpointThumbs checkKey={a.key} checkName={a.name} frames={resultKickFrames} inputs={(result as any)?.inputs ?? {}} aiVision={aiVision} onToggleVision={toggleAiVision} />}
+                action={(a, i) => (a.tone === 'bad' || a.tone === 'warn') ? (
                 <>
                   <button
                     onClick={() => { if (isPro) { router.push('/coach-chat') } else { setExpandedUpgrade(expandedUpgrade === i ? null : i) } }}
@@ -1988,6 +2025,12 @@ export default function Analyze() {
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
                 Saved to My Kicks
               </div>
+            )}
+            {saved && framesFailed && (
+              <button type="button" onClick={retryFrames} disabled={retryingFrames}
+                style={{ display: 'block', width: '100%', marginBottom: 14, padding: '10px 12px', borderRadius: 'var(--r-md)', cursor: 'pointer', fontFamily: 'var(--font-body)', fontSize: 13, fontWeight: 700, color: '#FBBF24', background: 'rgba(251,191,36,0.08)', border: '1px solid rgba(251,191,36,0.4)' }}>
+                {retryingFrames ? 'Saving frames…' : "Your frames couldn't be saved. Tap to try again."}
+              </button>
             )}
             {/* Optional made/missed and distance, for the recruiting profile only (never scored, never sent to the AI). */}
             {saved && savedKickId && kickType === 'Field goal' && (

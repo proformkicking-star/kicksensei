@@ -56,10 +56,12 @@ function Field({ label, children, color }: { label: string; children: ReactNode;
  * One card per check (or attribute): grade/score, what was seen, fault and fix.
  * `revealed` drives the stagger animation; `action` renders extra UI under a card.
  */
-export function AttributeCards({ analysis, revealed = 99, action }: {
+export function AttributeCards({ analysis, revealed = 99, action, picture }: {
   analysis: BreakdownAnalysis
   revealed?: number
   action?: (item: BreakdownItem, index: number) => ReactNode
+  /** The checkpoint's frame(s), shown beside the card; null for none (no empty box). */
+  picture?: (item: BreakdownItem) => ReactNode
 }) {
   const topKey = analysis.topFixKey
   return (
@@ -70,10 +72,12 @@ export function AttributeCards({ analysis, revealed = 99, action }: {
         const isWork = a.tone === 'warn'
         const borderColor = isFix ? 'rgba(239,68,68,0.3)' : isWork ? 'rgba(251,191,36,0.2)' : 'var(--border)'
         const bgColor = isFix ? 'rgba(239,68,68,0.04)' : isWork ? 'rgba(251,191,36,0.03)' : 'var(--surface-1)'
+        const pic = picture?.(a)
         return (
           <div key={a.key} style={{ borderRadius: 'var(--r-lg)', border: `1px solid ${borderColor}`, borderLeft: (isFix || isWork) ? `3px solid ${isFix ? '#F87171' : '#FBBF24'}` : `1px solid ${borderColor}`, background: bgColor, overflow: 'hidden', transform: shown ? 'translateY(0)' : 'translateY(20px)', opacity: shown ? 1 : 0, transition: 'opacity 0.35s ease, transform 0.4s cubic-bezier(0.34,1.56,0.64,1)' }}>
-            <div style={{ padding: '16px 20px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+            <div style={{ padding: '16px 20px', display: 'flow-root' }}>
+              {pic && <div style={{ float: 'right', marginLeft: 12, marginBottom: 6 }}>{pic}</div>}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: pic ? 'wrap' : undefined }}>
                 <span style={{ fontSize: 16, fontWeight: 700, color: 'var(--text)' }}>
                   <span style={{ color: 'var(--gold)', fontWeight: 600, marginRight: 6 }}>{i + 1}.</span>{a.name}
                   {a.status && !a.legacy && <span style={{ marginLeft: 2 }}><CheckpointInfoButton checkKey={a.key} /></span>}

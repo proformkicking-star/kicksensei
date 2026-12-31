@@ -13,6 +13,7 @@ import { kickVideoProps } from '@/lib/videoPreview'
 import { VIEW_LABEL, type View } from '@/lib/checks'
 import KickResultCard from '@/components/KickResultCard'
 import AngleVideo from '@/components/AngleVideo'
+import { CheckpointThumbs, type KickFrame } from '@/components/CheckpointFrames'
 import AIVisionOverlay, { AIVisionToggle, baseMoment, useAIVisionSetting } from '@/components/AIVisionOverlay'
 import { unpackPose } from '@/lib/pose'
 
@@ -220,6 +221,13 @@ function Kicks() {
   const detailFrames = selectedKick ? (frameAnalyses[selectedKick.id] || []).filter((f: any) => f.thumbnail_data_url)
     .map((f: any, i: number) => ({ f, i, key: (/\(back\)/i.test(f.phase_name ?? '') ? 100 : 0) + MOMENT_ORDER.indexOf(baseMoment(f.phase_name ?? '')) }))
     .sort((a: any, b: any) => a.key - b.key || a.i - b.i).map((x: any) => x.f) : []
+  // The saved frames, for the picture beside each checkpoint card.
+  const detailViews: View[] = selectedKick?.analysis?.views ?? selectedKick?.camera_angles ?? []
+  const detailKickFrames: KickFrame[] = detailFrames.map((row: any) => {
+    const saved = unpackPose(row.pose)
+    const view: View = /\(back\)/i.test(row.phase_name ?? '') ? 'back' : /\(side\)/i.test(row.phase_name ?? '') ? 'side' : (detailViews[0] ?? 'side')
+    return { src: row.thumbnail_data_url, moment: baseMoment(row.phase_name ?? ''), view, pose: saved?.frame ?? null, tracked: 'pose' in row, ball: saved?.ball ?? null, cameraMoved: saved?.cameraMoved }
+  })
 
   return (
     <div className="app">
@@ -532,7 +540,8 @@ function Kicks() {
             {/* Technique breakdown */}
             <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5, padding: '4px 20px 12px' }}>Technique Breakdown</div>
             {isBreakdownAnalysis(selectedKick.analysis) ? (
-              <div style={{ padding: '0 20px' }}><AttributeCards analysis={selectedKick.analysis} revealed={detailRevealedCount} /></div>
+              <div style={{ padding: '0 20px' }}><AttributeCards analysis={selectedKick.analysis} revealed={detailRevealedCount}
+                picture={a => <CheckpointThumbs checkKey={a.key} checkName={a.name} frames={detailKickFrames} inputs={selectedKick.analysis?.inputs ?? {}} aiVision={aiVision} onToggleVision={toggleAiVision} />} /></div>
             ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '0 20px' }}>
               {techAreas(selectedKick).map(([label, area], i) => {
