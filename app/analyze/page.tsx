@@ -1472,7 +1472,8 @@ export default function Analyze() {
               ))}
             </div>
             </>)}
-            <div style={{ marginTop: 'auto', display: 'flex', gap: 8 }}>
+            {/* Right under the frame-step buttons, so it stays on screen when the kicker zooms in. */}
+            <div style={{ marginTop: 2, display: 'flex', gap: 8 }}>
               {activePhase > 0 && (
                 <button onClick={redoPhase} style={{ padding: '12px 14px', background: 'none', border: '1px solid var(--border-strong)', borderRadius: 'var(--r-md)', fontSize: 13, fontWeight: 700, color: 'var(--text-secondary)', cursor: 'pointer', fontFamily: 'var(--font-body)', flexShrink: 0 }}>← Back</button>
               )}
