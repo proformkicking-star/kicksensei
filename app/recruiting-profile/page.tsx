@@ -56,6 +56,8 @@ export default function RecruitingProfile() {
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
   const [showAll, setShowAll] = useState(false)
+  /** Video picker filter: every kick with video, or only ones with a made/missed or distance. */
+  const [pickerFilter, setPickerFilter] = useState<'all' | 'results'>('all')
   /** Which chosen video is in the player (null = the main one). */
   const [playingId, setPlayingId] = useState<string | null>(null)
   /** The form as last saved, to tell when there are unsaved changes. */
@@ -189,7 +191,8 @@ export default function RecruitingProfile() {
   const isPublic = profile?.is_public === true
   const chosen = recruitingVideos(kicks)
   const chosenIds = chosen.map(k => k.id)
-  const candidates = kicks.filter(k => k.video_url && !chosenIds.includes(k.id))
+  const allCandidates = kicks.filter(k => k.video_url && !chosenIds.includes(k.id))
+  const candidates = pickerFilter === 'results' ? allCandidates.filter(k => resultLabel(k.result, k.distance)) : allCandidates
   const reorder = (ids: string[]) => applyRecruitingOrder(sb, userId, kicks, ids, setKicks)
   const move = (i: number, d: -1 | 1) => { const ids = [...chosenIds]; [ids[i], ids[i + d]] = [ids[i + d], ids[i]]; reorder(ids) }
 
@@ -302,9 +305,21 @@ export default function RecruitingProfile() {
               <Card style={{ padding: 16, fontSize: 14, color: 'var(--text-secondary)', marginBottom: 12 }}>No highlight videos yet. Add one below, or tap Recruiting + next to the star when you open a kick.</Card>
             )}
             {chosen.length < MAX_RECRUITING_VIDEOS && (
-              candidates.length ? (
+              allCandidates.length ? (
                 <Card style={{ padding: '4px 16px' }}>
                   <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2, padding: '12px 0 4px' }}>Add a video</div>
+                  <div style={{ display: 'flex', gap: 6, padding: '4px 0 10px' }}>
+                    {([['all', 'All'], ['results', 'With results']] as const).map(([v, label]) => {
+                      const on = pickerFilter === v
+                      return (
+                        <button key={v} type="button" aria-pressed={on} onClick={() => setPickerFilter(v)}
+                          style={{ padding: '5px 12px', borderRadius: 999, fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', border: `1px solid ${on ? 'var(--primary-border)' : 'var(--border-strong)'}`, background: on ? 'var(--primary-subtle)' : 'transparent', color: on ? 'var(--primary-alt)' : 'var(--text-secondary)' }}>
+                          {label}
+                        </button>
+                      )
+                    })}
+                  </div>
+                  {!candidates.length && <div style={{ fontSize: 13, color: 'var(--text-secondary)', padding: '10px 0 14px', borderTop: '1px solid var(--border)' }}>No kicks with results yet. Add made/missed or distance to a kick in My Kicks.</div>}
                   {(showAll ? candidates : candidates.slice(0, 6)).map(k => (
                     <div key={k.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0', borderTop: '1px solid var(--border)' }}>
                       {k.thumbnail_url
@@ -314,6 +329,7 @@ export default function RecruitingProfile() {
                       <div style={{ flex: 1, minWidth: 0, fontSize: 13, color: 'var(--text-secondary)' }}>
                         <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text)' }}>{k.kick_type}</div>
                         {[typeof k.score === 'number' && `Form ${k.score}`, fmtDate(k.created_at)].filter(Boolean).join(' · ')}
+                        {resultLabel(k.result, k.distance) && <div style={{ color: 'var(--text)', marginTop: 2 }}>{resultLabel(k.result, k.distance)}</div>}
                       </div>
                       <button style={SMALL_BTN} onClick={() => reorder([...chosenIds, k.id])}>Add</button>
                     </div>
