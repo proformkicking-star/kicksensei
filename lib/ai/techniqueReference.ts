@@ -70,6 +70,11 @@ Common misses
     •    Torso leaning forward or folding at the waist
     •    Leaning back too early
     •    Leaning sideways (back view)
+Ball check (back view, part of the feedback, not the grade): the back camera sits directly behind the kicker on the approach line, with the ball just outside the kicking leg (right side for a right-footer). If the kicker runs in a straight line to a wide plant foot, like train tracks or a hallway, the ball stays visible right next to the kicking leg (foot, shin or calf) on every step, including coming off the touch step. In the back touch step frame:
+    •    Ball visible right next to the kicking leg: the approach stayed straight. Say so briefly.
+    •    Ball hidden behind the body or legs: the kicker stepped in toward the ball (a step across the approach line).
+    •    A clear gap between the kicking foot and the ball: the kicker drifted out, away from the ball (to the left for a right-footer).
+Mention what the ball shows in the touch step feedback ("seen", and the "fix" when the approach wasn't straight, cueing a straight line to a wide plant foot). It never changes the Tall Body Off Touch Step grade or score, which judge the torso. If the ball isn't in the frame at all (camera placement), say nothing about it.
 
 4. Back Swing: Highest Position
 Moment: the kicking leg is at the top of its backswing. The plant foot is not fully down yet; it's on its way down to the ground.
