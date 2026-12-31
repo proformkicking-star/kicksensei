@@ -25,6 +25,8 @@ import {
   LegendParticles, LegendTag, EliteRotatingRings, EliteAuroraBanner,
 } from '@/components/EliteEffects'
 import AppShell from '@/components/AppShell'
+import ScoreInfo from '@/components/ScoreInfo'
+import { KID } from '@/lib/scoreExplanations'
 import { SectionHeading } from '@/components/ui'
 import { PAID_PLANS } from '@/lib/plans'
 
@@ -546,7 +548,7 @@ export default function Profile() {
               : undefined,
           }
           // Titles are retired: the development level shows under the name (a saved title is kept, not shown).
-          const titleEl = <div className="tier-badge" title="Your development level">{tier}</div>
+          const titleEl = <ScoreInfo info={KID.level} style={{ gap: 6 }}><span className="tier-badge">{tier}</span></ScoreInfo>
 
           const card = (body: React.ReactNode) => (
             <div style={{ padding: '28px 20px 4px' }}>

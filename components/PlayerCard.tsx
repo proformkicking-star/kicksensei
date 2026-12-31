@@ -4,6 +4,8 @@
 // uploads. Banners earned on Profile (Legend Aura, Elite Aurora) are the top frames. Stat bars
 // use the same Kicker Attributes numbers as Home. Animations stop with "Reduce motion".
 import type { ReactNode } from 'react'
+import ScoreInfo, { InfoDot } from './ScoreInfo'
+import { KID } from '@/lib/scoreExplanations'
 import type { KickerAttributes } from '@/lib/attributeScores'
 import CountUp from '@/components/ui/CountUp'
 import { cardAccent } from '@/lib/cardAccent'
@@ -47,7 +49,7 @@ export default function PlayerCard({ frame, level, attrs, accent, children }: {
       style={acc ? ({ '--acc': acc.main, '--acc-light': acc.light } as React.CSSProperties) : undefined}>
       <div className="pf-card-strip">
         <span>{frame === 'captain' && <span className="pf-card-captain" aria-label="Captain">C</span>}ProForm AI Lab</span>
-        <span className="pf-card-level">{level}</span>
+        <ScoreInfo info={KID.level} dot={false}><span className="pf-card-level">{level}</span></ScoreInfo>
       </div>
       {children}
       <div className="pf-card-stats">
@@ -55,13 +57,13 @@ export default function PlayerCard({ frame, level, attrs, accent, children }: {
           const value = attrs ? attrs[key] : null
           const building = attrs !== null && value === null
           return (
-            <div key={key} className="pf-card-stat">
-              <span className="pf-card-stat-label">{label}</span>
+            <ScoreInfo key={key} info={KID[key]} dot={false} className="pf-card-stat" style={{ background: 'none', border: 'none', padding: 0, margin: 0 }}>
+              <span className="pf-card-stat-label" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>{label}<InfoDot size={11} /></span>
               <span className="pf-card-bar" aria-hidden="true">
                 {typeof value === 'number' && <span className="pf-card-bar-fill" style={{ width: `${Math.max(0, Math.min(100, value))}%`, animationDelay: `${0.15 + i * 0.12}s` }} />}
               </span>
               <span className="pf-card-stat-value">{typeof value === 'number' ? <CountUp value={value} delay={150 + i * 120} /> : building ? 'Building' : '–'}</span>
-            </div>
+            </ScoreInfo>
           )
         })}
       </div>

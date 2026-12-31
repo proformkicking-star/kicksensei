@@ -19,6 +19,8 @@ import ProfileHeader from '@/components/ProfileHeader'
 import PlayerCard, { RatingLabel, cardFrame } from '@/components/PlayerCard'
 import { computeEarnedBannerIds, getActiveBanner, loadCaptainFrame } from '@/lib/customization'
 import AppShell from '@/components/AppShell'
+import ScoreInfo, { InfoDot } from '@/components/ScoreInfo'
+import { KID } from '@/lib/scoreExplanations'
 import { StatCard, SectionHeading, Logo, CheckCircleIcon, PulseIcon, BookmarkIcon, ClockIcon, ChevronRightIcon } from '@/components/ui'
 import { savedTopFix } from '@/lib/breakdown'
 
@@ -199,14 +201,14 @@ export default function Home() {
           <div style={{ padding: '28px 20px 12px' }}>
             <PlayerCard frame={cardFrame(tier, getActiveBanner(profile?.featured_banner ?? null, computeEarnedBannerIds({ ovr, captain })))} level={tier} attrs={attrs} accent={profile?.card_accent}>
               <ProfileHeader avatarUrl={profile?.avatar_url} fullName={profile?.name} fallbackName={email.split('@')[0] || 'Kicker'} ovr={ovr} subLine={subLine}
-                label={<div className="tier-badge">{tier}</div>} ringLabel={<RatingLabel />} />
+                label={<ScoreInfo info={KID.level} style={{ gap: 6 }}><span className="tier-badge">{tier}</span></ScoreInfo>} ringLabel={<RatingLabel />} />
             </PlayerCard>
           </div>
 
           {/* Streak bar */}
           {streak > 0 && (
             <div style={{ margin: '4px 20px 0' }}>
-              <div style={{
+              <ScoreInfo info={KID.streak} dot={false} style={{
                 display: 'inline-flex', alignItems: 'center', gap: 8,
                 background: streak >= 7 ? 'rgba(251,191,36,0.1)' : 'rgba(251,191,36,0.06)',
                 border: `1px solid ${streak >= 7 ? 'rgba(251,191,36,0.35)' : 'rgba(251,191,36,0.18)'}`,
@@ -221,7 +223,8 @@ export default function Home() {
                     · On fire
                   </span>
                 )}
-              </div>
+                <InfoDot />
+              </ScoreInfo>
             </div>
           )}
 
@@ -242,9 +245,9 @@ export default function Home() {
 
           {/* Stat cards */}
           <div className="stat-grid" style={{ padding: '20px 20px 0' }}>
-            <StatCard icon={<CheckCircleIcon />} label="Best" value={stats.best ?? '—'} unit="form score" />
-            <StatCard icon={<PulseIcon />} label="Average" value={stats.average ?? '—'} unit="form score" />
-            <StatCard icon={<BookmarkIcon />} label="Analyzed" value={stats.analyzed} unit="kicks" />
+            <StatCard icon={<CheckCircleIcon />} label="Best" value={stats.best ?? '—'} unit="form score" info={KID.best} />
+            <StatCard icon={<PulseIcon />} label="Average" value={stats.average ?? '—'} unit="form score" info={KID.average} />
+            <StatCard icon={<BookmarkIcon />} label="Analyzed" value={stats.analyzed} unit="kicks" info={KID.analyzed} />
           </div>
 
           {/* Kicker attributes, then the Knowledge Check that raises Knowledge */}

@@ -26,6 +26,8 @@ import { setKickFavorite, showToast } from '@/lib/favorites'
 import FavoriteStar from '@/components/FavoriteStar'
 import BestResults, { BestResultsSheet, openBestResults } from '@/components/BestResults'
 import KickResultCard from '@/components/KickResultCard'
+import ScoreInfo from '@/components/ScoreInfo'
+import { KID } from '@/lib/scoreExplanations'
 
 // Field goal only for launch. Kickoff and punt are switched off, not deleted: their
 // evaluation code is kept. Add 'Kickoff' / 'Punt' back here to offer them again.
@@ -1697,7 +1699,7 @@ export default function Analyze() {
                 <div style={{ fontFamily: 'var(--font-display)', fontSize: 32, fontWeight: 900, color: 'var(--text)', lineHeight: 1.05, opacity: resultOvr === null || scoreRevealed ? 1 : 0, transition: 'opacity 0.4s ease' }}>{resultOvr === null ? 'Unscored' : getTier(resultOvr)}</div>
               </div>
             </div>
-            {resultOvr !== null && <div style={{ opacity: scoreRevealed ? 1 : 0, transition: 'opacity 0.4s ease' }}><GoalpostOVR ovr={resultOvr} tier={getTier(resultOvr)} size="lg" /></div>}
+            {resultOvr !== null && <div style={{ opacity: scoreRevealed ? 1 : 0, transition: 'opacity 0.4s ease' }}><ScoreInfo info={KID.formScore} style={{ flexDirection: 'column', gap: 6 }}><GoalpostOVR ovr={resultOvr} tier={getTier(resultOvr)} size="lg" /></ScoreInfo></div>}
           </div>
 
           {/* Phase 2: Score */}

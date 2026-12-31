@@ -12,6 +12,8 @@ import RecruitingButton from '@/components/RecruitingButton'
 import { kickVideoProps } from '@/lib/videoPreview'
 import { VIEW_LABEL, type View } from '@/lib/checks'
 import KickResultCard from '@/components/KickResultCard'
+import ScoreInfo from '@/components/ScoreInfo'
+import { KID } from '@/lib/scoreExplanations'
 import { toggleRecruiting } from '@/lib/recruiting'
 import { toggleFavoriteIn, showToast } from '@/lib/favorites'
 import { backfillKickThumbnails } from '@/lib/thumbnail'
@@ -439,7 +441,7 @@ function Kicks() {
             {/* Score header */}
             <div style={{ padding: '28px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               {typeof (selectedKick.analysis?.ovr ?? selectedKick.score) === 'number'
-                ? <GoalpostOVR ovr={selectedKick.analysis?.ovr ?? selectedKick.score} tier={getTier(selectedKick.analysis?.ovr ?? selectedKick.score)} size="lg" />
+                ? <ScoreInfo info={KID.formScore} style={{ flexDirection: 'column', gap: 6 }}><GoalpostOVR ovr={selectedKick.analysis?.ovr ?? selectedKick.score} tier={getTier(selectedKick.analysis?.ovr ?? selectedKick.score)} size="lg" /></ScoreInfo>
                 : <div style={{ fontSize: 13, color: 'var(--text-tertiary)', maxWidth: 180, lineHeight: 1.5 }}>Unscored: no video. Doesn&apos;t count toward OVR.</div>}
               <div style={{ textAlign: 'right' }}>
                 <div style={{ fontSize: 13, color: 'var(--text-secondary)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 2 }}>{selectedKick.kick_type}</div>

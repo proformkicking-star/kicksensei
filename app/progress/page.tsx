@@ -14,6 +14,8 @@ import { loadKnowledgeAnswers } from '@/lib/attributeScores'
 import type { KnowledgeAnswer } from '@/lib/knowledgeQuestions'
 import { attributeChanges, ovrByDay, reportCard, pastFixes, thenVsNow, nextMilestone, improvingThisMonth, type ContactFrame, type ReportRow, type FixResult, type AttributeKey } from '@/lib/progress'
 import AppShell from '@/components/AppShell'
+import ScoreInfo, { InfoDot } from '@/components/ScoreInfo'
+import { KID } from '@/lib/scoreExplanations'
 import { PAID_PLANS } from '@/lib/plans'
 import InviteNudge from '@/components/InviteNudge'
 import { latestTopFixKey } from '@/lib/attributeScores'
@@ -258,20 +260,22 @@ export default function Progress() {
             {CARDS.map(({ key, label }) => {
               const v = attrs.now[key]
               return (
-                <Card key={key} style={{ padding: '14px 10px', textAlign: 'center' }}>
-                  <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 1.5, marginBottom: 6 }}>{label}</div>
+                <Card key={key} style={{ padding: 0, textAlign: 'center' }}>
+                  <ScoreInfo info={KID[key]} dot={false} style={{ display: 'block', width: '100%', padding: '14px 10px', textAlign: 'center' }}>
+                  <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 1.5, marginBottom: 6, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}>{label}<InfoDot size={11} /></div>
                   <div style={{ fontFamily: 'var(--font-display)', fontSize: 30, fontWeight: 900, color: v === null ? 'var(--text-tertiary)' : 'var(--text)', lineHeight: 1 }}><MaybeCountUp value={v ?? '—'} /></div>
                   <div style={{ marginTop: 6, minHeight: 16 }}>
                     {v === null ? <div style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>Building</div>
                       : isPro ? <ChangeLine change={attrs.change[key]} fresh={attrs.newThisMonth[key]} /> : null}
                   </div>
+                  </ScoreInfo>
                 </Card>
               )
             })}
           </div>
           {isPro && (
             <Card style={{ padding: 16 }}>
-              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5, marginBottom: 2 }}>ProForm Rating over time</div>
+              <ScoreInfo info={KID.ovr} style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2.5, marginBottom: 2 }}>ProForm Rating over time</ScoreInfo>
               <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 12 }}>Your rating at the end of each day you kicked. It comes only from your form scores.</div>
               {ovrDays.length
                 ? <LineChart data={ovrDays.map(d => d.ovr)} color="var(--gold)" labels={ovrDays.map(d => fmtDate(d.date + 'T12:00:00'))} />
@@ -310,6 +314,9 @@ export default function Progress() {
             <Section title="Your Kick Report Card" line="Every ProForm checkpoint in order: how it looked on your latest kick and which way it's heading. Tap one for its history.">
               {hasAnalysis ? (
                 <Card style={{ padding: '4px 16px' }}>
+                  <div style={{ padding: '10px 0' }}>
+                    <ScoreInfo info={KID.reportCard} style={{ gap: 5, fontSize: 13, fontWeight: 700, color: 'var(--text-secondary)' }}>How the Report Card works</ScoreInfo>
+                  </div>
                   <div style={{ marginTop: -1 }}>
                     {rows.map(r => <ReportCardRow key={r.key} row={r} open={openRow === r.key} onToggle={() => setOpenRow(openRow === r.key ? null : r.key)} />)}
                   </div>
@@ -377,7 +384,7 @@ export default function Progress() {
                     <div style={{ height: 6, background: 'var(--surface-3)', borderRadius: 3, overflow: 'hidden', marginTop: 8 }} aria-hidden="true">
                       <div style={{ height: '100%', width: `${Math.round(((currentOvr - milestone.from) / (milestone.target - milestone.from)) * 100)}%`, background: 'var(--grad-progress)', borderRadius: 3 }} />
                     </div>
-                    <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 5 }}>ProForm Rating now: {currentOvr}</div>
+                    <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 5 }}><ScoreInfo info={KID.ovr} style={{ gap: 4 }}>ProForm Rating now: {currentOvr}</ScoreInfo></div>
                   </div>
                 ) : hasScoredKick ? (
                   <div style={{ fontSize: 15, color: 'var(--text)' }}><strong>ProForm Rating {currentOvr}</strong>: the top of the scale. Keep it there.</div>

@@ -2,6 +2,8 @@ import type { CSSProperties, ReactNode } from 'react'
 import { FitText } from './ui'
 import { GoldShimmerName } from './EliteEffects'
 import CountUp from './ui/CountUp'
+import ScoreInfo, { InfoDot } from './ScoreInfo'
+import { KID } from '@/lib/scoreExplanations'
 
 /**
  * The header shared by the home and profile pages: photo, name, label,
@@ -59,14 +61,15 @@ export default function ProfileHeader({
         {label}
         <div className="hero-sub">{subLine}</div>
       </div>
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: 84 }}>
+      <ScoreInfo info={KID.ovr} dot={false} style={{ flexDirection: 'column', alignItems: 'center', width: 84, gap: 4 }}>
         {ring ?? (
           <div className="ovr-ring" style={ringStyle}>
             <span className="ovr-num"><CountUp value={ovr} /></span>
             {ringLabel ?? <span className="ovr-label">OVR</span>}
           </div>
         )}
-      </div>
+        <InfoDot />
+      </ScoreInfo>
     </div>
   )
 }

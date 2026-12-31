@@ -3,6 +3,8 @@
 // or 9 on kicks from before 2026-12-25) or the 10 ProForm attributes (version 2, older kicks).
 // Used by the results screen (app/analyze) and kick history (app/kicks).
 import type { ReactNode } from 'react'
+import ScoreInfo from '@/components/ScoreInfo'
+import { KID, kidCheckpointTile } from '@/lib/scoreExplanations'
 import { breakdownItems, analysisVersion, type BreakdownAnalysis, type BreakdownItem, type Tone } from '@/lib/breakdown'
 import type { CheckStatus } from '@/lib/checks'
 import CheckpointInfoButton from '@/components/CheckpointInfo'
@@ -22,13 +24,21 @@ export function AttributeChips({ analysis, revealed = 99 }: { analysis: Breakdow
   const items = breakdownItems(analysis)
   const cols = analysisVersion(analysis) === 3 && items.length === 9 ? 3 : 5
   return (
+    <div>
+    <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 6 }}>
+      <ScoreInfo info={KID.checkpoints} style={{ gap: 5, fontSize: 12, fontWeight: 700, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: 1.5 }}>Checkpoints</ScoreInfo>
+    </div>
     <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, 1fr)`, gap: 6 }}>
       {items.map((it, i) => (
-        <div key={it.key} title={it.name} style={{ background: 'var(--card-bg)', backdropFilter: 'var(--card-blur)', WebkitBackdropFilter: 'var(--card-blur)', border: '1px solid var(--border-strong)', borderRadius: 12, padding: '12px 2px', textAlign: 'center', opacity: i < revealed ? 1 : 0, transform: i < revealed ? 'none' : 'translateY(8px)', transition: 'opacity 0.3s ease, transform 0.3s ease' }}>
+        <ScoreInfo key={it.key} info={kidCheckpointTile({ name: it.name, score: it.gradable ? it.score : null, seen: it.gradable ? it.seen : null, fix: it.gradable ? it.fix : null })} dot={false}
+          style={{ display: 'block', width: '100%', textAlign: 'center' }}>
+        <div title={it.name} style={{ background: 'var(--card-bg)', backdropFilter: 'var(--card-blur)', WebkitBackdropFilter: 'var(--card-blur)', border: '1px solid var(--border-strong)', borderRadius: 12, padding: '12px 2px', textAlign: 'center', opacity: i < revealed ? 1 : 0, transform: i < revealed ? 'none' : 'translateY(8px)', transition: 'opacity 0.3s ease, transform 0.3s ease' }}>
           <div style={{ fontFamily: 'var(--font-num)', fontSize: 26, fontWeight: 800, color: it.score === null ? 'var(--text-tertiary)' : ac(it.score), lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>{it.score ?? '—'}</div>
           <div style={{ fontSize: 11, color: 'var(--text-secondary)', letterSpacing: 1.2, textTransform: 'uppercase', marginTop: 4 }}>{it.short}</div>
         </div>
+        </ScoreInfo>
       ))}
+    </div>
     </div>
   )
 }

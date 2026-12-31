@@ -2,6 +2,8 @@
 import KickThumb from './KickThumb'
 import FavoriteStar from './FavoriteStar'
 import { formScoreColor } from '@/lib/kicker'
+import ScoreInfo from '@/components/ScoreInfo'
+import { KID } from '@/lib/scoreExplanations'
 import { THUMB_PHASES } from '@/lib/thumbnail'
 
 const fmtDate = (d: string, withYear: boolean) =>
@@ -65,7 +67,9 @@ export default function KickCard({ kick, frames, onClick, onToggleFavorite, sele
         {/* Form score */}
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 5 }}>
           <div style={{ fontFamily: 'var(--font-num)', fontSize: compact ? 26 : 30, fontWeight: 800, color: ovrColor, lineHeight: 1 }}>{ovr ?? '—'}</div>
-          <span style={{ fontSize: compact ? 10 : 11, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: compact ? 1 : 1.5 }}>{ovr === null ? 'Unscored' : 'Form'}</span>
+          {ovr === null
+            ? <span style={{ fontSize: compact ? 10 : 11, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: compact ? 1 : 1.5 }}>Unscored</span>
+            : <ScoreInfo info={KID.formScore} style={{ gap: 4, fontSize: compact ? 10 : 11, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: compact ? 1 : 1.5 }}>Form</ScoreInfo>}
         </div>
         <div style={{ fontSize: compact ? 11 : 12, color: 'rgba(255,255,255,0.7)', marginTop: 4 }}>{fmtDate(kick.created_at, !compact)}</div>
       </div>
