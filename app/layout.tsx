@@ -27,10 +27,10 @@ export const metadata: Metadata = {
     title: 'ProForm AI Lab',
   },
   icons: {
-    apple: '/apple-touch-icon.png',
+    apple: '/apple-touch-icon.png?v=2',
     icon: [
-      { url: '/favicon.png', sizes: '32x32', type: 'image/png' },
-      { url: '/icons/favicon-192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/favicon.png?v=2', sizes: '32x32', type: 'image/png' },
+      { url: '/icons/favicon-192.png?v=2', sizes: '192x192', type: 'image/png' },
     ],
   },
 }
