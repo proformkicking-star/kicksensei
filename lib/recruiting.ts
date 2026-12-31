@@ -146,3 +146,29 @@ export function strengthsAndFocus(kicks: Kick[]): { strongest: string[]; focus: 
 
 /** Top Fixes later graded Good (the same rule as "Fixed ✓" on Progress). */
 export const fixesFixed = (kicks: Kick[]) => pastFixes(kicks).filter(f => f.result === 'fixed').length
+
+// ─── Self-reported kick results (made/missed and distance) ───────────────────────────────────
+// Entered by the athlete, shown only on the recruiting profile. Never sent to the AI and never
+// used in any score, badge or Progress number.
+
+/** Kick result as stored: 'made' or 'missed', anything else = not entered. */
+export const kickResult = (r: unknown): 'made' | 'missed' | null => (r === 'made' || r === 'missed' ? r : null)
+
+/** Distance in yards when it's a sensible number, else null. */
+export const kickDistance = (d: unknown): number | null => (typeof d === 'number' && Number.isFinite(d) && d > 0 ? Math.round(d) : null)
+
+/** "✅ Made · 42 yds", "❌ Missed", "42 yds", or null when nothing was entered. */
+export function resultLabel(result: unknown, distance: unknown): string | null {
+  const r = kickResult(result), d = kickDistance(distance)
+  const parts = [r === 'made' ? '✅ Made' : r === 'missed' ? '❌ Missed' : null, d !== null ? `${d} yds` : null].filter(Boolean)
+  return parts.length ? parts.join(' · ') : null
+}
+
+/** "Field goals logged: 14 made of 17 · Long: 48 yds" from every field goal with a result, or null. */
+export function resultsSummary(kicks: { kick_type?: string | null; result?: unknown; distance?: unknown }[]): string | null {
+  const fgs = kicks.filter(k => (k.kick_type ?? 'Field goal') === 'Field goal' && kickResult(k.result))
+  if (!fgs.length) return null
+  const made = fgs.filter(k => kickResult(k.result) === 'made')
+  const long = Math.max(0, ...made.map(k => kickDistance(k.distance) ?? 0))
+  return `Field goals logged: ${made.length} made of ${fgs.length}${long ? ` · Long: ${long} yds` : ''}`
+}

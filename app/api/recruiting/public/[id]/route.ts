@@ -5,7 +5,7 @@ import { PAID_PLANS } from '@/lib/plans'
 import { getKickerAttributes, loadKnowledgeAnswers } from '@/lib/attributeScores'
 import {
   shows, cleanHudl, cleanXHandle, heightLabel, recruitingVideos, cameraAngle,
-  techniqueTimeline, strengthsAndFocus, fixesFixed,
+  techniqueTimeline, strengthsAndFocus, fixesFixed, resultLabel, resultsSummary,
 } from '@/lib/recruiting'
 
 // The public recruiting page (/r/[id]) for college coaches.
@@ -57,19 +57,19 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
     if (!PAID_PLANS.includes(profile.plan)) return NextResponse.json({ error: 'Recruiting profile not available' }, { status: 403, headers: NO_STORE })
 
     const [{ data: kickRows }, answers] = await Promise.all([
-      admin.from('kicks').select('id, kick_type, score, created_at, analysis, video_url, thumbnail_url, recruiting_order').eq('user_id', id).order('created_at', { ascending: true }),
+      admin.from('kicks').select('id, kick_type, score, created_at, analysis, video_url, thumbnail_url, recruiting_order, result, distance').eq('user_id', id).order('created_at', { ascending: true }),
       loadKnowledgeAnswers(admin, id),
     ])
     const kicks = kickRows || []
 
     // Highlight videos: the chosen ones only, each with a link that expires.
-    const videos: { url: string; poster: string | null; kickType: string; score: number | null; date: string; angle: string | null; main: boolean }[] = []
+    const videos: { url: string; poster: string | null; kickType: string; score: number | null; date: string; angle: string | null; main: boolean; result: string | null }[] = []
     for (const k of recruitingVideos(kicks)) {
       const path = ownVideoPath(k.video_url, id)
       if (!path) continue
       const { data: signed } = await admin.storage.from('kick-videos').createSignedUrl(path, VIDEO_LINK_SECONDS)
       if (!signed?.signedUrl) continue
-      videos.push({ url: signed.signedUrl, poster: await posterUrl(admin, k.thumbnail_url, id), kickType: k.kick_type ?? 'Field goal', score: k.score ?? null, date: k.created_at ?? '', angle: cameraAngle(k.analysis), main: videos.length === 0 })
+      videos.push({ url: signed.signedUrl, poster: await posterUrl(admin, k.thumbnail_url, id), kickType: k.kick_type ?? 'Field goal', score: k.score ?? null, date: k.created_at ?? '', angle: cameraAngle(k.analysis), main: videos.length === 0, result: resultLabel((k as any).result, (k as any).distance) })
     }
 
     // Basics: name and position always; everything else only if the athlete turned it on.
@@ -106,6 +106,8 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
       strongest,
       focus,
       fixedCount: fixed > 0 ? fixed : null,
+      // Self-reported by the athlete; display only (never used in any score above).
+      resultsSummary: resultsSummary(kicks),
       activity: { analyzed: scored.length, since: scored.map(k => k.created_at ?? '').filter(Boolean).sort()[0] ?? null },
     }, { headers: NO_STORE })
   } catch (err: any) {

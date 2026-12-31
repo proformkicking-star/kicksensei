@@ -45,7 +45,7 @@ export default function Privacy() {
         <ul style={s.ul}>
           <li style={s.li}><strong>Account information:</strong> Email address and password (stored encrypted by Supabase), or third-party authentication tokens (e.g., Google OAuth)</li>
           <li style={s.li}><strong>Profile information:</strong> Display name, position (kicker, punter, etc.), school or team, and any other details you choose to add</li>
-          <li style={s.li}><strong>Kick data:</strong> Kick type, technique scores, notes and the videos you upload. New kicks no longer collect distance, hang time or whether the kick was made or missed; kicks you logged earlier may still have those details stored.</li>
+          <li style={s.li}><strong>Kick data:</strong> Kick type, technique scores, notes and the videos you upload. If you choose to add them, whether a kick was made or missed and its distance: these are optional, shown on your recruiting profile, and never used in your scores or coaching feedback. New kicks no longer collect hang time; kicks you logged earlier may still have it stored.</li>
           <li style={s.li}><strong>Videos and images:</strong> Video uploads you submit for AI analysis (Pro plan)</li>
           <li style={s.li}><strong>Referral information:</strong> Your personal invite code and, if you joined through a teammate&rsquo;s invite, who invited you (see section 4e)</li>
           <li style={s.li}><strong>Communications:</strong> Messages you send us via email or in-app support</li>

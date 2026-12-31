@@ -6,6 +6,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Logo, ScoreRing, Badge, HeroBackground } from '@/components/ui'
 import { useParams } from 'next/navigation'
 import FadedVideo from '@/components/FadedVideo'
+import ScoreInfo, { InfoDot } from '@/components/ScoreInfo'
+import { COACH, COACH_ABOUT, coachCheckpointByName } from '@/lib/scoreExplanations'
 
 const GOLD_HEAD: React.CSSProperties = { fontSize: 13, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 3, marginBottom: 4 }
 const LINE: React.CSSProperties = { fontSize: 13, color: 'var(--text-secondary)', margin: '0 0 12px', lineHeight: 1.45 }
@@ -105,7 +107,9 @@ export default function PublicRecruitingCard() {
     )
   }
 
-  const { name, position, basics: b, videos, scores, improvement, strongest, focus, fixedCount, activity } = data
+  const { name, position, basics: b, videos, scores, improvement, strongest, focus, fixedCount, activity, resultsSummary } = data
+  /** A checkpoint name that opens its explanation. */
+  const checkpoint = (n: string) => <ScoreInfo key={n} info={coachCheckpointByName(n)} style={{ gap: 4 }}>{n}</ScoreInfo>
   const clip = videos[clipIdx]
   const subLine = [position, b.gradYear && `Class of ${b.gradYear}`, b.school, b.state].filter(Boolean).join(' · ')
   const facts = [b.height && ['Height', b.height], b.weight && ['Weight', b.weight], b.kickingFoot && ['Kicking foot', b.kickingFoot]].filter(Boolean) as [string, string][]
@@ -136,6 +140,11 @@ export default function PublicRecruitingCard() {
       </div>
 
       <div style={{ padding: '28px 24px 0', animation: 'fadeIn 0.4s ease' }}>
+        {/* About these scores (for coaches) */}
+        <ScoreInfo info={COACH_ABOUT} dot={false} block style={{ ...BOX, padding: '10px 14px', marginBottom: 22, justifyContent: 'space-between', fontSize: 14, fontWeight: 700, color: 'var(--text-secondary)' }}>
+          <span>About these scores</span><InfoDot size={16} />
+        </ScoreInfo>
+
         {/* 1. Basics */}
         <section style={{ marginBottom: 30 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
@@ -177,9 +186,14 @@ export default function PublicRecruitingCard() {
             <FadedVideo key={clip.url} src={clip.url} poster={clip.poster} autoPlay={clipIdx > 0} onError={onVideoError}
               onEnded={() => setClipIdx(i => (i + 1 < videos.length ? i + 1 : i))} label={`Play ${clip.kickType} video`} />
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 13, color: 'var(--text-secondary)', marginTop: 8 }}>
-              <span>{clip.kickType}{typeof clip.score === 'number' ? ` · Form ${clip.score}` : ''}</span>
+              <span>{clip.kickType}{typeof clip.score === 'number' && <> · <ScoreInfo info={COACH.formScore} style={{ gap: 4 }}>Form {clip.score}</ScoreInfo></>}</span>
               <span>{[fmtDate(clip.date), clip.angle].filter(Boolean).join(' · ')}</span>
             </div>
+            {clip.result && (
+              <div style={{ fontSize: 13, color: 'var(--text)', marginTop: 4 }}>
+                <ScoreInfo info={COACH.results} style={{ gap: 4 }}>{clip.result} <span style={{ color: 'var(--text-tertiary)' }}>(self-reported by the athlete)</span></ScoreInfo>
+              </div>
+            )}
             {videos.length > 1 && (
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 10 }}>
                 {videos.map((v: any, i: number) => (
@@ -197,28 +211,39 @@ export default function PublicRecruitingCard() {
           </Section>
         )}
 
+        {/* Self-reported results (never part of any ProForm score) */}
+        {resultsSummary && (
+          <Section title="Kick results" line="Self-reported by the athlete.">
+            <ScoreInfo info={COACH.results} block style={{ ...BOX, padding: '14px 16px', fontSize: 15, justifyContent: 'space-between' }}>
+              <span>{resultsSummary}</span>
+            </ScoreInfo>
+          </Section>
+        )}
+
         {/* 3. ProForm scores */}
         <Section title="ProForm scores" line="0–100, from AI analysis of the athlete's kicking technique.">
           <div style={{ ...BOX, padding: 16, display: 'flex', alignItems: 'center', gap: 16, marginBottom: 8 }}>
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-              <ScoreRing value={scores.ovr} size={84} />
-              <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: 1.2, textTransform: 'uppercase', color: 'var(--text-tertiary)', marginTop: 8 }}>Development level</div>
-              <Badge style={{ marginTop: 3, fontSize: 12 }}>{scores.tier}</Badge>
+              <ScoreInfo info={COACH.ovr} dot={false}><ScoreRing value={scores.ovr} size={84} /></ScoreInfo>
+              <ScoreInfo info={COACH.level} style={{ flexDirection: 'column', gap: 0 }} dot={false}>
+                <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: 1.2, textTransform: 'uppercase', color: 'var(--text-tertiary)', marginTop: 8, display: 'flex', alignItems: 'center', gap: 4 }}>Development level <InfoDot size={11} /></div>
+                <Badge style={{ marginTop: 3, fontSize: 12 }}>{scores.tier}</Badge>
+              </ScoreInfo>
             </div>
             <div>
-              <div style={{ fontSize: 15, fontWeight: 800 }}>OVR</div>
+              <ScoreInfo info={COACH.ovr}><span style={{ fontSize: 15, fontWeight: 800 }}>OVR</span></ScoreInfo>
               <div style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.45 }}>Overall rating built from the athlete&apos;s best ProForm technique scores.</div>
             </div>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {SCORE_LINES.map(s => (
-              <div key={s.key} style={{ ...BOX, padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 14 }}>
+              <ScoreInfo key={s.key} info={COACH[s.key]} block style={{ ...BOX, padding: '12px 16px', gap: 14 }}>
                 <div style={{ fontFamily: 'var(--font-num)', fontSize: 28, fontWeight: 800, minWidth: 44, textAlign: 'center', color: scores[s.key] === null ? 'var(--text-tertiary)' : 'var(--text)' }}>{scores[s.key] ?? '—'}</div>
-                <div>
+                <div style={{ flex: 1 }}>
                   <div style={{ fontSize: 15, fontWeight: 800 }}>{s.label}</div>
                   <div style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.45 }}>{scores[s.key] === null ? 'Not enough analyzed kicks yet.' : s.line}</div>
                 </div>
-              </div>
+              </ScoreInfo>
             ))}
           </div>
         </Section>
@@ -227,9 +252,9 @@ export default function PublicRecruitingCard() {
         {improvement && (
           <Section title="Rate of improvement" line={`Technique from the first evaluation (${fmtDate(improvement.first.at)}) to now.`}>
             <div style={{ ...BOX, padding: 16 }}>
-              <div style={{ fontFamily: 'var(--font-display)', fontSize: 22, fontWeight: 900, marginBottom: 10, color: gain > 0 ? '#4ADE80' : 'var(--text)' }}>
+              <ScoreInfo info={COACH.improvement} style={{ fontFamily: 'var(--font-display)', fontSize: 22, fontWeight: 900, marginBottom: 10, color: gain > 0 ? '#4ADE80' : 'var(--text)' }}>
                 Technique {gain > 0 ? `+${gain}` : gain === 0 ? 'steady' : gain} since {since(improvement.first.at)}
-              </div>
+              </ScoreInfo>
               <TechniqueChart points={improvement.points} />
             </div>
           </Section>
@@ -242,13 +267,13 @@ export default function PublicRecruitingCard() {
               {strongest.length > 0 && (
                 <div>
                   <div style={{ fontSize: 12, fontWeight: 700, color: '#4ADE80', textTransform: 'uppercase', letterSpacing: 1.5, marginBottom: 4 }}>Strongest checkpoints</div>
-                  <div style={{ fontSize: 15, lineHeight: 1.5 }}>{strongest.join(' · ')}</div>
+                  <div style={{ fontSize: 15, lineHeight: 1.5, display: 'flex', flexWrap: 'wrap', gap: '4px 14px' }}>{strongest.map(checkpoint)}</div>
                 </div>
               )}
               {focus && (
                 <div>
                   <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 1.5, marginBottom: 4 }}>Current focus</div>
-                  <div style={{ fontSize: 15, lineHeight: 1.5 }}>{focus}</div>
+                  <div style={{ fontSize: 15, lineHeight: 1.5 }}>{checkpoint(focus)}</div>
                 </div>
               )}
             </div>
@@ -258,20 +283,20 @@ export default function PublicRecruitingCard() {
         {/* 6. Coachability (only once a fix has been shown as fixed) */}
         {fixedCount && (
           <Section title="Coachability" line="Main corrections the athlete went on to fix: a later kick graded that checkpoint correct.">
-            <div style={{ ...BOX, padding: '14px 16px', fontSize: 15 }}>
-              <span style={{ fontFamily: 'var(--font-num)', fontSize: 28, fontWeight: 800, marginRight: 8 }}>{fixedCount}</span>
-              Top {fixedCount === 1 ? 'Fix' : 'Fixes'} fixed
-            </div>
+            <ScoreInfo info={COACH.fixed} block style={{ ...BOX, padding: '14px 16px', fontSize: 15 }}>
+              <span><span style={{ fontFamily: 'var(--font-num)', fontSize: 28, fontWeight: 800, marginRight: 8 }}>{fixedCount}</span>
+              Top {fixedCount === 1 ? 'Fix' : 'Fixes'} fixed</span>
+            </ScoreInfo>
           </Section>
         )}
 
         {/* 7. Activity */}
         {activity.analyzed > 0 && (
           <Section title="Activity">
-            <div style={{ ...BOX, padding: '14px 16px', fontSize: 15, lineHeight: 1.6 }}>
-              {activity.analyzed} {activity.analyzed === 1 ? 'kick' : 'kicks'} analyzed
-              {activity.since && <> · Training with ProForm since {monthYear(activity.since)}</>}
-            </div>
+            <ScoreInfo info={COACH.activity} block style={{ ...BOX, padding: '14px 16px', fontSize: 15, lineHeight: 1.6 }}>
+              <span>{activity.analyzed} {activity.analyzed === 1 ? 'kick' : 'kicks'} analyzed
+              {activity.since && <> · Training with ProForm since {monthYear(activity.since)}</>}</span>
+            </ScoreInfo>
           </Section>
         )}
 

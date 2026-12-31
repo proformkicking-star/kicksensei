@@ -11,6 +11,7 @@ import FavoriteStar from '@/components/FavoriteStar'
 import RecruitingButton from '@/components/RecruitingButton'
 import { kickVideoProps } from '@/lib/videoPreview'
 import { VIEW_LABEL, type View } from '@/lib/checks'
+import KickResultCard from '@/components/KickResultCard'
 import { toggleRecruiting } from '@/lib/recruiting'
 import { toggleFavoriteIn, showToast } from '@/lib/favorites'
 import { backfillKickThumbnails } from '@/lib/thumbnail'
@@ -444,6 +445,12 @@ function Kicks() {
                 <div style={{ fontSize: 13, color: 'var(--text-secondary)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 2 }}>{selectedKick.kick_type}</div>
               </div>
             </div>
+
+            {/* Optional made/missed and distance, for the recruiting profile only (never scored, never sent to the AI). */}
+            {selectedKick.kick_type === 'Field goal' && (
+              <KickResultCard sb={sb} userId={userId} kickId={selectedKick.id} result={selectedKick.result} distance={selectedKick.distance} style={{ margin: '0 20px 20px' }}
+                onSaved={v => { setKicks(prev => prev.map(k => k.id === selectedKick.id ? { ...k, ...v } : k)); setSelectedKick((s: any) => s && s.id === selectedKick.id ? { ...s, ...v } : s) }} />
+            )}
 
             {/* Attribute chips */}
             {isBreakdownAnalysis(selectedKick.analysis) ? (

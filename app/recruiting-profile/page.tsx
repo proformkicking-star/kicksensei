@@ -12,7 +12,7 @@ import { showToast } from '@/lib/favorites'
 import FadedVideo, { PREVIEW_OPACITY, FROSTED_BACKING } from '@/components/FadedVideo'
 import {
   MAX_RECRUITING_VIDEOS, recruitingVideos, applyRecruitingOrder, cameraAngle,
-  cleanHudl, cleanXHandle, shows, parseShow, type RecruitingField, type RecruitingShow,
+  cleanHudl, cleanXHandle, shows, parseShow, resultLabel, resultsSummary, type RecruitingField, type RecruitingShow,
 } from '@/lib/recruiting'
 
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
@@ -68,7 +68,7 @@ export default function RecruitingProfile() {
       setUserId(uid)
       const [{ data: prof }, { data: ks }] = await Promise.all([
         sb.from('profiles').select('*').eq('id', uid).maybeSingle(),
-        sb.from('kicks').select('id, kick_type, score, created_at, video_url, thumbnail_url, analysis, recruiting_order').eq('user_id', uid).order('created_at', { ascending: false }),
+        sb.from('kicks').select('id, kick_type, score, created_at, video_url, thumbnail_url, analysis, recruiting_order, result, distance').eq('user_id', uid).order('created_at', { ascending: false }),
       ])
       if (!prof) { router.push('/onboarding'); return }
       setPlan(prof.plan || 'free')
@@ -286,6 +286,7 @@ export default function RecruitingProfile() {
                           {k.kick_type}{i === 0 && <span style={{ marginLeft: 8, fontSize: 11, fontWeight: 800, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 1.5 }}>Main</span>}
                         </div>
                         <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{[typeof k.score === 'number' && `Form ${k.score}`, fmtDate(k.created_at), cameraAngle(k.analysis)].filter(Boolean).join(' · ')}</div>
+                        {resultLabel(k.result, k.distance) && <div style={{ fontSize: 13, color: 'var(--text)', marginTop: 2 }}>{resultLabel(k.result, k.distance)} <span style={{ color: 'var(--text-tertiary)' }}>· self-reported</span></div>}
                       </div>
                     </div>
                     <div style={{ display: 'flex', gap: 6, marginTop: 10, flexWrap: 'wrap' }}>
@@ -325,6 +326,16 @@ export default function RecruitingProfile() {
                 <Card style={{ padding: 16, fontSize: 14, color: 'var(--text-secondary)' }}>Analyze a kick with video to add it here.</Card>
               )
             )}
+          </Section>
+
+          {/* Self-reported kick results (display only, never part of any score) */}
+          <Section title="Kick results" line="Self-reported by the athlete. Coaches see these on your recruiting page.">
+            <Card style={{ padding: 16 }}>
+              {resultsSummary(kicks) && <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)', marginBottom: 8 }}>{resultsSummary(kicks)}</div>}
+              <div style={{ fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+                Tip: Add made/missed and distance to your kicks in <a href="/kicks" style={{ color: 'var(--primary-alt)', fontWeight: 700 }}>My Kicks</a>. They show here for coaches.
+              </div>
+            </Card>
           </Section>
 
           {/* Details */}

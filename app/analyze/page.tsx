@@ -25,6 +25,7 @@ import { makeThumbnail, pickThumbnailCapture, uploadKickThumbnail } from '@/lib/
 import { setKickFavorite, showToast } from '@/lib/favorites'
 import FavoriteStar from '@/components/FavoriteStar'
 import BestResults, { BestResultsSheet, openBestResults } from '@/components/BestResults'
+import KickResultCard from '@/components/KickResultCard'
 
 // Field goal only for launch. Kickoff and punt are switched off, not deleted: their
 // evaluation code is kept. Add 'Kickoff' / 'Punt' back here to offer them again.
@@ -1952,6 +1953,10 @@ export default function Analyze() {
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
                 Saved to My Kicks
               </div>
+            )}
+            {/* Optional made/missed and distance, for the recruiting profile only (never scored, never sent to the AI). */}
+            {saved && savedKickId && kickType === 'Field goal' && (
+              <KickResultCard sb={sb} userId={userId} kickId={savedKickId} result={null} distance={null} style={{ marginBottom: 14 }} />
             )}
             {/* Share button */}
             {saved && (
