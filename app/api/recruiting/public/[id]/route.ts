@@ -14,6 +14,7 @@ import {
 // Sends ONLY what the athlete chose to show. Videos: only the (up to 3) chosen recruiting
 // videos, each through a link that expires after an hour. No other video, kick or note is sent.
 const VIDEO_LINK_SECONDS = 60 * 60
+const cleanViewName = (v: unknown): string | null => (v === 'side' || v === 'back' ? v : null)
 const NO_STORE = { 'Cache-Control': 'private, no-store' }
 
 // Always read live from the database. Next.js 14 otherwise stores the database reads made here
@@ -57,7 +58,7 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
     if (!profile || profile.is_public !== true) return NextResponse.json({ error: 'Profile not found' }, { status: 404, headers: NO_STORE })
     if (!PAID_PLANS.includes(profile.plan)) return NextResponse.json({ error: 'Recruiting profile not available' }, { status: 403, headers: NO_STORE })
 
-    const KICK_COLS = 'id, kick_type, score, created_at, analysis, video_url, thumbnail_url, recruiting_order, result, distance'
+    const KICK_COLS = 'id, kick_type, score, created_at, analysis, video_url, video_url_2, video_view, video_2_view, thumbnail_url, recruiting_order, result, distance'
     const loadKicks = (cols: string) => admin.from('kicks').select(cols).eq('user_id', id).order('created_at', { ascending: true })
     const [first, answers] = await Promise.all([loadKicks(`${KICK_COLS}, exclude_from_recruiting`), loadKnowledgeAnswers(admin, id)])
     // Before 2026-12-31_exclude_from_recruiting.sql is run the column doesn't exist: read without it.
@@ -67,13 +68,17 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
     const counted = recruitingKicks(kicks)
 
     // Highlight videos: the chosen ones only, each with a link that expires.
-    const videos: { url: string; poster: string | null; kickType: string; score: number | null; date: string; angle: string | null; main: boolean; result: string | null }[] = []
+    const videos: { url: string; view: string | null; url2: string | null; view2: string | null; poster: string | null; kickType: string; score: number | null; date: string; angle: string | null; main: boolean; result: string | null }[] = []
     for (const k of recruitingVideos(kicks)) {
       const path = ownVideoPath(k.video_url, id)
       if (!path) continue
       const { data: signed } = await admin.storage.from('kick-videos').createSignedUrl(path, VIDEO_LINK_SECONDS)
       if (!signed?.signedUrl) continue
-      videos.push({ url: signed.signedUrl, poster: await posterUrl(admin, k.thumbnail_url, id), kickType: k.kick_type ?? 'Field goal', score: k.score ?? null, date: k.created_at ?? '', angle: cameraAngle(k.analysis), main: videos.length === 0, result: resultLabel((k as any).result, (k as any).distance) })
+      // Two-clip kicks: the second angle, through the same kind of expiring link (own folder only).
+      const path2 = ownVideoPath((k as any).video_url_2, id)
+      const signed2 = path2 ? (await admin.storage.from('kick-videos').createSignedUrl(path2, VIDEO_LINK_SECONDS)).data : null
+      const url2 = signed2?.signedUrl ?? null
+      videos.push({ url: signed.signedUrl, view: url2 ? cleanViewName((k as any).video_view) : null, url2, view2: url2 ? cleanViewName((k as any).video_2_view) : null, poster: await posterUrl(admin, k.thumbnail_url, id), kickType: k.kick_type ?? 'Field goal', score: k.score ?? null, date: k.created_at ?? '', angle: cameraAngle(k.analysis), main: videos.length === 0, result: resultLabel((k as any).result, (k as any).distance) })
     }
 
     // Basics: name and position always; everything else only if the athlete turned it on.

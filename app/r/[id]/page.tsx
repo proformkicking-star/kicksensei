@@ -5,6 +5,7 @@ import Glyph from '@/components/ui/Glyph'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Logo, ScoreRing, Badge, HeroBackground } from '@/components/ui'
 import { useParams } from 'next/navigation'
+import AngleVideo from '@/components/AngleVideo'
 import FadedVideo from '@/components/FadedVideo'
 import ScoreInfo, { InfoDot } from '@/components/ScoreInfo'
 import { COACH, COACH_ABOUT, coachCheckpointByName } from '@/lib/scoreExplanations'
@@ -184,8 +185,12 @@ export default function PublicRecruitingCard() {
         {/* 2. Highlight videos */}
         {clip && (
           <Section title="Highlight videos" line="Chosen by the athlete. Each shows its ProForm form score.">
-            <FadedVideo key={clip.url} src={clip.url} poster={clip.poster} autoPlay={clipIdx > 0} onError={onVideoError}
-              onEnded={() => setClipIdx(i => (i + 1 < videos.length ? i + 1 : i))} label={`Play ${clip.kickType} video`} />
+            <AngleVideo key={clip.url}
+              clips={[{ src: clip.url, view: clip.view ?? null, poster: clip.poster }, clip.url2 ? { src: clip.url2, view: clip.view2 ?? null } : null]}
+              renderVideo={(c, switched, attached) => (
+                <FadedVideo key={c.src} src={c.src} poster={c.poster} autoPlay={switched || clipIdx > 0} onError={onVideoError} style={attached ? { borderRadius: 0 } : undefined}
+                  onEnded={() => setClipIdx(i => (i + 1 < videos.length ? i + 1 : i))} label={`Play ${clip.kickType} video, ${c.view} view`} />
+              )} />
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 13, color: 'var(--text-secondary)', marginTop: 8 }}>
               <span>{clip.kickType}{typeof clip.score === 'number' && <> · <ScoreInfo info={COACH.formScore} style={{ gap: 4 }}>Form {clip.score}</ScoreInfo></>}</span>
               <span>{[fmtDate(clip.date), clip.angle].filter(Boolean).join(' · ')}</span>

@@ -9,6 +9,7 @@ import AppShell from '@/components/AppShell'
 import { Card, SectionHeading } from '@/components/ui'
 import { PAID_PLANS } from '@/lib/plans'
 import { showToast } from '@/lib/favorites'
+import AngleVideo from '@/components/AngleVideo'
 import FadedVideo, { PREVIEW_OPACITY, FROSTED_BACKING } from '@/components/FadedVideo'
 import {
   MAX_RECRUITING_VIDEOS, recruitingVideos, applyRecruitingOrder, cameraAngle,
@@ -264,7 +265,11 @@ export default function RecruitingProfile() {
               const k = chosen.find(c => c.id === playingId) ?? chosen[0]
               return (
                 <div style={{ marginBottom: 12 }}>
-                  <FadedVideo key={k.id} src={k.video_url} poster={k.thumbnail_url} label={`Play ${k.kick_type} video`} />
+                  <AngleVideo key={k.id}
+                    clips={[{ src: k.video_url, view: k.video_url_2 ? k.video_view ?? null : null, poster: k.thumbnail_url }, k.video_url_2 ? { src: k.video_url_2, view: k.video_2_view ?? null } : null]}
+                    renderVideo={(c, switched, attached) => (
+                      <FadedVideo key={c.src} src={c.src} poster={c.poster} autoPlay={switched} style={attached ? { borderRadius: 0 } : undefined} label={`Play ${k.kick_type} video, ${c.view} view`} />
+                    )} />
                   <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 6 }}>
                     {k.id === chosen[0].id ? 'Main video' : `Video ${chosen.findIndex(c => c.id === k.id) + 1}`} · this is how coaches see it before they tap play
                   </div>
