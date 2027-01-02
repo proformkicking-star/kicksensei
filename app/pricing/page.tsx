@@ -173,8 +173,8 @@ export default function Pricing() {
     return null
   }
 
-  function Card({ tier, name, sub, price, per, note, badge, features, highlight, footer }: {
-    tier: Tier; name: string; sub: string; price: string; per?: string; note?: ReactNode; badge?: ReactNode
+  function Card({ tier, name, sub, price, per, note, features, highlight, footer }: {
+    tier: Tier; name: string; sub: string; price: string; per?: string; note?: ReactNode
     features: string[]; highlight?: boolean; footer: ReactNode
   }) {
     const gold = highlight
@@ -204,7 +204,6 @@ export default function Pricing() {
               {note && <div style={{ fontSize: 12, color: gold ? 'var(--gold)' : 'var(--text-secondary)', marginTop: 4, fontWeight: 600 }}>{note}</div>}
             </div>
           </div>
-          {badge && <div style={{ marginBottom: 6 }}>{badge}</div>}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10, margin: '14px 0 20px', flex: 1 }}>
             {features.map(f => (
               <div key={f} style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
@@ -263,11 +262,6 @@ export default function Pricing() {
             <Card
               tier="pro" name="Pro" sub="For serious kickers"
               price={PRICES.pro[billing]} per={per}
-              badge={
-                <span style={{ display: 'inline-block', fontSize: 12, fontWeight: 700, color: 'var(--primary)', background: 'rgba(27,165,168,0.1)', border: '1px solid var(--primary-border)', borderRadius: 'var(--r-full)', padding: '4px 10px' }}>
-                  Founding member: $19.99/mo for early members
-                </span>
-              }
               features={PRO_FEATURES}
               footer={<PaidButtons tier="pro" />}
             />
