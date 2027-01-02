@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { PAID_PLANS } from '@/lib/plans'
+import { hasRecruiting } from '@/lib/plans'
 
 const SYSTEM_PROMPT = `You are a college football recruiting expert for kickers and punters, integrated into the ProForm AI Lab app.
 
@@ -29,7 +29,7 @@ export async function POST(req: NextRequest) {
   const { data: { user }, error: authErr } = await sb.auth.getUser(token)
   if (authErr || !user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   const { data: prof } = await sb.from('profiles').select('plan').eq('id', user.id).maybeSingle()
-  const isPaid = PAID_PLANS.includes(prof?.plan ?? '')
+  const isPaid = hasRecruiting(prof?.plan)
   if (!isPaid) return NextResponse.json({ error: 'Pro plan required' }, { status: 403 })
 
   try {

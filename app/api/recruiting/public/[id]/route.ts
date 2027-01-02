@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { calcOVR, getTier, scoredKicks } from '@/lib/kicker'
-import { PAID_PLANS } from '@/lib/plans'
+import { hasRecruiting } from '@/lib/plans'
 import { getKickerAttributes, loadKnowledgeAnswers } from '@/lib/attributeScores'
 import {
   shows, cleanHudl, cleanXHandle, heightLabel, recruitingVideos, cameraAngle,
@@ -56,7 +56,7 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
       .select('id, name, is_public, plan, avatar_url, grad_year, school, state, height_in, weight_lb, kicking_foot, contact_email, contact_phone, hudl_url, x_handle, recruiting_show')
       .eq('id', id).maybeSingle()
     if (!profile || profile.is_public !== true) return NextResponse.json({ error: 'Profile not found' }, { status: 404, headers: NO_STORE })
-    if (!PAID_PLANS.includes(profile.plan)) return NextResponse.json({ error: 'Recruiting profile not available' }, { status: 403, headers: NO_STORE })
+    if (!hasRecruiting(profile.plan)) return NextResponse.json({ error: 'Recruiting profile not available' }, { status: 403, headers: NO_STORE })
 
     const KICK_COLS = 'id, kick_type, score, created_at, analysis, video_url, video_url_2, video_view, video_2_view, thumbnail_url, recruiting_order, result, distance'
     const loadKicks = (cols: string) => admin.from('kicks').select(cols).eq('user_id', id).order('created_at', { ascending: true })

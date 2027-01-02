@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import AppShell from '@/components/AppShell'
 import ChatSidebar, { type Conversation } from '@/components/ChatSidebar'
-import { PAID_PLANS } from '@/lib/plans'
+import { hasCoachChat } from '@/lib/plans'
 import { kickerStats, coachableGoal } from '@/lib/kicker'
 import { savedTopFix } from '@/lib/breakdown'
 
@@ -49,7 +49,7 @@ export default function CoachChat() {
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const sb = createClient()
 
-  const isPro = PAID_PLANS.includes(plan || '')
+  const isPro = hasCoachChat(plan)
 
   async function loadConversations(uid: string) {
     const { data } = await sb.from('conversations').select('*').eq('user_id', uid).eq('chat_type', 'coach').order('updated_at', { ascending: false })
@@ -110,7 +110,7 @@ export default function CoachChat() {
         setUserContext({ name: prof.name, goal_improve: coachableGoal(prof.goal_improve), goal_blocker: prof.goal_blocker, goal_outcome: prof.goal_outcome })
       }
 
-      if (PAID_PLANS.includes(userPlan)) {
+      if (hasCoachChat(userPlan)) {
         const convs = await loadConversations(uid)
         if (convs.length > 0) {
           const latest = convs[0] as Conversation

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { KICKING_SYSTEM_PROMPT } from '@/lib/ai/knowledgeBase'
-import { PAID_PLANS } from '@/lib/plans'
+import { hasCoachChat } from '@/lib/plans'
 import { coachableGoal } from '@/lib/kicker'
 
 export async function POST(req: NextRequest) {
@@ -12,7 +12,7 @@ export async function POST(req: NextRequest) {
   const { data: { user }, error: authErr } = await sb.auth.getUser(token)
   if (authErr || !user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   const { data: prof } = await sb.from('profiles').select('plan').eq('id', user.id).maybeSingle()
-  const isPro = PAID_PLANS.includes(prof?.plan ?? '')
+  const isPro = hasCoachChat(prof?.plan)
   if (!isPro) return NextResponse.json({ error: 'Pro plan required' }, { status: 403 })
 
   try {

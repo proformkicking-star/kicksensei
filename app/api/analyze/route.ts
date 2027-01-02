@@ -4,7 +4,7 @@ import { createClient, isAuthApiError } from '@supabase/supabase-js'
 import type { AIResult } from '@/lib/ai/claudeJson'
 import { cleanView, textOnlyAnalysis, visionAnalysisWithPhases } from '@/lib/ai/kickAnalysis'
 import { cleanApproachSteps, type AnalysisReview, type CheckInputs } from '@/lib/checks'
-import { PAID_PLANS } from '@/lib/plans'
+import { FREE_VIDEO_TRIAL, hasVideoAnalysis } from '@/lib/plans'
 import { cleanPoseFrame, measureJavelin, measurePlantSkip, type JavelinMeasure, type SkipMeasure } from '@/lib/pose'
 
 export const maxDuration = 300
@@ -47,7 +47,7 @@ async function checkPlanAndLimit(req: NextRequest): Promise<PlanCheck> {
       if (!resetErr) used = 0
       else console.error(JSON.stringify({ event: 'analyses_reset_failed', userId: user.id, error: resetErr }))
     }
-    const isPaid = PAID_PLANS.includes(plan)
+    const isPaid = hasVideoAnalysis(plan)
     const limit = prof?.analyses_limit
     // A null or 999999 limit means unlimited (same rule as the analyze page).
     const unlimited = isPaid || limit === null || (limit ?? 0) >= 999999
@@ -69,6 +69,35 @@ async function countAnalysis(userId: string, used: number): Promise<number | nul
     console.error(JSON.stringify({ event: 'analyses_count_failed', userId, error: err?.message ?? String(err) }))
   }
   return null
+}
+
+/**
+ * The Free plan's one real video analysis. Adding the athlete's row is the claim: the table's
+ * one-row-per-athlete rule means two requests can never both get it. Only the server writes
+ * this table (RLS), so nobody can reset their own trial from the browser.
+ * 'unavailable' = the table isn't there yet (SQL not run) or Supabase failed: no trial.
+ */
+async function claimFreeVideo(userId: string, kickType: unknown): Promise<'claimed' | 'used' | 'unavailable'> {
+  try {
+    const { error } = await sbService().from('free_video_trials')
+      .insert({ user_id: userId, kick_type: typeof kickType === 'string' ? kickType : null })
+    if (!error) return 'claimed'
+    if (error.code === '23505') return 'used'
+    console.error(JSON.stringify({ event: 'free_video_claim_failed', userId, error }))
+  } catch (err: any) {
+    console.error(JSON.stringify({ event: 'free_video_claim_failed', userId, error: err?.message ?? String(err) }))
+  }
+  return 'unavailable'
+}
+
+/** Gives the trial back when the video analysis didn't complete (failed analyses never count). */
+async function releaseFreeVideo(userId: string) {
+  try {
+    const { error } = await sbService().from('free_video_trials').delete().eq('user_id', userId)
+    if (error) console.error(JSON.stringify({ event: 'free_video_release_failed', userId, error }))
+  } catch (err: any) {
+    console.error(JSON.stringify({ event: 'free_video_release_failed', userId, error: err?.message ?? String(err) }))
+  }
 }
 
 /**
@@ -194,12 +223,15 @@ export async function POST(req: NextRequest) {
     }
     const { plan, limitExceeded, userId, userEmail, used } = check
 
-    const isPaid = PAID_PLANS.includes(plan)
+    const isPaid = hasVideoAnalysis(plan)
     const hasPhaseFrames = Array.isArray(phasedFrames) && phasedFrames.length > 0
     // Each frame carries the view ("Filmed from") of its clip: the only source of camera-view information.
     const views = hasPhaseFrames ? Array.from(new Set(phasedFrames.map((f: any) => cleanView(f?.view)))) : []
+    // Free plan with frames: the one video analysis, if it's still unused (claimed below).
+    const trialCandidate = !isPaid && FREE_VIDEO_TRIAL && hasPhaseFrames && !views.includes(null)
     const codePath = limitExceeded ? 'BLOCKED_LIMIT'
       : isPaid && hasPhaseFrames ? 'vision_checks'
+      : trialCandidate ? 'free_video_trial'
       : 'text_only'
 
     console.log(JSON.stringify({
@@ -241,12 +273,35 @@ export async function POST(req: NextRequest) {
       // Plant skip: measured from the side Contact and Plant Skip frames, only with a still camera.
       const sideSkip = hasPhaseFrames && phasedFrames.find((f: any) => f?.phase === 'Plant Skip' && cleanView(f?.view) === 'side')
       if (hasSideContact && sideSkip && sideSkip.cameraMoved !== true) inputs.plantSkip = skipFromBody(pose, inputs)
-      if (isPaid && hasPhaseFrames) {
-        const r = await visionAnalysisWithPhases(kickType, phasedFrames, apiKey, inputs)
+      let trial = false
+      let trialAlreadyUsed = false
+      if (trialCandidate) {
+        const claim = await claimFreeVideo(userId, kickType)
+        trial = claim === 'claimed'
+        trialAlreadyUsed = claim === 'used'
+        console.log(JSON.stringify({ event: 'free_video_trial', userId, claim }))
+      }
+      if ((isPaid || trial) && hasPhaseFrames) {
+        let r: Awaited<ReturnType<typeof visionAnalysisWithPhases>>
+        try {
+          r = await visionAnalysisWithPhases(kickType, phasedFrames, apiKey, inputs)
+        } catch (err) {
+          if (trial) await releaseFreeVideo(userId)
+          throw err
+        }
+        if (r && r.ok) {
+          const res = await toResponse(r, true, { userId, kickType, used })
+          if (trial) res.headers.set('X-Free-Video-Used', '1')
+          return res
+        }
+        if (trial) await releaseFreeVideo(userId)
         if (r) return toResponse(r, true, { userId, kickType, used })
       }
-      // No usable frames (or free plan): text-only analysis
-      return toResponse(await textOnlyAnalysis(kickType, apiKey, inputs), false, { userId, kickType, used })
+      // No usable frames (or free plan without the trial): text-only analysis
+      const textRes = await toResponse(await textOnlyAnalysis(kickType, apiKey, inputs), false, { userId, kickType, used })
+      // The trial was already used (e.g. in another tab): tell the page, so it shows the upgrade message.
+      if (trialAlreadyUsed) textRes.headers.set('X-Free-Video-Used', '1')
+      return textRes
     }
     try {
       const res = await runAnalysis()

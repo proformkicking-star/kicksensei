@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import Stripe from 'stripe'
 import { stripe } from '@/lib/stripeServer'
 import { getRequestUser, serviceClient } from '@/lib/serverAuth'
+import { PAYMENTS_ENABLED } from '@/lib/plans'
 
 
 const PLAN_CONFIGS = {
@@ -12,6 +13,8 @@ const PLAN_CONFIGS = {
 const BLOCKING_STATUSES = ['active', 'trialing', 'past_due'] as const
 
 export async function POST(req: NextRequest) {
+  // New sign-ups are "Coming soon" (lib/plans.ts PAYMENTS_ENABLED). Existing subscriptions are unaffected.
+  if (!PAYMENTS_ENABLED) return NextResponse.json({ error: 'New memberships are coming soon.' }, { status: 403 })
   try {
     const { planId, billing } = await req.json()
     const key = `${planId}_${billing}` as keyof typeof PLAN_CONFIGS

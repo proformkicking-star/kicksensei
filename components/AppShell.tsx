@@ -4,7 +4,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { Logo, HeroBackground, BottomCTA, GearIcon, MenuIcon, CloseIcon, ChevronRightIcon, Glyph } from './ui'
 import { createClient } from '@/lib/supabase'
 import Nav from './Nav'
-import { PAID_PLANS, hasAthleteLab } from '@/lib/plans'
+import { hasAthleteLab, hasCoachChat, hasRecruiting } from '@/lib/plans'
 
 interface Props {
   plan?: string
@@ -39,7 +39,6 @@ export default function AppShell({ plan = 'free', children, hideAnalyzeButton, h
   const router = useRouter()
   const pathname = usePathname()
 
-  const isPro = PAID_PLANS.includes(plan)
 
   // The query string of the current page, read when the menu opens (e.g. ?tab=favorites),
   // so "My Kicks" and "Favorites" are never highlighted together.
@@ -64,9 +63,9 @@ export default function AppShell({ plan = 'free', children, hideAnalyzeButton, h
     // Sub-item of My Kicks: indented, smaller, gold filled star.
     { href: '/kicks?tab=favorites', label: 'Favorites', icon: <StarIcon />, sub: true },
     { href: '/progress', label: 'Progress', icon: <ProgressIcon /> },
-    { href: '/coach-chat', label: 'AI Coach Chat', icon: <ChatIcon />, locked: !isPro, lockLabel: 'Pro' },
-    { href: '/athlete-lab', label: 'Athlete Lab', icon: <span style={{ color: 'var(--primary-alt)', display: 'inline-flex' }}><Glyph name="bolt" size={18} /></span>, locked: !hasAthleteLab(plan), lockLabel: 'Top' },
-    { href: '/recruiting-profile', label: 'Recruiting Profile', icon: <RecruitIcon />, locked: !isPro, lockLabel: 'Pro' },
+    { href: '/coach-chat', label: 'AI Coach Chat', icon: <ChatIcon />, locked: !hasCoachChat(plan), lockLabel: 'Pro' },
+    { href: '/athlete-lab', label: 'Athlete Lab', icon: <span style={{ color: 'var(--primary-alt)', display: 'inline-flex' }}><Glyph name="bolt" size={18} /></span>, locked: !hasAthleteLab(plan), lockLabel: 'Elite' },
+    { href: '/recruiting-profile', label: 'Recruiting Profile', icon: <RecruitIcon />, locked: !hasRecruiting(plan), lockLabel: 'Pro' },
     { href: '/profile', label: 'Profile', icon: <PersonIcon /> },
     { href: '/pricing', label: 'Pricing', icon: <UpgradeIcon /> },
   ]

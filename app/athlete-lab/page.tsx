@@ -138,8 +138,12 @@ export default function AthleteLab() {
           <div style={{ padding: '48px 28px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16, textAlign: 'center' }}>
             <div className="pf-icon-tile" style={{ width: 56, height: 56 }}><Glyph name="bolt" size={26} /></div>
             <div style={{ fontFamily: 'var(--font-display)', fontSize: 32, fontWeight: 900, color: 'var(--text)', lineHeight: 1.05 }}>Athlete Lab</div>
-            <p style={BODY}>Part of the top membership: conditioning, strength, mental, recovery and nutrition for ProForm kickers.</p>
-            <button className="btn-primary" onClick={() => router.push('/pricing')} style={{ maxWidth: 320 }}>Upgrade</button>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 800, letterSpacing: 1.5, textTransform: 'uppercase', color: 'var(--gold)' }}>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              Part of Elite
+            </div>
+            <p style={BODY}>Conditioning, strength, mental, recovery and nutrition for ProForm kickers.</p>
+            <button className="btn-primary" onClick={() => router.push('/pricing')} style={{ maxWidth: 320 }}>See membership</button>
           </div>
         </AppShell>
       </div>

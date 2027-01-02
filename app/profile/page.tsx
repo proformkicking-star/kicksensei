@@ -28,7 +28,7 @@ import AppShell from '@/components/AppShell'
 import ScoreInfo from '@/components/ScoreInfo'
 import { KID } from '@/lib/scoreExplanations'
 import { SectionHeading } from '@/components/ui'
-import { PAID_PLANS } from '@/lib/plans'
+import { PAID_PLANS, planLabel } from '@/lib/plans'
 
 const US_STATES = ['Alabama','Alaska','Arizona','Arkansas','California','Colorado','Connecticut','Delaware','Florida','Georgia','Hawaii','Idaho','Illinois','Indiana','Iowa','Kansas','Kentucky','Louisiana','Maine','Maryland','Massachusetts','Michigan','Minnesota','Mississippi','Missouri','Montana','Nebraska','Nevada','New Hampshire','New Jersey','New Mexico','New York','North Carolina','North Dakota','Ohio','Oklahoma','Oregon','Pennsylvania','Rhode Island','South Carolina','South Dakota','Tennessee','Texas','Utah','Vermont','Virginia','Washington','West Virginia','Wisconsin','Wyoming']
 
@@ -627,7 +627,7 @@ export default function Profile() {
         <div style={{ borderTop: '1px solid var(--border-strong)' }}>
           {row('Customize Profile', 'Badges · Banners', () => setShowCustomize(true))}
           {row('Recruiting Profile', isPro ? (isPublic ? 'Public' : 'Private') : 'Pro', () => router.push('/recruiting-profile'))}
-          {row('Plan', <>{({ free: 'Free', pro: 'Pro', unlimited: 'Unlimited' } as Record<string, string>)[profile?.plan || 'free'] ?? 'Free'}{isPro ? '' : ' · Upgrade'}</>, () => router.push('/pricing'))}
+          {row('Plan', <>{planLabel(profile?.plan)}{isPro ? '' : ' · Upgrade'}</>, () => router.push('/pricing'))}
           {row('Settings', null, () => setEditing(true))}
           {isAdmin(user?.id) && row('Admin', 'Referral sessions', () => router.push('/admin'))}
         </div>

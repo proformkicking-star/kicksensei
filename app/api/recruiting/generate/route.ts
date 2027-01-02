@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { calcOVR, avgScore as avgKickScore } from '@/lib/kicker'
-import { PAID_PLANS } from '@/lib/plans'
+import { hasRecruiting } from '@/lib/plans'
 
 // Spots distances and hang times like "45 yd", "52-yard", "4.1s hang" or "hang time".
 const MENTIONS_DISTANCE = /\b\d+\s*-?\s*(yd|yds|yard|yards)\b|hang\s*time|\d(\.\d)?\s*s\s*hang/i
@@ -222,7 +222,7 @@ export async function POST(req: NextRequest) {
 
     const { data: profile } = await adminClient.from('profiles').select('*').eq('id', user.id).maybeSingle()
     if (!profile) return NextResponse.json({ error: 'Profile not found' }, { status: 404 })
-    if (!PAID_PLANS.includes(profile.plan)) return NextResponse.json({ error: 'Plan upgrade required' }, { status: 403 })
+    if (!hasRecruiting(profile.plan)) return NextResponse.json({ error: 'Plan upgrade required' }, { status: 403 })
 
     const { force } = await req.json().catch(() => ({ force: false }))
     const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()

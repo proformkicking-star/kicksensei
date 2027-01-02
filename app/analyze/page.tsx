@@ -11,7 +11,7 @@ import BadgeCelebration from '@/components/BadgeCelebration'
 import AppShell from '@/components/AppShell'
 import GoalpostOVR from '@/components/GoalpostOVR'
 import { getTier, formScoreColor } from '@/lib/kicker'
-import { PAID_PLANS } from '@/lib/plans'
+import { FREE_VIDEO_TRIAL, PAID_PLANS, hasVideoAnalysis, planLabel } from '@/lib/plans'
 import { MOMENTS, MOMENT_DESCRIPTIONS, VIEWS, VIEW_LABEL, teeInches, type ApproachSteps, type View } from '@/lib/checks'
 import { celebrationFor, type Celebration } from '@/lib/celebration'
 import { latestTopFixKey } from '@/lib/attributeScores'
@@ -246,13 +246,16 @@ export default function Analyze() {
   const techAnimStarted = useRef(false)
 
   const sb = createClient()
-  const isPro = PAID_PLANS.includes(profile?.plan || '')
+  const isPro = hasVideoAnalysis(profile?.plan)
+  // Free plan: one real video analysis to try it. 'unknown' until read; 'unavailable' if it can't be read.
+  const [freeVideo, setFreeVideo] = useState<'unknown' | 'available' | 'used' | 'unavailable'>('unknown')
+  const canVideo = isPro || freeVideo === 'available'
 
   // Start loading body tracking as soon as a Pro kicker picks a clip: the model (about 9 MB)
   // downloads once and is then kept on the phone. It checks the Contact frame and measures the javelin.
   useEffect(() => {
-    if (isPro && videoFile && clipView) preloadPose().catch(() => {})
-  }, [isPro, videoFile, clipView])
+    if (canVideo && videoFile && clipView) preloadPose().catch(() => {})
+  }, [canVideo, videoFile, clipView])
   useEffect(() => subscribePoseLoad(setPoseLoad), [])
   // Arriving at Contact: ask for a tap on the ball (punts: mark it by hand), then confirm.
   useEffect(() => {
@@ -295,7 +298,7 @@ export default function Analyze() {
           // If /api/me returned a better plan (e.g. self-heal upgraded free→pro), use it
           const healedPlan = healed?.plan || ''
           const currentPlan = prof?.plan || ''
-          const planRank = (p: string) => ['pro', 'unlimited'].indexOf(p)
+          const planRank = (p: string) => ['pro', 'elite', 'unlimited'].indexOf(p)
           if (planRank(healedPlan) > planRank(currentPlan)) {
             setProfile((prev: any) => prev ? { ...prev, plan: healedPlan, analyses_limit: healed.analyses_limit ?? prev.analyses_limit } : prev)
           }
@@ -310,6 +313,11 @@ export default function Analyze() {
       const isUnlimited = isPaidPlan || prof?.analyses_limit === null || prof?.analyses_limit >= 999999
       if (!isUnlimited && prof?.analyses_used >= prof?.analyses_limit) { router.push('/pricing'); return }
       setProfile(prof)
+      // Free plan: has the one video analysis been used? (Only the server can mark it used.)
+      if (!hasVideoAnalysis(prof?.plan) && FREE_VIDEO_TRIAL) {
+        const { data: trial, error: trialErr } = await sb.from('free_video_trials').select('used_at').eq('user_id', uid).maybeSingle()
+        setFreeVideo(trialErr ? 'unavailable' : trial ? 'used' : 'available')
+      }
       const { data: body, error: bodyErr } = await sb.from('profiles').select('leg_length_in, kicking_foot').eq('id', uid).maybeSingle()
       setBodyInputs(bodyErr ? { leg: null, foot: null } : { leg: body?.leg_length_in ?? null, foot: body?.kicking_foot ?? null })
     })
@@ -689,7 +697,7 @@ export default function Analyze() {
   }
 
   function handleAnalyzeClick() {
-    if (isPro && videoFile) {
+    if (canVideo && videoFile) {
       if (!trimDone) { setStep('trim'); return }
       setPhaseCaptures(freshCaptures(clipView))
       setActivePhase(0)
@@ -757,7 +765,7 @@ export default function Analyze() {
     if (framesForAI.length > 0) body.phasedFrames = framesForAI
     // Javelin is measured, not estimated: body points on the side-view Contact frame
     // (already found when the kicker confirmed contact, else found now).
-    const sideContact = isPaidPlanRuntime ? allCaptures.find(c => c.phase === 'Contact' && c.view === 'side') : undefined
+    const sideContact = canVideo ? allCaptures.find(c => c.phase === 'Contact' && c.view === 'side') : undefined
     if (sideContact) {
       const contactPose: PoseResult = sideContact.pose && 'contact' in sideContact.pose
         ? sideContact.pose
@@ -819,6 +827,7 @@ export default function Analyze() {
         setStep(phaseCaptures.some(c => c !== null) ? 'review' : 'form')
         return
       }
+      if (res.headers.get('X-Free-Video-Used') === '1') setFreeVideo('used')
       const u = Number(res.headers.get('X-Analyses-Used'))
       if (res.headers.has('X-Analyses-Used') && Number.isFinite(u)) usedAfter = u
       // A reply that isn't JSON (e.g. a timeout page) is shown as a clear error, not a crash.
@@ -1012,7 +1021,7 @@ export default function Analyze() {
 
   /** "Downloading body tracking 45%" while the pose model loads (once per phone). */
   function poseLoadBar() {
-    if (!isPro || !poseLoad || !clipView) return null
+    if (!canVideo || !poseLoad || !clipView) return null
     const box: React.CSSProperties = { fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.5, padding: '8px 12px', background: 'var(--card-bg)', backdropFilter: 'var(--card-blur)', WebkitBackdropFilter: 'var(--card-blur)', border: '1px solid var(--border-strong)', borderRadius: 'var(--r-md)', textAlign: 'left' }
     if (poseLoad.status === 'downloading') {
       const pct = Math.min(100, Math.round((100 * poseLoad.loaded) / (poseLoad.total || 1)))
@@ -1100,7 +1109,7 @@ export default function Analyze() {
   const badgeClass = (r: string) => r === 'Good' ? 'badge-good' : r === 'Fix this' ? 'badge-bad' : 'badge-warn'
 
   // Video analysis (Pro + video) needs to know where the clip was filmed from.
-  const needsAngles = isPro && !!videoFile
+  const needsAngles = canVideo && !!videoFile
   const canSubmit = !needsAngles || clipView !== null
   const resultV2: BreakdownAnalysis | null = isBreakdownAnalysis(result) ? result : null
   const resultOvr: number | null = typeof (result?.ovr ?? result?.score) === 'number' ? (result.ovr ?? result.score) : null
@@ -1143,7 +1152,7 @@ export default function Analyze() {
   const usageEl = profile ? (
     <div style={{ fontSize: 11, fontFamily: 'var(--font-mono)', color: 'var(--sage)', fontWeight: 600 }}>
       {PAID_PLANS.includes(profile.plan)
-        ? (profile.plan === 'pro' ? 'Pro' : 'Unlimited')
+        ? planLabel(profile.plan)
         : (profile.analyses_limit === null || profile.analyses_limit >= 999999)
           ? 'Free · no limit'
           : `Free · ${profile.analyses_used ?? 0}/${profile.analyses_limit}`}
@@ -1190,10 +1199,17 @@ export default function Analyze() {
           {/* Filming guide (above the video upload) */}
           <BestResults />
 
+          {/* Free plan: the one video analysis is still available */}
+          {profile && !isPro && freeVideo === 'available' && !firstClip && (
+            <div style={{ margin: '12px 20px 0', padding: '10px 14px', borderRadius: 12, border: '1px solid var(--primary-border)', background: 'rgba(27,165,168,0.06)', fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+              <b style={{ color: 'var(--primary)' }}>Free video analysis:</b> try 1 real video analysis (side and/or back clips of one kick). After that, the Free plan gives text-only feedback.
+            </div>
+          )}
+
           {/* Video Zone */}
-          {!profile ? (
+          {!profile || (!isPro && FREE_VIDEO_TRIAL && freeVideo === 'unknown') ? (
             <div className="skeleton" style={{ margin: '12px 20px', height: 180, borderRadius: 16 }} />
-          ) : isPro ? (
+          ) : canVideo ? (
             <div style={{ margin: '12px 20px' }}>
               {videoFile && videoThumbnail ? (
                 <div style={{ position: 'relative', borderRadius: 16, overflow: 'hidden', background: '#000', border: '2px solid rgba(74,222,128,0.5)', boxShadow: '0 0 24px rgba(74,222,128,0.2)' }}>
@@ -1240,7 +1256,11 @@ export default function Analyze() {
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--sage)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
               <div style={{ flex: 1 }}>
                 <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text)' }}>Text-based analysis</div>
-                <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 1 }}>Upgrade for real video frame analysis</div>
+                <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 1 }}>
+                  {freeVideo === 'used'
+                    ? "You've used your free video analysis. Upgrade to Pro to keep getting video feedback."
+                    : 'Upgrade for real video frame analysis'}
+                </div>
               </div>
               <button onClick={() => router.push('/pricing')} style={{ fontSize: 11, fontWeight: 700, color: 'var(--primary)', background: 'none', border: '1px solid var(--primary-border)', borderRadius: 8, padding: '5px 10px', cursor: 'pointer', fontFamily: 'var(--font-body)', flexShrink: 0 }}>Upgrade</button>
             </div>
@@ -1355,7 +1375,7 @@ export default function Analyze() {
           )}
 
           {/* Leg length + kicking foot live in the profile */}
-          {isPro && bodyInputs && (bodyInputs.leg === null || bodyInputs.foot === null) && (
+          {canVideo && bodyInputs && (bodyInputs.leg === null || bodyInputs.foot === null) && (
             <div style={{ margin: '14px 20px 0', fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
               Add your {bodyInputs.leg === null ? 'leg length' : ''}{bodyInputs.leg === null && bodyInputs.foot === null ? ' and ' : ''}{bodyInputs.foot === null ? 'kicking foot' : ''} in your{' '}
               <button type="button" onClick={() => router.push('/profile')} style={{ background: 'none', border: 'none', padding: 0, color: 'var(--primary)', fontWeight: 700, cursor: 'pointer', fontSize: 12, fontFamily: 'var(--font-body)' }}>profile</button>
@@ -1396,9 +1416,9 @@ export default function Analyze() {
                 </div>
               )}
               <span style={{ position: 'relative', zIndex: 1, display: 'flex', alignItems: 'center', gap: 8 }}>
-                {isPro && videoFile && !trimDone ? (
+                {canVideo && videoFile && !trimDone ? (
                   <><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>Trim Clip First</>
-                ) : isPro && videoFile && trimDone ? (
+                ) : canVideo && videoFile && trimDone ? (
                   <><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="2" width="20" height="20" rx="2"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="2" y1="7" x2="7" y2="7"/><line x1="2" y1="17" x2="7" y2="17"/><line x1="17" y1="17" x2="22" y2="17"/><line x1="17" y1="7" x2="22" y2="7"/></svg>Select Frames</>
                 ) : (
                   <><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>Analyze Kick</>

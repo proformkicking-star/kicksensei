@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import AppShell from '@/components/AppShell'
 import { Card, SectionHeading } from '@/components/ui'
-import { PAID_PLANS } from '@/lib/plans'
+import { hasRecruiting } from '@/lib/plans'
 import { showToast } from '@/lib/favorites'
 import AngleVideo from '@/components/AngleVideo'
 import FadedVideo, { PREVIEW_OPACITY, FROSTED_BACKING } from '@/components/FadedVideo'
@@ -166,7 +166,7 @@ export default function RecruitingProfile() {
     return <div className="app"><AppShell plan="free"><div className="loading-center"><div className="spinner" /></div></AppShell></div>
   }
 
-  if (!PAID_PLANS.includes(plan)) {
+  if (!hasRecruiting(plan)) {
     return (
       <div className="app">
         <AppShell plan={plan}>

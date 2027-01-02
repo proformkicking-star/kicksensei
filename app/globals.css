@@ -1072,3 +1072,11 @@ select.input option { background: #151D24; color: var(--text); }
 
 /* Athlete Lab section pills: scroll sideways on narrow phones without a scrollbar */
 .pf-lab-tabs::-webkit-scrollbar { display: none; }
+
+/* ─── MEMBERSHIP PAGE ────────────────────── */
+/* Three plan cards: stacked on phones, side by side on wide screens (only this page widens). */
+.pf-plans { display: grid; grid-template-columns: 1fr; gap: 14px; align-items: stretch; }
+@media (min-width: 960px) {
+  .app.app-wide { max-width: 1060px; }
+  .pf-plans { grid-template-columns: repeat(3, 1fr); }
+}
