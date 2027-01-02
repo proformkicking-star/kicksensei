@@ -173,8 +173,8 @@ export default function Pricing() {
     return null
   }
 
-  function Card({ tier, name, sub, price, per, note, features, highlight, footer }: {
-    tier: Tier; name: string; sub: string; price: string; per?: string; note?: ReactNode
+  function Card({ tier, name, sub, price, per, features, highlight, footer }: {
+    tier: Tier; name: string; sub: string; price: string; per?: string
     features: string[]; highlight?: boolean; footer: ReactNode
   }) {
     const gold = highlight
@@ -201,7 +201,6 @@ export default function Pricing() {
                 <span style={{ fontFamily: 'var(--font-num)', fontSize: 40, fontWeight: 800, color: '#FFFFFF', lineHeight: 1 }}>{price}</span>
                 {per && <span style={{ fontSize: 15, color: gold ? 'var(--gold)' : 'var(--text-secondary)', fontWeight: 600 }}>{per}</span>}
               </div>
-              {note && <div style={{ fontSize: 12, color: gold ? 'var(--gold)' : 'var(--text-secondary)', marginTop: 4, fontWeight: 600 }}>{note}</div>}
             </div>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10, margin: '14px 0 20px', flex: 1 }}>
@@ -268,7 +267,6 @@ export default function Pricing() {
             <Card
               tier="elite" name="Elite" sub="Train with Coach Mike"
               price={PRICES.elite[billing]} per={per}
-              note="Limited to 50 athletes."
               features={ELITE_FEATURES}
               highlight
               footer={<PaidButtons tier="elite" />}
