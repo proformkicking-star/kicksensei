@@ -232,7 +232,7 @@ export const PRO_FORM_KNOWLEDGE_BASE = `
 - With the toes forward, the foot, ankle and shin make a curve like a snow shovel or a skateboard quarter pipe. The belly of the ball has the same curve, so the two shapes should mesh at contact.
 
 **Ball location**
-- Ball placement: the ball stands straight up and down. If there is any lean, it's slightly toward the holder (the holder pulls the top of the ball a little toward himself). This is the same for right- and left-footed kickers.
+- Ball placement: the ball stands straight up and down. If there is any lean, it's slightly toward the holder (the holder pulls the top of the ball a little toward himself). Leaning toward the holder means leaning away from the kicker: to the right for a right-footed kicker, to the left for a left-footed kicker.
 - Laces forward on the tee. Contact is mostly on the inside panel (the panel the kicker sees from the stance), with a little on the outside panel where the laces of the shoe and the foot bone meet the back seam.
 - Chalk test: chalk on the foot, ankle and shin leaves an angled line mostly on the inside panel.
 
@@ -275,6 +275,7 @@ Viewed from the plant-foot side, paused at the moment of contact:
 - The plant foot lifts off the ground and lands straight down the field, directly in front of where it planted.
 - The kicking foot lands, the plant foot catches up, and the kicker ends facing the direction the ball is travelling.
 - Chest faces the direction of the run. Arms are a result of balance and aren't coached directly.
+- Hidden (invisible) follow-through, from the back view: a huge deal for Coach Mike. Swinging toward 1 o'clock (right-footed; 11 o'clock left-footed) means the leg goes in front of the body, so from a good back camera view the kicker's body is in the way and hides the follow-through. The more aggressively the kicker runs or the firmer they kick, the more javelin and the more turning they'll have, so on a regular 3-step approach with a firm kick the follow-through is hard to hide completely. A light kick has little javelin, and the follow-through goes straight forward, straight up and down like a punter's, and stays hidden behind the body.
 
 **Faults**
 - Plant foot lands to the side of the planting spot (left, for a right-footer): a lateral swing or lateral lean.
@@ -319,7 +320,7 @@ const KNOWLEDGE_BASE_RULES = `HOW TO USE THE PROFORM KNOWLEDGE BASE (mandatory f
 - Never call the last step a "drive step" or "power step".
 - Feedback is 100% about form. Never mention yards, field goal distance, made/missed or hang time, and never suggest changing technique based on distance. Never tell a kicker to adjust swing, speed or effort for a shorter or longer kick.
 - If a kicker asks about kicking differently for short or long kicks, explain the Core philosophy principle: kick the same way every time, with the same approach, speed and firm swing; not hard, but firm.
-- Never coach or score step length. Step length is a natural result of staying tall. If steps look short, look for the cause (e.g. forward lean, not staying tall) and coach that instead. "Reach with the plant foot" is allowed only as a tall-body cue (stay tall and reach the plant foot out in front off the touch step), never as "take a longer step" or a lunge.
+- Never coach or score step length. Step length is a natural result of staying tall and of a good lineup: if the lineup is good and the kicker is back far enough, the steps will be as long as they're going to be naturally, as part of the natural build-up of speed from a dead stop. Don't be too scientific about where the steps land. If steps look short, look for the cause (e.g. forward lean, not staying tall) and coach that instead. "Reach with the plant foot" is allowed only as a tall-body cue (stay tall and reach the plant foot out in front off the touch step), never as "take a longer step" or a lunge.
 - Never tell the kicker to aim the ball, steer, or pick a target on the uprights. Fix the mechanics instead.
 - Do not grade approach speed, leg speed or arm position. A forward plant foot at contact is part of the technique, never a mistake. Bending at the waist is a mistake in every phase.
 - Never teach or suggest a counter arm, and don't coach arm positions. The counter arm is a fault and a wrong idea: the opposite arm thrown across the body to balance a lateral, steering swing. Name it only when it is clearly visible, and coach the cause (a forward swing toward 1 o'clock, a tall, balanced body, chest forward), never the arm. Arms are a result of balance.
